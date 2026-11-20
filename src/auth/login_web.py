@@ -29,6 +29,19 @@ from .qr_login import QRLogin
 LINGER_SECONDS = 120
 
 
+def render_qr_text(data: str, theme: str = "dark") -> str:
+    """QR code as Unicode half-block characters (2 modules per character row).
+
+    On a dark terminal the block characters are light, so they act as the white
+    background (invert=True); on a light terminal it is the other way round.
+    """
+    q = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_L)
+    q.add_data(data)
+    buf = io.StringIO()
+    q.print_ascii(out=buf, invert=(theme != "light"))
+    return buf.getvalue().rstrip("\n")
+
+
 class LoginSession:
     def __init__(self, signer, on_success=None):
         self.signer = signer
@@ -36,6 +49,7 @@ class LoginSession:
         self.token = secrets.token_urlsafe(16)
         self.state = "starting"          # starting | waiting_scan | waiting_pin | logging_in | done | failed
         self.qr_png_b64: str | None = None
+        self.qr_url: str | None = None
         self.qr_attempt = 0
         self.pin: str | None = None
         self.message = "準備中…"
@@ -66,6 +80,12 @@ class LoginSession:
                 pass
         return self.url
 
+    def qr_text(self, theme: str = "dark") -> str | None:
+        """Current QR as Unicode half blocks for a terminal (theme: background of the terminal)."""
+        with self._lock:
+            url = self.qr_url if self.state == "waiting_scan" else None
+        return render_qr_text(url, theme) if url else None
+
     def status(self) -> dict:
         with self._lock:
             out = {"state": self.state, "message": self.message, "url": self.url if self._server else None}
@@ -88,6 +108,7 @@ class LoginSession:
         buf = io.BytesIO()
         qrcode.make(url, box_size=8, border=2).save(buf, format="PNG")
         with self._lock:
+            self.qr_url = url
             self.qr_attempt += 1
             self.qr_png_b64 = base64.b64encode(buf.getvalue()).decode()
             self.pin = None

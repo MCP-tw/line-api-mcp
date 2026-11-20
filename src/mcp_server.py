@@ -326,28 +326,47 @@ READ_LOCAL = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=True, open_world_hint=True))
-def line_login(open_browser: bool = True) -> dict:
-    """Start LINE QR login. Opens a local web page (and returns its URL) showing the QR code.
+def line_login(mode: str = "web", theme: str = "dark", open_browser: bool = True) -> dict:
+    """Start LINE QR login.
 
-    The user scans it with the LINE app on their phone; if a PIN appears, they type it on the
-    phone. Poll line_login_status until state is "done" (or "failed"). Calling this while a
-    login is already in progress returns the existing page.
+    mode "web" (default) opens a local web page with the QR code / PIN and returns its URL;
+    mode "terminal" returns the QR as text (`qr_text`) to show the user verbatim inside a code
+    block (theme "dark" or "light" = the terminal background); "both" does both.
+    The user scans it with the LINE app on their phone; if a PIN appears they type it on the
+    phone. Poll line_login_status (include_qr=true in terminal mode: the QR is replaced when it
+    expires) until state is "done" or "failed". Calling this during a login returns that login.
     """
     global _login
     with _lock:
         try:
+            if mode not in ("web", "terminal", "both"):
+                return {"error": 'mode must be "web", "terminal" or "both"'}
             if _login and _login.active:
-                return {**_login.status(), "note": "login already in progress"}
+                out = {**_login.status(), "note": "login already in progress"}
+                if mode != "web":
+                    out["qr_text"] = _login.qr_text(theme)
+                return out
 
             def on_success(_res):
                 with _lock:
                     _reset_session()
 
             _login = LoginSession(signer(), on_success=on_success)
-            url = _login.start(open_browser=open_browser)
-            return {"url": url, "state": _login.state,
-                    "instructions": "Open the URL, scan the QR code with the LINE app on your phone, "
-                                    "and enter the PIN on the phone if one is shown."}
+            url = _login.start(open_browser=open_browser and mode != "terminal")
+            out = {"url": url, "state": _login.state}
+            if mode == "web":
+                out["instructions"] = ("Open the URL, scan the QR code with the LINE app on your phone, "
+                                       "and enter the PIN on the phone if one is shown.")
+                return out
+            for _ in range(100):  # wait (max ~10 s) for the first QR so it can be returned now
+                if _login.state != "starting" or not _login.active:
+                    break
+                time.sleep(0.1)
+            out.update(_login.status())
+            out["qr_text"] = _login.qr_text(theme)
+            out["instructions"] = ("Show qr_text to the user exactly as is, inside a code block. They scan it "
+                                   "with the LINE app; then poll line_login_status(include_qr=true).")
+            return out
         except Exception as e:
             return _err(e)
 
@@ -400,13 +419,18 @@ def line_logout(forget_certificate: bool = False) -> dict:
 
 
 @mcp.tool(annotations=READ_LOCAL)
-def line_login_status() -> dict:
-    """Progress of line_login: state starting | waiting_scan | waiting_pin (with pin) | logging_in |
-    done (with mid, e2ee_keys) | failed. Relay a PIN to the user right away."""
+def line_login_status(include_qr: bool = False, theme: str = "dark") -> dict:
+    """Progress of line_login: state starting | waiting_scan (qr_attempt) | waiting_pin (with pin) |
+    logging_in | done (with mid, e2ee_keys) | failed. Relay a PIN to the user right away.
+    include_qr=true adds the current QR as text (terminal mode) — show it again whenever
+    qr_attempt changes, because the previous one has expired."""
     if not _login:
         return {"state": "idle", "logged_in": TOKENS_FILE.exists(),
                 "message": "No login started. Call line_login to log in."}
-    return _login.status()
+    out = _login.status()
+    if include_qr and out["state"] == "waiting_scan":
+        out["qr_text"] = _login.qr_text(theme)
+    return out
 
 @mcp.tool(annotations=READ)
 def line_whoami() -> dict:
