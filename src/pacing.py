@@ -18,6 +18,7 @@ Configuration (environment variables; seconds):
     LINE_TYPING_MAX=8              cap for typing time
     LINE_DELAY_UNSEND=1,2          before unsending
     LINE_DELAY_SCROLL=0.6,1.8      between history pages (scrolling up)
+    LINE_DELAY_THUMBNAIL=0.3,1.0   before loading a thumbnail (it scrolls into view)
     LINE_DELAY_DISTRACTION=0.08,1,3  probability, min, max of an extra pause
 """
 
@@ -59,6 +60,7 @@ class Pacer:
         self.typing_max = _range("LINE_TYPING_MAX", (8.0,))[0]
         self.unsend = _range("LINE_DELAY_UNSEND", (1.0, 2.0))
         self.scroll = _range("LINE_DELAY_SCROLL", (0.6, 1.8))
+        self.thumbnail = _range("LINE_DELAY_THUMBNAIL", (0.3, 1.0))
         self.distraction = _range("LINE_DELAY_DISTRACTION", (0.08, 1.0, 3.0))
 
     # ── random durations ──
@@ -114,6 +116,10 @@ class Pacer:
     def before_scroll(self) -> float:
         """Pause between loading older pages, like scrolling up through a chat."""
         return self._wait(self.sample(*self.scroll) + self._maybe_distraction())
+
+    def before_thumbnail(self) -> float:
+        """Thumbnails load lazily as they scroll into view: a short, random pause."""
+        return self._wait(self.sample(*self.thumbnail))
 
     def before_unsend(self) -> float:
         return self._wait(self.sample(*self.unsend))

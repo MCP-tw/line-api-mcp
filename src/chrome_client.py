@@ -25,6 +25,11 @@ from .hmac import HmacSigner
 
 
 BASE_URL = "https://line-chrome-gw.line-apps.com"
+OBS_BASE = "https://obs.line-apps.com"   # getServerBaseUrl("obs") default in 3.7.2
+CHROME_VERSION = "3.7.2"
+OBS_APPLICATION = f"CHROMEOS\t{CHROME_VERSION}\tChrome_OS\t"
+MEDIA_CONTENT_TYPES = {1: "image", 2: "video", 3: "audio", 14: "file"}
+MEDIA_SID = {1: "emi", 2: "emv", 3: "ema", 14: "emf"}  # V2 object service ids
 TALK_BASE = f"{BASE_URL}/api/talk/thrift/Talk/TalkService"
 
 # SyncReason enum (3.7.2 `DU`): the extension appends one to most read calls.
@@ -652,6 +657,141 @@ class LineChromeClient:
             "userMid": mid,
             "tracking": {"reference": "", "trackingMetaV2": tracking_meta or {"friendRecommendation": {}}},
         }])
+
+    # ── Media (OBS) — mirrors 3.7.2 QO / zD / _L ──
+
+    _enc_tokens: dict | None = None
+
+    def get_encrypted_access_token(self, feature: int = 2, renew: bool = False) -> str:
+        """OBS token from acquireEncryptedAccessToken (feature 2 = OBS_GENERAL), cached like the extension."""
+        if self._enc_tokens is None:
+            self._enc_tokens = {}
+        if renew or feature not in self._enc_tokens:
+            raw = self._call("acquireEncryptedAccessToken", [feature])
+            token = None
+            if isinstance(raw, str):
+                recs = [r.split("\x1f") for r in raw.split("\x1e")]
+                token = recs[1][0] if len(recs) > 1 and recs[1] and recs[1][0] else None
+            if not token:
+                raise RuntimeError(f"unexpected acquireEncryptedAccessToken response: {str(raw)[:80]!r}")
+            self._enc_tokens[feature] = token
+        return self._enc_tokens[feature]
+
+    @staticmethod
+    def talk_meta(message_id: str) -> str:
+        """X-Talk-Meta: base64(JSON{"message": base64(Thrift{4: id, 27: []})}) — 3.7.2 lB()."""
+        import base64, struct
+        mid = str(message_id).encode()
+        buf = (b"\x0b" + struct.pack(">h", 4) + struct.pack(">i", len(mid)) + mid
+               + b"\x0f" + struct.pack(">h", 27) + b"\x0c" + struct.pack(">i", 0) + b"\x00")
+        inner = base64.b64encode(buf).decode()
+        return base64.b64encode(json.dumps({"message": inner}, separators=(",", ":")).encode()).decode()
+
+    @staticmethod
+    def media_path(message: dict, preview: bool = False) -> str:
+        """OBS path for a media message (3.7.2 QO)."""
+        meta = message.get("contentMetadata") or {}
+        pop = meta.get("OBS_POP")
+        q = f"?p={pop}" if pop else ""
+        if meta.get("e2eeVersion"):
+            sid = meta.get("SID") or "m"
+            oid = meta.get("OID") or message["id"]
+            return f"/r/talk/{sid}/{oid}{'__ud-preview' if preview else ''}{q}"
+        try:
+            info = json.loads(meta.get("MEDIA_CONTENT_INFO") or "{}")
+        except ValueError:
+            info = {}
+        tid = "/preview" if preview else ("/original" if info.get("category") == "original" else "")
+        return f"/r/talk/m/{message['id']}{tid}{q}"
+
+    def _obs_get(self, url: str, headers: dict, timeout: int = 60) -> requests.Response:
+        """GET from OBS: one retry on network/5xx (OBS axios retryCount 1), renew token once on 401."""
+        renewed = False
+        for attempt in range(3):
+            h = {"user-agent": self._headers["user-agent"], "accept": "*/*",
+                 "accept-language": "en-US", "origin": self._headers["origin"], **headers}
+            if "X-Line-Access" in headers:
+                h["X-Line-Access"] = self.get_encrypted_access_token()
+            try:
+                r = self._session.get(url, headers=h, timeout=timeout)
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt >= 1:
+                    raise
+                time.sleep(self.RETRY_DELAY * random.uniform(0.8, 1.2))
+                continue
+            if r.status_code == 401 and not renewed and "X-Line-Access" in headers:
+                renewed = True
+                self.get_encrypted_access_token(renew=True)
+                continue
+            if r.status_code >= 500 and attempt == 0:
+                time.sleep(self.RETRY_DELAY * random.uniform(0.8, 1.2))
+                continue
+            return r
+        return r
+
+    def _obs_headers(self, message: dict, with_meta: bool) -> dict:
+        h = {"X-Line-Access": "", "X-Line-Application": OBS_APPLICATION}
+        if with_meta:
+            h["X-Talk-Meta"] = self.talk_meta(message["id"])
+        return h
+
+    def media_object_info(self, message: dict) -> dict:
+        """object_info.obs (3.7.2 checks this before saving a file): {status, name, mime, ...}."""
+        meta = message.get("contentMetadata") or {}
+        path = self.media_path(message).split("?")[0] + "/object_info.obs"
+        r = self._obs_get(OBS_BASE + path, self._obs_headers(message, bool(meta.get("e2eeVersion"))))
+        r.raise_for_status()
+        return r.json()
+
+    @staticmethod
+    def decrypt_media(blob: bytes, key_material_b64: str, is_video: bool = False) -> bytes:
+        """V2 media: HKDF-SHA256(ENC_KM, salt="", info="FileEncryption") → encKey|macKey|nonce;
+        blob = ciphertext || HMAC-SHA256(macKey, ct) ; AES-256-CTR(nonce || 0^4)."""
+        import base64, hashlib, hmac as _hmac
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        okm = HKDF(hashes.SHA256(), 76, salt=b"", info=b"FileEncryption").derive(base64.b64decode(key_material_b64))
+        enc, mac, nonce = okm[:32], okm[32:64], okm[64:]
+        if len(blob) < 32:
+            raise ValueError("media blob too short")
+        ct, tag = blob[:-32], blob[-32:]
+        data = (b"".join(hashlib.sha256(ct[i:i + 131072]).digest() for i in range(0, len(ct), 131072))
+                if is_video else ct)
+        if not _hmac.compare_digest(_hmac.new(mac, data, hashlib.sha256).digest(), tag):
+            raise ValueError("E2EE_HMAC_NOT_MATCHED: media integrity check failed")
+        d = Cipher(algorithms.AES(enc), modes.CTR(nonce + b"\x00\x00\x00\x00")).decryptor()
+        return d.update(ct) + d.finalize()
+
+    def download_media(self, message: dict, preview: bool = False, max_bytes: int = 100 * 1024 * 1024) -> dict:
+        """Download (and decrypt) an image / video / audio / file message.
+
+        message must be the *decrypted* message (ENC_KM / FILE_NAME live in the E2EE body).
+        Returns {"data": bytes, "mime": str|None, "encrypted": bool, "path": str}.
+        """
+        meta = message.get("contentMetadata") or {}
+        ct = message.get("contentType")
+        if ct not in MEDIA_CONTENT_TYPES:
+            raise ValueError(f"not a media message (contentType {ct})")
+        override = meta.get("PREVIEW_URL" if preview else "DOWNLOAD_URL")
+        if override:  # absolute URL, no auth, no decryption (3.7.2)
+            r = self._session.get(override, headers={"user-agent": self._headers["user-agent"]}, timeout=60)
+            r.raise_for_status()
+            return {"data": r.content, "mime": r.headers.get("content-type"), "encrypted": False, "path": override}
+        km = meta.get("ENC_KM")
+        if meta.get("e2eeVersion") and not km and (message.get("chunks") or message.get("_e2eeError")):
+            raise ValueError("message is still encrypted; decrypt it first (E2EE keys needed)")
+        path = self.media_path(message, preview)
+        r = self._obs_get(OBS_BASE + path, self._obs_headers(message, bool(km)))
+        if r.status_code == 404:
+            raise FileNotFoundError("media no longer available on the server (expired or deleted)")
+        r.raise_for_status()
+        if len(r.content) > max_bytes:
+            raise ValueError(f"media too large ({len(r.content)} bytes)")
+        data = r.content
+        if km:
+            data = self.decrypt_media(data, km, is_video=(ct == 2 and not preview))
+        return {"data": data, "mime": r.headers.get("content-type"), "encrypted": bool(km), "path": path}
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""

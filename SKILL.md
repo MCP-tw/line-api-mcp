@@ -76,10 +76,11 @@ Claude Desktop (`claude_desktop_config.json`):
 | `line_whoami` | logged-in account, E2EE status | none after start-up |
 | `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
 | `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
-| `line_list_recent_chats(limit, refresh)` | recent chats, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
+| `line_list_recent_chats(limit, refresh, exclude_official)` | recent chats by latest activity, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
 | `line_get_messages(chat_id, count, before_message_id)` | messages, oldest first, decrypted | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE); reply to a message; `{@mid}` / `{@all}` mentions in groups | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
-| `line_list_unread(limit, messages_per_chat)` | chats with unread messages, unread counts, whether you were @mentioned, last ≤5 messages | `getMessageBoxes` |
+| `line_list_unread(limit, messages_per_chat, exclude_official)` | unread chats by latest activity, counts, @mention flag, last ≤5 messages; hides official accounts by default (contact.type 8) | `getMessageBoxes` (+ `getContactsV2`, cached) |
+| `line_get_media(chat_id, message_id, original, save)` | image thumbnail (default) / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (text files inline); E2EE media decrypted | `acquireEncryptedAccessToken` (once), OBS `object_info.obs` + GET |
 | `line_get_group_members(chat_id, include_invitees)` | members of a group (mid, name, your nickname, friend?) | `getChats`, `getContactsV2` (cached) |
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search in one chat by scrolling back (50/page, random pause per page, ≤10 pages) | `getRecentMessagesV2`, `getPreviousMessagesV2WithRequest` |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within `function.chatroom.message.unsend.timelimit`, 24h default) | `unsendMessage` (+ `getRecentMessagesV2` if the message isn't cached) |

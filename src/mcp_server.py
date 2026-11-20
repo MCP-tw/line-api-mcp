@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.utilities.types import Image
 from mcp.types import ToolAnnotations
 
 from .chrome_client import LineChromeClient, APIError
@@ -166,6 +167,8 @@ def _format_message(m: dict, names: dict[str, str], me: str) -> dict:
         out["text"] = f"[location {loc.get('title') or loc.get('address') or ''}]"
     elif m.get("text"):
         out["text"] = m["text"]
+    if ct in (1, 2, 3, 14):
+        out["media"] = True  # open with line_get_media(chat_id, id)
     if m.get("relatedMessageId"):
         out["reply_to"] = m["relatedMessageId"]
     mentionees = _mentionees(m)
@@ -181,6 +184,21 @@ def _mentionees(m: dict) -> list[dict]:
         return (json.loads(raw) if isinstance(raw, str) else raw or {}).get("MENTIONEES") or []
     except ValueError:
         return []
+
+
+def _is_official(contact: dict | None) -> bool:
+    """3.7.2 treats contact.type == PROMOTION_BOT (8) as an official account; capableBuddy agrees."""
+    return bool(contact) and (contact.get("type") == 8 or bool(contact.get("capableBuddy")))
+
+
+def _official_set(chat_ids: list[str]) -> set[str]:
+    users = [m for m in chat_ids if m.startswith("U")]
+    return {m for m, ct in zip(users, client().get_contacts(users) if users else []) if _is_official(ct)}
+
+
+def _box_time(box: dict) -> int:
+    times = [int(m.get("deliveredTime") or m.get("createdTime") or 0) for m in box.get("lastMessages") or []]
+    return max(times, default=0)
 
 
 def _err(e: Exception) -> dict:
@@ -317,10 +335,11 @@ def line_search_groups(query: str = "", limit: int = 20, include_invited: bool =
 
 
 @mcp.tool(annotations=READ)
-def line_list_recent_chats(limit: int = 20, refresh: bool = True) -> dict:
+def line_list_recent_chats(limit: int = 20, refresh: bool = True, exclude_official: bool = False) -> dict:
     """Most recent chats (1:1 and groups) with unread count and last message preview (decrypted).
 
-    One getMessageBoxes page (100 chats, like the extension); refresh=false reuses the last list.
+    Sorted by latest activity. One getMessageBoxes page (100 chats, like the extension);
+    refresh=false reuses the last list; exclude_official=true hides official accounts.
     """
     global _boxes
     with _lock:
@@ -329,7 +348,11 @@ def line_list_recent_chats(limit: int = 20, refresh: bool = True) -> dict:
             _pacer.before_action()
             if _boxes is None or refresh:
                 _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
-            boxes = _boxes[:max(1, limit)]
+            boxes = sorted(_boxes, key=_box_time, reverse=True)
+            if exclude_official:
+                official = _official_set([b["id"] for b in boxes])
+                boxes = [b for b in boxes if b["id"] not in official]
+            boxes = boxes[:max(1, limit)]
             last_msgs = [(b.get("lastMessages") or [None])[0] for b in boxes]
             names = _names_for([b["id"] for b in boxes] + [m.get("from") for m in last_msgs if m])
             out = []
@@ -487,9 +510,12 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
 
 
 @mcp.tool(annotations=READ)
-def line_list_unread(limit: int = 20, messages_per_chat: int = 5) -> dict:
-    """Chats with unread messages (most recent first): unread count, whether you were
+def line_list_unread(limit: int = 20, messages_per_chat: int = 5, exclude_official: bool = True) -> dict:
+    """Chats with unread messages, newest activity first: unread count, whether you were
     @mentioned, and up to 5 latest messages each (decrypted). Does not mark anything read.
+
+    exclude_official (default true) hides LINE official accounts (brands, banks, LINE
+    services) so people and groups are not buried; totals for both are still reported.
     """
     global _boxes
     with _lock:
@@ -497,7 +523,11 @@ def line_list_unread(limit: int = 20, messages_per_chat: int = 5) -> dict:
             c = client()
             _pacer.before_action()
             _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
-            unread = [b for b in _boxes if int(b.get("unreadCount") or 0) > 0][:max(1, limit)]
+            all_unread = sorted([b for b in _boxes if int(b.get("unreadCount") or 0) > 0],
+                                key=_box_time, reverse=True)
+            official = _official_set([b["id"] for b in all_unread])
+            people = [b for b in all_unread if b["id"] not in official]
+            unread = (people if exclude_official else all_unread)[:max(1, limit)]
             per = max(1, min(messages_per_chat, 5))  # getMessageBoxes returns at most 5 per chat
             msgs = {b["id"]: (b.get("lastMessages") or [])[:per] for b in unread}
             names = _names_for([b["id"] for b in unread]
@@ -510,11 +540,16 @@ def line_list_unread(limit: int = 20, messages_per_chat: int = 5) -> dict:
                 for m in msgs[b["id"]]:
                     _msg_index.setdefault(b["id"], {})[m["id"]] = m
                 out.append({"chat_id": b["id"], "kind": _chat_kind(b["id"]), "name": names.get(b["id"], ""),
+                            "official": b["id"] in official,
                             "unread": int(b.get("unreadCount") or 0),
                             "mentions_me": any(m.get("mentions_me") for m in formatted),
                             "latest_messages": formatted})
-            return {"unread_chats": len([b for b in _boxes if int(b.get("unreadCount") or 0) > 0]),
-                    "unread_messages": sum(int(b.get("unreadCount") or 0) for b in _boxes),
+            n = lambda bs: sum(int(b.get("unreadCount") or 0) for b in bs)
+            return {"unread_chats": len(all_unread), "unread_messages": n(all_unread),
+                    "people_and_groups": {"chats": len(people), "messages": n(people)},
+                    "official_accounts": {"chats": len(all_unread) - len(people),
+                                          "messages": n(all_unread) - n(people)},
+                    "showing": "people and groups only" if exclude_official else "all",
                     "chats": out}
         except Exception as e:
             return _err(e)
@@ -605,6 +640,130 @@ def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: in
                     "matches": [_format_message(m, names, c.mid) for m in hits]}
         except Exception as e:
             return _err(e)
+
+
+MEDIA_DIR = Path.home() / "Downloads" / "LINE"
+INLINE_IMAGE_MAX_PX = 1568          # downscale bigger images before handing them to the model
+TEXT_EXTS = {".txt", ".csv", ".json", ".md", ".log", ".xml", ".yaml", ".yml", ".sql", ".ini", ".tsv"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
+_EXT_BY_MIME = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp",
+                "video/mp4": ".mp4", "audio/mp4": ".m4a", "audio/aac": ".aac", "audio/mpeg": ".mp3",
+                "application/pdf": ".pdf"}
+_DEFAULT_EXT = {1: ".jpg", 2: ".mp4", 3: ".m4a", 14: ""}
+
+
+def _sniff_ext(data: bytes) -> str | None:
+    sig = {b"\x89PNG": ".png", b"\xff\xd8\xff": ".jpg", b"GIF8": ".gif", b"%PDF": ".pdf"}
+    for k, v in sig.items():
+        if data.startswith(k):
+            return v
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    if data[4:8] == b"ftyp":
+        return ".mp4"
+    return None
+
+
+def _safe(name: str) -> str:
+    keep = "".join(ch if ch.isalnum() or ch in " ._-()[]" else "_" for ch in name).strip(" .")
+    return keep[:120] or "file"
+
+
+def _inline_image(data: bytes) -> tuple[Image, dict]:
+    """Image content for the model (downscaled JPEG/PNG if large) + its dimensions."""
+    import io
+    from PIL import Image as PILImage
+    im = PILImage.open(io.BytesIO(data))
+    w, h = im.size
+    fmt = (im.format or "PNG").lower()
+    if max(w, h) > INLINE_IMAGE_MAX_PX or len(data) > 3_500_000 or fmt not in ("png", "jpeg", "gif", "webp"):
+        im.thumbnail((INLINE_IMAGE_MAX_PX, INLINE_IMAGE_MAX_PX))
+        buf = io.BytesIO()
+        if im.mode in ("RGBA", "LA", "P"):
+            im.save(buf, format="PNG"); fmt = "png"
+        else:
+            im.convert("RGB").save(buf, format="JPEG", quality=85); fmt = "jpeg"
+        data = buf.getvalue()
+    return Image(data=data, format=fmt), {"width": w, "height": h}
+
+
+@mcp.tool(annotations=READ, structured_output=False)
+def line_get_media(chat_id: str, message_id: str, original: bool = False, save: bool = False) -> list:
+    """Open an image / video / audio / file message (E2EE media is decrypted).
+
+    - image: returns the thumbnail by default (like the chat bubble); original=true fetches
+      the full image (like opening the viewer). save=true also writes it to ~/Downloads/LINE/.
+    - file / video / audio: downloaded like clicking "save" (object_info check first) and
+      written to ~/Downloads/LINE/<chat>/; small text files are returned inline, image files
+      are shown. For video, original=false returns only the poster frame.
+    message_id comes from line_get_messages / line_list_unread / line_search_messages.
+    """
+    with _lock:
+        try:
+            c = client()
+            seen = _msg_index.setdefault(chat_id, {})
+            msg = seen.get(message_id)
+            if msg is None:
+                for m in c.get_recent_messages(chat_id) or []:
+                    seen[m["id"]] = m
+                msg = seen.get(message_id)
+            if msg is None:
+                return [json.dumps({"error": "message not found in the latest messages; read it first with "
+                                              "line_get_messages / line_search_messages"})]
+            ct = msg.get("contentType")
+            kind = CONTENT_TYPES.get(ct, str(ct))
+            if ct not in (1, 2, 3, 14):
+                return [json.dumps({"error": f"message is not media (type {kind})"})]
+            meta = msg.get("contentMetadata") or {}
+            preview = (ct in (1, 2)) and not original
+            (_pacer.before_thumbnail if preview else _pacer.before_action)()
+
+            info = {"message_id": message_id, "type": kind, "preview": preview,
+                    "encrypted": bool(meta.get("ENC_KM")), "size": meta.get("FILE_SIZE")}
+            name = meta.get("FILE_NAME")
+            if not preview and ct != 1:  # saving a file: 3.7.2 checks object_info.obs first
+                oi = c.media_object_info(msg)
+                if oi.get("status") == "notexist":
+                    return [json.dumps({**info, "error": "file no longer available on the server"})]
+                if oi.get("encodeStatus") == "ing":
+                    return [json.dumps({**info, "error": "still being processed on the server; try later"})]
+                name = name or oi.get("name")
+            res = c.download_media(msg, preview=preview)
+            data = res["data"]
+            info["bytes"] = len(data)
+
+            ext = Path(name).suffix.lower() if name else ""
+            if not ext:
+                ext = (_sniff_ext(data) or _EXT_BY_MIME.get((res.get("mime") or "").split(";")[0])
+                       or _DEFAULT_EXT.get(ct, ""))
+            filename = _safe(Path(name).stem if name else message_id) + ext
+            if name:
+                info["file_name"] = name
+
+            out: list = []
+            must_save = (ct != 1 and not preview) or save
+            if must_save:
+                chat_name = _names_for([chat_id]).get(chat_id) or chat_id
+                folder = MEDIA_DIR / _safe(chat_name)
+                folder.mkdir(parents=True, exist_ok=True)
+                target = folder / filename
+                if preview:
+                    target = target.with_name(target.stem + "_preview" + target.suffix)
+                target.write_bytes(data)
+                info["saved_to"] = str(target)
+
+            if ct == 1 or (ct == 2 and preview) or ext in IMAGE_EXTS:
+                try:
+                    img, dims = _inline_image(data)
+                    info.update(dims)
+                    out.append(img)
+                except Exception as e:
+                    info["note"] = f"could not render image inline: {e}"
+            elif ext in TEXT_EXTS and len(data) <= 200_000:
+                info["text"] = data.decode("utf-8", errors="replace")
+            return [json.dumps(info, ensure_ascii=False)] + out
+        except Exception as e:
+            return [json.dumps(_err(e), ensure_ascii=False)]
 
 
 def main():
