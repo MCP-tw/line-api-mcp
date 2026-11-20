@@ -26,7 +26,7 @@ and whether it was **tested live** against LINE's servers with a real account.
 | Trailing `syncReason` on reads | not sent | sent (1, or 2 at start-up) | ✅ | ✅ |
 | Start-up | `getProfile` | `getProfile(2)` + `getConfigurations(…, 2)` | ✅ | ✅ |
 | Token refresh | none | `/api/auth/tokenRefresh`, on expiry or `MUST_REFRESH_V3_TOKEN` 119 | ✅ | ⚠️ failure path only (10201 with a dead token); success path not yet |
-| Browser headers | `user-agent` Chrome 145, `x-lal` en_US, no cookie / `sec-*` / `accept-language` | identical to a Chrome 157 capture incl. `lct` cookie (= access token), `accept-encoding: gzip, deflate, br, zstd` | — | ✅ compared with real Chrome requests; 🔺 not yet sent live |
+| Browser headers | `user-agent` Chrome 145, `x-lal` en_US, no cookie / `sec-*` / `accept-language` | identical to a Chrome 157 capture incl. `lct` cookie (= access token), `accept-encoding: gzip, deflate, br, zstd` | — | ✅ compared with real Chrome requests and sent live (getProfile, getConfigurations, getServerTime, SSE) |
 | `sendMessage` message object | `createdTime` int, no `sessionId` | `createdTime` string, `sessionId: 0` | ✅ | ✅ |
 
 ## TalkService
@@ -70,6 +70,7 @@ and whether it was **tested live** against LINE's servers with a real account.
 | `react` | `[seq, {messageId:int, reactionType:{type}}]` | `[{reqSeq, messageId:str, reactionType:{predefinedReactionType}}]` | ✅ | 🔺 |
 | `cancelReaction` | `[seq, {messageId, reactionType:{type:0}}]` | `[{reqSeq, messageId}]` | ✅ | 🔺 |
 | `reportAbuseEx` | `[seq, {reportee, category, reason}]` | `[{abuseReportEntry:{message}}]` | ✅ | 🔺 |
+| SSE `/api/operation/receive` | — | `GET ?version&localRev&lastPartialFullSyncs&language`, auth = `lct` cookie only (EventSource); ping / connInfoRevision / reconnect / talkException / fullSync / partialFullSync | ✅ | ✅ cookie-only 200, pings every ~15–20 s; 🔺 operations (no message arrived during the test) |
 | `fetchOps` | `[rev, count, 0, 0]`, op types 26/27 | unchanged; op types fixed to 25 SEND / 26 RECEIVE; **not used by 3.7.2** (SSE `/api/operation/receive`) | ➖ | ❌ |
 | `getLastOpRevision` | `[]` | unchanged | ✅ | 🔺 |
 | **Chats & groups** |  |  |  |  |
@@ -109,7 +110,7 @@ and whether it was **tested live** against LINE's servers with a real account.
 | `createSession` / `createQrCode` | `[{}]` / `[{authSessionId}]` | unchanged; long-poll interval/count from the response | ✅ | ✅ |
 | QR URL | `secret=<nacl pubkey>` (key discarded) | `secret=<Curve25519 pubkey from the WASM>&e2eeVersion=1`, set like `URL.searchParams` | ✅ | ✅ |
 | `checkQrCodeVerified` / `verifyCertificate` / `createPinCode` / `checkPinCodeVerified` | cert `"dummy"` when missing | cert `""` when missing | ✅ | ✅ (PIN path) |
-| `qrCodeLoginV2` | token saved, `metaData` ignored | full `tokenV3IssueResult` saved; `metaData.encryptedKeyChain` unwrapped → E2EE keys; `errorCode` `"SUCCESS"` | ✅ | ✅ (25 keys) |
+| `qrCodeLoginV2` | token saved, `metaData` ignored, cookies dropped | full `tokenV3IssueResult` saved; `metaData.encryptedKeyChain` unwrapped → E2EE keys; `errorCode` `"SUCCESS"` | ✅ | ✅ (25 keys) |
 | Login page (`line_login` web) | — | local page | — | ✅ |
 | Terminal QR (`line_login` terminal / CLI) | — | QR as text | — | ⚠️ QR matrix verified offline; not scanned live |
 

@@ -1117,8 +1117,12 @@ class LineChromeClient:
                         yield op
             except APIError:
                 raise
-            except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError,
-                    requests.HTTPError) as e:
+            except Exception as e:
+                if not self._running:      # stop() closed the stream under us: normal shutdown
+                    break
+                if not isinstance(e, (requests.ConnectionError, requests.Timeout,
+                                      requests.exceptions.ChunkedEncodingError, requests.HTTPError)):
+                    raise
                 if not self._running:
                     break
                 fails += 1

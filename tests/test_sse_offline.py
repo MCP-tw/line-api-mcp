@@ -154,6 +154,16 @@ except CC.APIError as e:
     assert e.code == 10004
 print("401 → refresh + retry; persistent 401 → REQUEST_NEED_LOGIN OK")
 
+# 6b) stop() closes the stream while it is being read → listen() ends quietly
+c, calls = make([Stream([op(601, 26, message={"id": "m8"}), "", AttributeError("'NoneType' object has no attribute 'read'")])], cookie="C")
+c.decrypt_messages = lambda ms: ms
+got = []
+for item in c.listen():
+    got.append(item)
+    c._running = False          # what stop() does before closing the response
+assert len(got) == 1
+print("stop() while reading → clean shutdown OK")
+
 # 7) cookie (de)serialisation round trip
 jar = requests.cookies.RequestsCookieJar()
 jar.set("lct", "v", domain="line-chrome-gw.line-apps.com", path="/", secure=True, rest={"HttpOnly": None})
