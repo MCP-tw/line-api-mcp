@@ -1,358 +1,314 @@
+# line-api-mcp
+
+An unofficial client for a **personal LINE account**, speaking the same JSON gateway as the
+LINE Chrome extension (**3.7.2**), plus an **MCP server** so Claude Code / Claude Desktop can
+read and send LINE messages for you.
+
+- Letter Sealing (E2EE) for 1:1 and groups: text, images and files, sent and received
+- Contacts, groups, chat list, unread overview, read status (who read / who did not)
+- Replies, group @mentions, unsend, message search
+- QR login (web page or QR printed in the terminal), automatic token refresh, logout
+- Request pattern, caching and media handling modelled on the extension's own code, plus
+  random human-like pacing when driven by an AI
+
+> **Unofficial.** This talks to LINE's servers the way the Chrome extension does, using your own
+> account. It is not endorsed by LINE and may break whenever the extension changes; automating
+> a personal account can violate LINE's terms of use. Use it for your own account, gently.
+
+Based on [2manslkh/line-api](https://github.com/2manslkh/line-api), updated for extension 3.7.2.
+
 ---
-name: line-client
-description: LINE messaging integration via Chrome extension gateway. Send/read LINE messages, manage contacts, groups, profile, and reactions. Authenticate with QR code login. Provides HMAC-signed API access through the Chrome extension gateway (line-chrome-gw.line-apps.com).
+
+## Contents
+
+1. [Install](#install)
+2. [Log in](#log-in)
+3. [MCP server](#mcp-server)
+4. [Python client](#python-client)
+5. [How it works](#how-it-works)
+6. [Configuration](#configuration)
+7. [Tests](#tests)
+8. [When the extension updates](#when-the-extension-updates)
+9. [Files](#files)
+
 ---
 
-# LINE Client Skill
+## Install
 
-Full LINE messaging client via the Chrome extension gateway JSON API.
-
-## Repo & Files
-
-- **Repo:** `/data/workspace/line-client` ([github.com/2manslkh/line-api](https://github.com/2manslkh/line-api))
-- **Main client:** `src/chrome_client.py` → `LineChromeClient`
-- **QR login:** `src/auth/qr_login.py` → `QRLogin`
-- **HMAC signer:** `src/hmac/signer.js` (Node.js, auto-starts on port 18944)
-- **Token storage:** `~/.line-client/tokens.json`
-- **Certificate cache:** `~/.line-client/sqr_cert`
-- **WASM files:** `lstm.wasm` + `lstmSandbox.js` (required, in repo root)
-
-## Quick Start
-
-```python
-import json
-from pathlib import Path
-from src.chrome_client import LineChromeClient
-
-tokens = json.loads((Path.home() / ".line-client" / "tokens.json").read_text())
-client = LineChromeClient(auth_token=tokens["auth_token"])
-
-# Send a message (E2EE chats are encrypted automatically if keys are stored)
-client.send_message("C...", "Hello!")
-client.send_message("U...", "Hello!")
-
-# Get profile
-profile = client.get_profile()
-```
-
-Tokens expire in ~7 days. If expired (`APIError(10051)`), re-run QR login.
-
-## E2EE (Letter Sealing)
-
-`send_message()` encrypts automatically and `get_recent_messages()` / `get_previous_messages()` /
-`on_message()` decrypt automatically, once E2EE keys are stored.
-
-- Keys come from **QR login**: the phone sends its key chain encrypted to a Curve25519 key generated
-  inside the LTSM WASM; `QRLogin` unwraps it and saves exported keys to `~/.line-client/e2ee_keys.json` (0600).
-  Accounts logged in before this change must **re-run QR login** once.
-- All crypto runs in the extension's own `lstm.wasm` via the Node signer (`/ltsm` route); Python side is
-  `src/e2ee/manager.py` (port of the 3.7.2 extension's E2EE manager).
-- `LineChromeClient(token, e2ee=None)` — `None`: use keys if present; `True`: require; `False`: disable.
-- Supported: text (contentType 0) and location (15), 1:1 and groups, spec V1/V2. Media (images/files) is not.
-- Error 82 (`E2EE_RETRY_ENCRYPT`) means the chat requires encryption but no keys are loaded.
-- Messages that fail to decrypt keep their `chunks` and get an `_e2eeError` field.
-
-## MCP Server
-
-`src/mcp_server.py` exposes the client as an MCP server (stdio), so Claude Code / Claude Desktop
-can search contacts and groups, list recent chats, read messages (E2EE decrypted) and send messages.
+Requirements: Python 3.12, Node.js (runs the extension's WASM for request signing and E2EE).
 
 ```bash
-uv pip install --python .venv/bin/python -r requirements.txt   # needs mcp>=2
-claude mcp add line -- /path/to/repo/.venv/bin/python /path/to/repo/scripts/mcp_server.py
+git clone https://github.com/CH-Chang/line-api-mcp.git
+cd line-api-mcp
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+```
+
+`lstm.wasm` / `lstmSandbox.js` in the repo root come from the extension (3.7.2) and are required.
+
+## Log in
+
+LINE's QR login has **no password**: scan the QR with the LINE app on your phone; if a PIN is
+shown, type it **on the phone** (within about a minute). When the saved login certificate is still
+valid the PIN step is skipped.
+
+| Way | How |
+|---|---|
+| From Claude (MCP) | ask "log in to LINE" → `line_login` opens a local web page (`mode="web"`), or prints the QR in the chat (`mode="terminal"`, `theme="light"` for light terminals), or both |
+| Command line | `.venv/bin/python scripts/qr_login_standalone.py` — prints the QR and PIN in the terminal and also writes `LINE_QR_PATH` / `LINE_PIN_PATH` / `LINE_STATUS_PATH` / `LINE_DONE_PATH` files for automation |
+
+Login stores in `~/.line-client/` (all `0600`):
+
+- `tokens.json` — the full `tokenV3IssueResult` (access + refresh token, expiry, retry policy)
+- `e2ee_keys.json` — your E2EE private keys, unwrapped from the key chain the phone sends during QR login
+- `sqr_cert` — login certificate (lets the next login skip the PIN)
+
+The access token is refreshed automatically (see [Token refresh](#token-refresh)); after a
+`line_logout`, or if the refresh token is no longer valid, log in again.
+
+## MCP server
+
+Register it once (any directory works):
+
+```bash
+claude mcp add -s user line -- /path/to/line-api-mcp/.venv/bin/python /path/to/line-api-mcp/scripts/mcp_server.py
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
 
 ```json
-{"mcpServers": {"line": {"command": "/path/to/repo/.venv/bin/python",
-                         "args": ["/path/to/repo/scripts/mcp_server.py"]}}}
+{"mcpServers": {"line": {"command": "/path/to/line-api-mcp/.venv/bin/python",
+                         "args": ["/path/to/line-api-mcp/scripts/mcp_server.py"]}}}
 ```
 
-| Tool | What it does | LINE API calls |
+After changing the code, reconnect it in Claude Code with `/mcp` → `line` → Reconnect.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| **Session** | |
+| `line_login(mode, theme, open_browser)` | QR login: `mode="web"` (local page with QR / PIN), `"terminal"` (QR as text, `qr_text`), `"both"` |
+| `line_login_status(include_qr, theme)` | progress: `waiting_scan` → `waiting_pin` (+ PIN) → `done`; `include_qr` returns the refreshed QR text |
+| `line_logout(forget_certificate)` | `logoutV2`, delete local token and this account's E2EE keys; certificate kept unless asked |
+| `line_whoami()` | logged-in account, E2EE status |
+| **Find** | |
+| `line_search_contacts(query, limit, refresh)` | friends by display name or your nickname → `mid` |
+| `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` |
+| `line_get_group_members(chat_id, include_invitees)` | members of a group (name, your nickname, friend or not) |
+| `line_list_recent_chats(limit, refresh, exclude_official)` | chats by latest activity, unread count, last message |
+| `line_list_unread(limit, messages_per_chat, exclude_official, refresh)` | unread chats, counts, whether you were @mentioned, last ≤5 messages; official accounts hidden by default; does **not** mark read |
+| **Read** | |
+| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages oldest first, decrypted; your messages carry `read_count`; sends a read receipt for new incoming messages by default (like opening the chat) |
+| `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
+| `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
+| `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
+| **Write** | |
+| `line_send_message(chat_id, text, reply_to_message_id)` | send text; reply to a message; `{@mid}` / `{@all}` become @mentions in groups |
+| `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
+| `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
+
+Write tools ask the model to confirm the recipient and content with you first.
+
+### Behaviour
+
+- **Like the extension:** start-up calls `getProfile` + `getConfigurations`; lists use the server's
+  `limit.sync.*` page sizes and at most 3 concurrent requests; transient errors are retried
+  (network, 5xx, `UNKNOWN_ERROR`, `SHOULD_RETRY`: 3 times, 1 s → 2 s → 4 s); thumbnails before
+  originals, `object_info.obs` before saving a file.
+- **Caching** (the extension keeps a live store fed by SSE; this has no SSE, so short TTLs):
+  friends / groups once per session, chat list 30 s, a chat's latest 50 messages 60 s, media in
+  memory (64 MB). Sending / unsending updates the cache directly. `refresh=true` forces a reload.
+- **Read receipts:** same rule as the extension — only up to the newest incoming message newer than
+  your last-seen one; nothing is sent when there is nothing new.
+- **Human-like pacing:** the extension never sleeps (a person drives it), so when an AI drives it
+  random, right-skewed delays are added: think time before actions (0.8–2.5 s, occasional longer
+  pause), reading time before replying (2–4 s), typing time from the text length (5–8 chars/s),
+  choosing a file (1.5–4 s), scrolling (0.6–1.8 s per page), thumbnails (0.3–1 s), unsend (1–2 s).
+  Tool calls are serialised, one action at a time.
+
+## Python client
+
+```python
+from src.chrome_client import LineChromeClient
+from src.auth.token_store import load, save_token_v3
+
+rec = load()
+client = LineChromeClient(
+    auth_token=rec["auth_token"],
+    refresh_token=rec.get("refresh_token"), token_v3=rec.get("token_v3"),
+    on_token_refresh=save_token_v3,        # persist refreshed tokens
+)                                          # E2EE keys are loaded automatically if stored
+
+mid = next(c["mid"] for c in client.get_contacts(client.get_all_contact_ids())
+           if c and c.get("displayName") == "Alice")
+client.send_message(mid, "hi")                                    # encrypted if the chat is Letter Sealed
+client.send_media(mid, open("photo.jpg", "rb").read(), "photo.jpg")
+for m in client.get_recent_messages(mid):                         # decrypted
+    print(m.get("from"), m.get("text"))
+```
+
+Errors raise `APIError(code, message, data)`; `data["code"]` is the TalkException code
+(e.g. `82` E2EE_RETRY_ENCRYPT, `119` MUST_REFRESH_V3_TOKEN — handled automatically).
+
+### Methods
+
+`sync_reason` (default 1 = UNKNOWN) is the trailing argument the extension sends on reads.
+
+**Profile & settings** — `get_profile(sync_reason)`, `get_settings(sync_reason)`,
+`get_settings_attributes(attrs)`, `update_settings_attributes(attrs, settings)`,
+`update_profile_attributes(attr, value, meta)`, `update_status_message(message)`,
+`update_display_name(name)`, `get_configurations(region, sync_reason)` → `{"configMap": …}`,
+`get_server_time()`, `get_rsa_key_info()`
+
+**Contacts** — `get_all_contact_ids(sync_reason)`, `get_contact(mid, forcibly)`,
+`get_contacts(mids, forcibly, sync_reason)` (cached, batched, 3 concurrent),
+`get_contacts_v2(mids, sync_reason)` (raw), `find_contact_by_userid(userid)`,
+`find_contacts_by_phone(phones)`, `add_friend_by_mid(mid, tracking_meta)`,
+`find_and_add_contact_by_mid(mid)`, `block_contact(mid)`, `unblock_contact(mid)`,
+`get_blocked_contact_ids(sync_reason)`, `get_favorite_mids()`, `update_contact_setting(mid, flag, value)`,
+`get_recommendation_ids(sync_reason)`, `get_blocked_recommendation_ids(sync_reason)`,
+`block_recommendation(mid)`, `get_buddy_detail(mid)`
+
+**Chats & groups** — `get_all_chat_mids(sync_reason)`, `get_chats(chat_ids, with_members, with_invitees, sync_reason)`,
+`get_groups(chat_mids, forcibly, sync_reason)` (cached, batched), `create_chat(name, target_mids)`,
+`update_chat(chat, updated_attribute)`, `invite_into_chat(chat_id, mids)`, `cancel_chat_invitation(chat_id, mids)`,
+`accept_chat_invitation(chat_id)`, `reject_chat_invitation(chat_id)`, `delete_other_from_chat(chat_id, mids)`,
+`leave_chat(chat_id)`, `set_chat_hidden_status(chat_id, last_message_id, hidden)`,
+`get_rooms(room_ids)`, `invite_into_room(room_id, mids)`, `leave_room(room_id)`
+
+**Messages** — `send_message(to, text, content_type, content_metadata, reply_to)`,
+`compose_mentions(parts)` → `(text, metadata)` for @mentions, `unsend_message(message_id)`,
+`get_recent_messages(chat_id, count, decrypt)`, `get_recent_messages_multi(chat_ids, count)`,
+`get_previous_messages(chat_id, end_message_id, delivered_time, count, sync_reason)`,
+`get_messages_by_ids(message_ids)`, `get_message_boxes(count, page_size, active_only)`,
+`get_message_boxes_by_ids(chat_ids, sync_reason)`, `get_message_read_range(chat_ids, sync_reason)`,
+`send_chat_checked(chat_id, last_message_id)`, `send_chat_removed(chat_id, last_message_id)`,
+`react(message_id, reaction_type)`, `cancel_reaction(message_id)`,
+`send_postback(message_id, url, chat_mid, origin_mid)`, `decrypt_messages(messages)`, `is_e2ee_chat(chat_id)`
+
+**Media** — `send_media(to, data, name, photo_resolution, as_file)`,
+`download_media(message, preview, max_bytes)`, `media_object_info(message)`, `media_path(message, preview)`,
+`get_encrypted_access_token(feature, renew)`, `obs_upload(...)`, `encrypt_media(...)`, `decrypt_media(...)`,
+`talk_meta(message_id)`
+
+**Auth** — `renew_token()`, `token_expires_at()`, `logout()`, `issue_channel_token(channel_id)`,
+`report_abuse(abuse_report_entry)`
+
+**Events** — `get_last_op_revision()`, `fetch_ops(count)`, `poll()`, `on_message(handler)`, `stop()`.
+The 3.7.2 extension no longer uses `fetchOps` (it receives operations over SSE at
+`/api/operation/receive`), so these may stop working.
+
+### MID format
+
+`U…` user (toType 0), `C…` group (2), `R…` room (1). Gateway MIDs are opaque tokens: pass them
+exactly as returned (case-sensitive) — E2EE uses them in the authenticated data.
+
+## How it works
+
+```
+Phone (LINE app) ──scan QR / PIN──┐
+                                  ▼
+LINE servers: line-chrome-gw.line-apps.com (JSON ↔ Thrift)   obs.line-apps.com (media)
+        ▲  JSON + X-Hmac                                       ▲  encrypted OBS token
+        │                                                      │
+LineChromeClient (src/chrome_client.py) ── E2EEManager (src/e2ee/manager.py)
+        │  sign / E2EE ops over localhost
+        ▼
+Node signer (src/hmac/signer.js) running the extension's lstm.wasm
+```
+
+### Request signing
+
+Every gateway call carries `X-Hmac` = HMAC(key, path + body), where key =
+`deriveKey(sha256(version), sha256(accessToken))` computed inside the extension's WASM
+(`SecureKey` loaded with the extension's public token). The version string is part of the key,
+which is why a version bump breaks every call until `3.7.x` is updated.
+
+### E2EE (Letter Sealing)
+
+All cryptography runs in the extension's own WASM, hosted by the Node signer (`/ltsm` route):
+Curve25519 key exchange, key-chain unwrap, group shared keys, `encryptV1/V2`, `decryptV1/V2`.
+Python handles the protocol around it (ported from the extension): negotiate keys
+(`negotiateE2EEPublicKey`, `getLastE2EEGroupSharedKey`, `registerE2EEGroupKey`, …), build / parse
+`chunks` (V2: salt | ciphertext | nonce | sender key id | receiver key id), and the extension's
+send-retry table (82 retry encrypt, 98/100 send plain, 99 recreate group key, 83 key replaced → log in again).
+
+### Media
+
+Downloads and uploads go to OBS with the encrypted access token from `acquireEncryptedAccessToken`.
+**V1** (plain) media: `sendMessage` first, then upload to `/r/talk/m/{messageId}`. **V2** (E2EE
+"next", chosen via `determineMediaMessageFlow` like the extension): AES-256-CTR + HMAC-SHA256 with
+keys from HKDF(`ENC_KM`, "FileEncryption"), upload to `/r/talk/{emi|emf|…}/reqid-…` (server returns
+the OID) plus an encrypted 384² preview, then an encrypted `sendMessage` whose body carries the key.
+Images are preprocessed like the extension: GPS EXIF zeroed, original by default, `standard` =
+maxPixel 1280² JPEG q0.6, >20 MB / >100 MP → file.
+
+### Token refresh
+
+`tokens.json` holds the full `tokenV3IssueResult`. The client renews via `/api/auth/tokenRefresh`
+when `tokenIssueTimeEpochSec + durationUntilRefreshInSec` has passed, or when a call fails with
+`MUST_REFRESH_V3_TOKEN` (119) — then it resends that call. `AUTH_RETRY_REQUIRED` backs off per
+`refreshApiRetryPolicy`; `AUTH_INVALID_REQUEST` means the refresh token is dead → log in again.
+
+## Configuration
+
+Environment variables (seconds unless noted):
+
+| Variable | Default | Meaning |
 |---|---|---|
-| `line_login(mode, theme, open_browser)` | `mode="web"` (default) opens a local page with the QR code / PIN; `"terminal"` returns the QR as text (`qr_text`) to show in the chat / terminal (`theme` dark/light); `"both"`; stores token + E2EE keys | QR login flow |
-| `line_logout(forget_certificate)` | logoutV2, then delete local token + this account's E2EE keys (certificate kept so the next login skips the PIN, like the extension) | `logoutV2` |
-| `line_login_status(include_qr, theme)` | login progress (`waiting_scan` → `waiting_pin` + PIN → `done`); `include_qr` returns the current QR text (it is replaced when the old one expires) | none |
-| `line_whoami` | logged-in account, E2EE status | none after start-up |
-| `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
-| `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
-| `line_list_recent_chats(limit, refresh, exclude_official)` | recent chats by latest activity, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
-| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages, oldest first, decrypted; sends a read receipt for new incoming messages (default, like opening the chat) | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
-| `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE); reply to a message; `{@mid}` / `{@all}` mentions in groups | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
-| `line_list_unread(limit, messages_per_chat, exclude_official)` | unread chats by latest activity, counts, @mention flag, last ≤5 messages; hides official accounts by default (contact.type 8) | `getMessageBoxes` (+ `getContactsV2`, cached) |
-| `line_get_media(chat_id, message_id, original, save)` | image thumbnail (default) / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (text files inline); E2EE media decrypted | `acquireEncryptedAccessToken` (once), OBS `object_info.obs` + GET |
-| `line_get_group_members(chat_id, include_invitees)` | members of a group (mid, name, your nickname, friend?) | `getChats`, `getContactsV2` (cached) |
-| `line_search_messages(chat_id, query, max_pages, limit)` | text search in one chat by scrolling back (50/page, random pause per page, ≤10 pages) | `getRecentMessagesV2`, `getPreviousMessagesV2WithRequest` |
-| `line_send_media(chat_id, file_path, quality, as_file)` | send an image (original by default, GPS stripped; or "standard" ~1280² JPEG) or any file (video/audio as file); V1 plain upload or V2 encrypted media chosen like the extension | V1: `sendMessage` → OBS POST `/r/talk/m/{id}`; V2: `determineMediaMessageFlow`, OBS POST `/r/talk/emi\|emf/reqid-…` + `__ud-preview` → encrypted `sendMessage` |
-| `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message — yours or anyone's (groups: read / not read per member, sender and you excluded); `line_get_messages` also adds `read_count` to your messages like the extension's "Read N" | `getMessageReadRange` (cached 30 s) |
-| `line_unsend_message(chat_id, message_id)` | retract your own message (within `function.chatroom.message.unsend.timelimit`, 24h default) | `unsendMessage` (+ `getRecentMessagesV2` if the message isn't cached) |
+| `LINE_CHROME_VERSION` | `3.7.2` | extension version used for request signing |
+| `LINE_PACING` | `1` | `0` disables human-like delays |
+| `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
+| `LINE_DELAY_READ_REPLY` | `2,4` | reading time before replying to a chat just read |
+| `LINE_TYPING_CPS` / `LINE_TYPING_MAX` | `5,8` / `8` | typing speed (chars/s) / cap |
+| `LINE_DELAY_ATTACH` | `1.5,4` | choosing a file and pressing send |
+| `LINE_DELAY_SCROLL` | `0.6,1.8` | between history pages |
+| `LINE_DELAY_THUMBNAIL` | `0.3,1.0` | before loading a thumbnail |
+| `LINE_DELAY_UNSEND` | `1,2` | before unsending |
+| `LINE_DELAY_DISTRACTION` | `0.08,1,3` | probability, min, max of an extra pause |
+| `LINE_CACHE_BOXES_TTL` | `30` | chat list / read status cache |
+| `LINE_CACHE_MESSAGES_TTL` | `60` | a chat's latest messages cache |
+| `LINE_TERMINAL_QR` / `LINE_QR_THEME` | `1` / `dark` | standalone login: print QR in the terminal / terminal background |
+| `LINE_QR_PATH`, `LINE_PIN_PATH`, `LINE_STATUS_PATH`, `LINE_DONE_PATH` | `/data/workspace/…` | standalone login output files |
 
-Login from the AI: when a tool returns `login_required`, the model calls `line_login` (web page, or the QR printed
-in the chat with `mode="terminal"`), the page opens in
-your browser, you scan the QR with the LINE app and type the PIN (if shown) on the phone. No password.
+## Tests
 
-Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
-lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
-config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
-
-**Token refresh** (like the extension): the full `tokenV3IssueResult` is stored in `~/.line-client/tokens.json`;
-the access token is renewed via `/api/auth/tokenRefresh` when `tokenIssueTimeEpochSec + durationUntilRefreshInSec`
-passes, or when a call returns `MUST_REFRESH_V3_TOKEN` (119) — then the call is resent. `AUTH_RETRY_REQUIRED`
-backs off per `refreshApiRetryPolicy`; `AUTH_INVALID_REQUEST` means the refresh token is dead → `line_login`.
-
-**Caching** (no SSE, so short TTLs stand in for the extension's live store): friends / groups once per
-session; chat list 30 s (`LINE_CACHE_BOXES_TTL`); a chat's latest 50 messages 60 s (`LINE_CACHE_MESSAGES_TTL`);
-media in memory (64 MB, like react-query `obsResource`); sent / unsent messages update the cache directly.
-Tools take `refresh=true` to force a reload.
-
-**Human-like pacing** (`src/pacing.py`): the extension never sleeps because a person drives it; the MCP adds
-that rhythm back with random, right-skewed delays (never the same twice):
-think time before each action (0.8–2.5 s, occasional extra 1–3 s pause), reading time before replying to a
-chat just read (2–4 s), typing time from the text length (5–8 chars/s, capped ~6–8 s), 1–2 s before unsending.
-Tune with `LINE_DELAY_*` / `LINE_TYPING_*` env vars, disable with `LINE_PACING=0`.
-`line_get_messages(mark_as_read=true)` also sends a read receipt (`sendChatChecked`); off by default.
-Transient errors are retried like the extension's axios config (3 times, 1 s → 2 s → 4 s, ±20%).
-
-## QR Login (Authentication)
-
-QR login requires user interaction: scan QR on phone + enter PIN.
-
-```python
-from src.hmac import HmacSigner
-from src.auth.qr_login import QRLogin
-import qrcode
-
-signer = HmacSigner(mode="server")
-login = QRLogin(signer)
-result = login.run(
-    on_qr=lambda url: send_qr_image_to_user(qrcode.make(url)),
-    on_pin=lambda pin: send_pin_to_user_IMMEDIATELY(pin),  # TIME SENSITIVE!
-    on_status=lambda msg: print(msg),
-)
-# result.auth_token, result.mid, result.refresh_token
-```
-
-**Critical:** The PIN must reach the user within ~60 seconds. Send it the instant `on_pin` fires.
-
-### QR Login State Machine
-1. `createSession` → session ID
-2. `createQrCode` → callback URL (append `?secret={curve25519_pubkey}&e2eeVersion=1`)
-3. `checkQrCodeVerified` — poll until scan (uses `X-Line-Session-ID`, no `origin` header)
-4. **`verifyCertificate`** — MUST be called even if it fails (required state transition!)
-5. `createPinCode` → 6-digit PIN (skip if cert verified in step 4)
-6. `checkPinCodeVerified` — poll until user enters PIN
-7. `qrCodeLoginV2` → JWT token + certificate + refresh token
-
-### Server-Side Login Script
-```bash
-python scripts/qr_login_server.py /tmp/qr.png
-```
-Emits JSON events on stdout: `{"event": "qr", "path": "...", "url": "..."}`, `{"event": "pin", "pin": "123456"}`, `{"event": "done", "mid": "U..."}`.
-
-### Standalone Login (Recommended for Agents)
-
-Best for automation — writes QR/PIN/status to files for fast pickup:
+Offline (no network, no account; they use the real WASM and fake servers):
 
 ```bash
-# 1. Start HMAC signer
-cd /path/to/line-client && node src/hmac/signer.js serve &
-
-# 2. Run login (background)
-python3 scripts/qr_login_standalone.py &
-
-# 3. Watch for QR (send to user via messaging)
-# File: /data/workspace/line_qr.png
-
-# 4. Watch for PIN (relay to user IMMEDIATELY — 60s window!)
-# File: /data/workspace/line_pin.txt
-
-# 5. Check completion
-# File: /data/workspace/line_done.txt → "OK:<mid>" or "FAILED"
+.venv/bin/python tests/test_e2ee_offline.py          # E2EE V1/V2, groups, retry table
+.venv/bin/python tests/test_media_offline.py         # sending media V1/V2, upload failure
+.venv/bin/python tests/test_token_refresh_offline.py # refresh, 119 interceptor, back-off
 ```
 
-**Agent orchestration pattern:**
-```bash
-# Start login in background
-nohup python3 scripts/qr_login_standalone.py > /tmp/line_login.log 2>&1 &
+## When the extension updates
 
-# Poll for QR ready
-while [ ! -f /data/workspace/line_status.txt ] || ! grep -q QR_READY /data/workspace/line_status.txt; do
-  sleep 0.5
-done
-# → Send /data/workspace/line_qr.png to user
+1. Compare `…/Extensions/ophjlpahpchlmihnnnihgmmeilfjmjjc/<version>/static/js/ltsm.wasm` with
+   `lstm.wasm` (`shasum`).
+2. Same hash → only bump the version: `LINE_CHROME_VERSION` (or `VERSION` in `src/hmac/signer.js`,
+   `EXPECTED_VERSION` in `src/hmac/__init__.py`, `CHROME_VERSION` / headers in `src/chrome_client.py`,
+   `src/auth/qr_login.py`).
+3. Different hash → also copy `ltsm.wasm` → `lstm.wasm` and `ltsmSandbox.js` → `lstmSandbox.js`
+   (same version together), and check the Emscripten module ids (`75511`, `1426`) and the
+   extension token in the sandbox.
+4. Diff the new `main.js` for changed request shapes (`SD("talk/thrift/…")` wrappers and their
+   call sites) and run the offline tests.
 
-# Poll for PIN (fast — check every 0.2s)
-while [ ! -f /data/workspace/line_pin.txt ]; do
-  sleep 0.2
-done
-PIN=$(cat /data/workspace/line_pin.txt)
-# → Send PIN to user IMMEDIATELY
-
-# Poll for completion
-while [ ! -f /data/workspace/line_done.txt ]; do
-  sleep 1
-done
-# → Check result
-```
-
-**Critical learnings:**
-- Always clear `~/.line-client/sqr_cert` before login to force PIN prompt
-- PIN window is ~60 seconds — relay speed is everything
-- The standalone script clears cert automatically
-- If running from a subagent, the subagent tool-call latency can eat the PIN window
-- Best approach: poll PIN file from main thread with minimal sleep interval
-
-### Dependencies
-
-```bash
-# Debian/Ubuntu (no pip needed)
-apt-get install -y python3-requests python3-qrcode python3-pil python3-nacl python3-cryptography python3-httpx python3-rsa python3-pycryptodome
-
-# Also need Crypto alias if pycryptodome installs as Cryptodome
-ln -sf /usr/lib/python3/dist-packages/Cryptodome /usr/lib/python3/dist-packages/Crypto
-```
-
-## All API Methods
-
-### Contacts & Friends
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `get_profile()` | — | Get your own profile (displayName, mid, statusMessage, etc.) |
-| `get_contact(mid)` | mid: str | Get a single contact's profile |
-| `get_contacts(mids)` | mids: list[str] | Get multiple contacts |
-| `get_all_contact_ids()` | — | List all friend MIDs |
-| `find_contact_by_userid(userid)` | userid: str | Search by LINE ID |
-| `find_and_add_contact_by_mid(mid)` | mid: str | Add friend by MID |
-| `find_contacts_by_phone(phones)` | phones: list[str] | Search by phone numbers |
-| `add_friend_by_mid(mid)` | mid: str | Add friend (RelationService) |
-| `get_blocked_contact_ids()` | — | List blocked MIDs |
-| `get_blocked_recommendation_ids()` | — | List blocked recommendations |
-| `block_contact(mid)` | mid: str | Block a contact |
-| `unblock_contact(mid)` | mid: str | Unblock a contact |
-| `block_recommendation(mid)` | mid: str | Block a friend suggestion |
-| `update_contact_setting(mid, flag, value)` | mid, flag: int, value: str | Update contact setting (e.g. mute) |
-| `get_favorite_mids()` | — | List favorited contact MIDs |
-| `get_recommendation_ids()` | — | List friend suggestions |
-
-### Messages
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `send_message(to, text, ...)` | to: str, text: str, reply_to: str (opt) | Send a text message. Supports replies via `reply_to=message_id` |
-| `unsend_message(message_id)` | message_id: str | Unsend/delete a sent message |
-| `get_recent_messages(chat_id, count=50)` | chat_id: str | Get latest messages in a chat |
-| `get_previous_messages(chat_id, end_seq, count=50)` | chat_id, end_seq: int | Paginated history (older messages) |
-| `get_messages_by_ids(message_ids)` | message_ids: list[str] | Fetch specific messages |
-| `get_message_boxes(count=50)` | — | Get chat list with last message (inbox view) |
-| `get_message_boxes_by_ids(chat_ids)` | chat_ids: list[str] | Get specific chats with last message |
-| `get_message_read_range(chat_ids)` | chat_ids: list[str] | Get read receipt info |
-| `send_chat_checked(chat_id, last_message_id)` | chat_id, last_message_id: str | Mark messages as read |
-| `send_chat_removed(chat_id, last_message_id)` | chat_id, last_message_id: str | Remove chat from inbox |
-| `send_postback(to, postback_data)` | to, postback_data: str | Send postback (bot interactions) |
-
-### Chats & Groups
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `get_chats(chat_ids, with_members=True, with_invitees=True)` | chat_ids: list[str] | Get chat/group details |
-| `get_all_chat_mids()` | — | List all chat MIDs (groups + invites) |
-| `create_chat(name, target_mids)` | name: str, target_mids: list[str] | Create a new group chat |
-| `accept_chat_invitation(chat_id)` | chat_id: str | Accept group invite |
-| `reject_chat_invitation(chat_id)` | chat_id: str | Reject group invite |
-| `invite_into_chat(chat_id, mids)` | chat_id: str, mids: list[str] | Invite users to group |
-| `cancel_chat_invitation(chat_id, mids)` | chat_id: str, mids: list[str] | Cancel pending invites |
-| `delete_other_from_chat(chat_id, mids)` | chat_id: str, mids: list[str] | Kick members from group |
-| `leave_chat(chat_id)` | chat_id: str | Leave a group chat |
-| `update_chat(chat_id, updates)` | chat_id: str, updates: dict | Update group name/settings |
-| `set_chat_hidden_status(chat_id, hidden)` | chat_id: str, hidden: bool | Archive/unarchive a chat |
-| `get_rooms(room_ids)` | room_ids: list[str] | Get legacy room info |
-| `invite_into_room(room_id, mids)` | room_id: str, mids: list[str] | Invite to legacy room |
-| `leave_room(room_id)` | room_id: str | Leave legacy room |
-
-### Reactions
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `react(message_id, reaction_type)` | message_id: str, type: int | React to a message. Types: 2=like, 3=love, 4=laugh, 5=surprised, 6=sad, 7=angry |
-| `cancel_reaction(message_id)` | message_id: str | Remove your reaction |
-
-### Profile & Settings
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `update_profile_attributes(attr, value, meta={})` | attr: int, value: str | Update profile. Attrs: 2=DISPLAY_NAME, 16=STATUS_MESSAGE, 4=PICTURE_STATUS |
-| `update_status_message(message)` | message: str | Shortcut: update status message |
-| `update_display_name(name)` | name: str | Shortcut: update display name |
-| `get_settings()` | — | Get all account settings |
-| `get_settings_attributes(attr_bitset)` | attr_bitset: int | Get specific settings |
-| `update_settings_attributes(attr_bitset, settings)` | attr_bitset: int, settings: dict | Update settings |
-
-### Polling & Events
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `get_last_op_revision()` | — | Get latest operation revision number |
-| `fetch_ops(count=50)` | — | Fetch pending operations (may long-poll) |
-| `poll()` | — | Generator yielding operations as they arrive |
-| `on_message(handler)` | handler: Callable(msg, client) | Start polling thread, calls handler on new messages. Op types: 26=SEND_MESSAGE, 27=RECEIVE_MESSAGE |
-| `stop()` | — | Stop the polling thread |
-
-### Other Services
-
-| Method | Args | Description |
-|--------|------|-------------|
-| `get_server_time()` | — | Get LINE server timestamp |
-| `get_configurations()` | — | Get server configurations |
-| `get_rsa_key_info()` | — | Get RSA key for auth |
-| `issue_channel_token(channel_id)` | channel_id: str | Issue channel token (LINE Login/LIFF) |
-| `get_buddy_detail(mid)` | mid: str | Get official account info |
-| `report_abuse(mid, category=0, reason="")` | mid: str | Report a user |
-| `add_friend_by_mid(mid)` | mid: str | Add friend (RelationService) |
-| `logout()` | — | Logout and invalidate token |
-
-## MID Format
-
-LINE identifies entities by MID:
-- `U...` or `u...` → User (toType=0)
-- `C...` or `c...` → Group chat (toType=2)
-- `R...` or `r...` → Room (toType=1)
-
-The client auto-detects `toType` from the MID prefix when sending messages.
-
-## HMAC Signing
-
-All API calls require `X-Hmac` header. The WASM signer handles this automatically:
-- Derives key from version "3.7.1" + access token via proprietary KDF (in lstm.wasm)
-- Signs `path + body` → base64 → `X-Hmac`
-- Server mode: ~13ms/sign (Node.js HTTP server on port 18944, auto-started)
-- Subprocess mode: ~2s/sign (fallback)
-
-## Error Handling
-
-```python
-from src.chrome_client import APIError
-
-try:
-    client.send_message(mid, "test")
-except APIError as e:
-    print(e.code, e.api_message)
-    # 10051 = session expired / invalid
-    # 10052 = HTTP error from backend
-    # 10102 = invalid arguments
-```
-
-## Architecture
+## Files
 
 ```
-User's Phone (LINE app)
-    ↕ (scan QR / enter PIN)
-LINE Servers (line-chrome-gw.line-apps.com)
-    ↕ (JSON REST + X-Hmac signing)
-LineChromeClient (this repo)
-    ↕ (WASM HMAC via Node.js signer)
-lstm.wasm + lstmSandbox.js
+src/chrome_client.py      gateway client: API methods, retries, caching, media, token refresh
+src/e2ee/manager.py       Letter Sealing: keys, negotiation, encrypt / decrypt, media flow
+src/media.py              attachment preprocessing (GPS strip, resize, preview, limits)
+src/pacing.py             random human-like delays
+src/mcp_server.py         MCP server (tools above)
+src/auth/qr_login.py      QR login + E2EE key-chain unwrap
+src/auth/login_web.py     login web page / terminal QR
+src/auth/token_store.py   ~/.line-client/tokens.json
+src/hmac/                 Node signer (HMAC + /ltsm E2EE ops) and its Python bridge
+scripts/mcp_server.py     MCP entry point
+scripts/qr_login_standalone.py  command-line login
+tests/                    offline tests
+lstm.wasm, lstmSandbox.js extension WASM + loader (3.7.2)
 ```
-
-The Chrome Gateway translates JSON ↔ Thrift internally. We never deal with Thrift binary — everything is clean JSON.
