@@ -17,6 +17,7 @@ Configuration (environment variables; seconds):
     LINE_TYPING_CPS=5,8            typing speed range, characters per second
     LINE_TYPING_MAX=8              cap for typing time
     LINE_DELAY_UNSEND=1,2          before unsending
+    LINE_DELAY_SCROLL=0.6,1.8      between history pages (scrolling up)
     LINE_DELAY_DISTRACTION=0.08,1,3  probability, min, max of an extra pause
 """
 
@@ -57,6 +58,7 @@ class Pacer:
         self.typing_cps = _range("LINE_TYPING_CPS", (5.0, 8.0))
         self.typing_max = _range("LINE_TYPING_MAX", (8.0,))[0]
         self.unsend = _range("LINE_DELAY_UNSEND", (1.0, 2.0))
+        self.scroll = _range("LINE_DELAY_SCROLL", (0.6, 1.8))
         self.distraction = _range("LINE_DELAY_DISTRACTION", (0.08, 1.0, 3.0))
 
     # ── random durations ──
@@ -108,6 +110,10 @@ class Pacer:
         if read_at is not None:  # finish reading first, then type
             wait += max(0.0, self.sample(*self.read_reply) - (self._clock() - read_at))
         return self._wait(wait + self._maybe_distraction())
+
+    def before_scroll(self) -> float:
+        """Pause between loading older pages, like scrolling up through a chat."""
+        return self._wait(self.sample(*self.scroll) + self._maybe_distraction())
 
     def before_unsend(self) -> float:
         return self._wait(self.sample(*self.unsend))

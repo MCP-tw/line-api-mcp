@@ -334,6 +334,39 @@ class LineChromeClient:
                 else:
                     raise
 
+    MAX_MENTIONS = 20  # 3.7.2 editor limit (Qd[Ad.MENTION])
+
+    @staticmethod
+    def compose_mentions(parts: list) -> tuple[str, dict]:
+        """Build text + contentMetadata for mentions, like the 3.7.2 editor.
+
+        parts: sequence of plain strings and mention dicts {"mid": U..., "name": displayName}
+        or {"all": True}. Each mention is inserted as "@<name>" followed by a space
+        (the editor inserts the block and a " "); positions S/E are UTF-16 indices as
+        strings, M = mid (A = "1" for @All). MENTION stays in plaintext metadata even
+        for E2EE chats (only text/location/REPLACE are encrypted).
+        """
+        def u16(x: str) -> int:
+            return len(x.encode("utf-16-le")) // 2
+
+        text, mentionees = "", []
+        for part in parts:
+            if isinstance(part, str):
+                text += part
+                continue
+            label = "@All" if part.get("all") else f"@{part.get('name') or 'Unknown'}"
+            start = u16(text)
+            text += label
+            entry = {"S": str(start), "E": str(start + u16(label))}
+            entry.update({"A": "1"} if part.get("all") else {"M": part["mid"]})
+            mentionees.append(entry)
+            if not text.endswith(" "):
+                text += " "
+        if len(mentionees) > LineChromeClient.MAX_MENTIONS:
+            raise ValueError(f"at most {LineChromeClient.MAX_MENTIONS} mentions per message")
+        meta = {"MENTION": json.dumps({"MENTIONEES": mentionees}, separators=(",", ":"))} if mentionees else {}
+        return text, meta
+
     def decrypt_messages(self, messages: list) -> list:
         """Decrypt Letter-Sealed messages in place where possible (no-op without E2EE keys)."""
         if not self.e2ee or not isinstance(messages, list):

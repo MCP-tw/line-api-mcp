@@ -168,7 +168,19 @@ def _format_message(m: dict, names: dict[str, str], me: str) -> dict:
         out["text"] = m["text"]
     if m.get("relatedMessageId"):
         out["reply_to"] = m["relatedMessageId"]
+    mentionees = _mentionees(m)
+    if mentionees:
+        out["mentions"] = [("@all" if "A" in x else names.get(x.get("M"), x.get("M"))) for x in mentionees]
+        out["mentions_me"] = any(("A" in x) or x.get("M") == me for x in mentionees)
     return out
+
+
+def _mentionees(m: dict) -> list[dict]:
+    raw = (m.get("contentMetadata") or {}).get("MENTION")
+    try:
+        return (json.loads(raw) if isinstance(raw, str) else raw or {}).get("MENTIONEES") or []
+    except ValueError:
+        return []
 
 
 def _err(e: Exception) -> dict:
@@ -359,7 +371,8 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
             msgs = (msgs or [])[:max(1, min(count, 50))]
             for m in msgs:
                 seen[m["id"]] = m
-            names = _names_for([chat_id] + [m.get("from") for m in msgs])
+            names = _names_for([chat_id] + [m.get("from") for m in msgs]
+                               + [x.get("M") for m in msgs for x in _mentionees(m)])
             ordered = sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0))
             _pacer.mark_read(chat_id)
             read_receipt = False
@@ -381,6 +394,9 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
 def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None = None) -> dict:
     """Send a text message from the user's LINE account to a user (U...) or group (C...).
 
+    - Reply to a specific message: reply_to_message_id = its id (from line_get_messages).
+    - Mention in a group: write {@U...} for a member (mid from line_get_group_members) or
+      {@all} for everyone; it becomes "@DisplayName " with LINE mention metadata. Max 20.
     Encrypted automatically for Letter-Sealing chats. This really sends: confirm the
     recipient and text with the user first. Not idempotent — do not retry blindly.
     """
@@ -389,8 +405,19 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
             if not text.strip():
                 return {"error": "text is empty"}
             c = client()
+            parts = _parse_mentions(text)
+            meta = None
+            if any(not isinstance(x, str) for x in parts):
+                if not chat_id.startswith(("C", "R")):
+                    return {"error": "mentions only work in groups"}
+                mids = [x["mid"] for x in parts if isinstance(x, dict) and "mid" in x]
+                # 3.7.2 labels a mention with the contact's own displayName (not your nickname)
+                for x, contact in zip([x for x in parts if isinstance(x, dict) and "mid" in x],
+                                      c.get_contacts(mids) if mids else []):
+                    x["name"] = (contact or {}).get("displayName") or "Unknown"
+                text, meta = c.compose_mentions(parts)
             _pacer.before_send(chat_id, text)
-            res = c.send_message(chat_id, text, reply_to=reply_to_message_id) or {}
+            res = c.send_message(chat_id, text, content_metadata=meta, reply_to=reply_to_message_id) or {}
             if res.get("id"):  # remember it, so an immediate unsend needs no extra fetch
                 _msg_index.setdefault(chat_id, {})[res["id"]] = {
                     **res, "from": c.mid, "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
@@ -399,6 +426,24 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
                     or bool(c.e2ee and c.e2ee.negotiate(chat_id))}
         except Exception as e:
             return _err(e)
+
+
+_MENTION_TOKEN = __import__("re").compile(r"\{@(all|[URC][0-9A-Za-z_\-]{20,})\}", __import__("re").I)
+
+
+def _parse_mentions(text: str) -> list:
+    parts, pos = [], 0
+    for m in _MENTION_TOKEN.finditer(text):
+        if m.start() > pos:
+            parts.append(text[pos:m.start()])
+        tok = m.group(1)
+        parts.append({"all": True} if tok.lower() == "all" else {"mid": tok})
+        pos = m.end()
+        if text[pos:pos + 1] == " ":  # compose_mentions adds the space itself
+            pos += 1
+    if pos < len(text):
+        parts.append(text[pos:])
+    return parts
 
 
 UNSEND_DEFAULT_LIMIT_MS = 24 * 60 * 60 * 1000  # 3.7.2 fallback when the config key is absent
@@ -437,6 +482,127 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
             c.unsend_message(message_id)
             msg["_unsent"] = True
             return {"unsent": True, "message_id": message_id}
+        except Exception as e:
+            return _err(e)
+
+
+@mcp.tool(annotations=READ)
+def line_list_unread(limit: int = 20, messages_per_chat: int = 5) -> dict:
+    """Chats with unread messages (most recent first): unread count, whether you were
+    @mentioned, and up to 5 latest messages each (decrypted). Does not mark anything read.
+    """
+    global _boxes
+    with _lock:
+        try:
+            c = client()
+            _pacer.before_action()
+            _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
+            unread = [b for b in _boxes if int(b.get("unreadCount") or 0) > 0][:max(1, limit)]
+            per = max(1, min(messages_per_chat, 5))  # getMessageBoxes returns at most 5 per chat
+            msgs = {b["id"]: (b.get("lastMessages") or [])[:per] for b in unread}
+            names = _names_for([b["id"] for b in unread]
+                               + [m.get("from") for ms in msgs.values() for m in ms]
+                               + [x.get("M") for ms in msgs.values() for m in ms for x in _mentionees(m)])
+            out = []
+            for b in unread:
+                formatted = [_format_message(m, names, c.mid) for m in msgs[b["id"]]]
+                formatted.sort(key=lambda m: m["time"])
+                for m in msgs[b["id"]]:
+                    _msg_index.setdefault(b["id"], {})[m["id"]] = m
+                out.append({"chat_id": b["id"], "kind": _chat_kind(b["id"]), "name": names.get(b["id"], ""),
+                            "unread": int(b.get("unreadCount") or 0),
+                            "mentions_me": any(m.get("mentions_me") for m in formatted),
+                            "latest_messages": formatted})
+            return {"unread_chats": len([b for b in _boxes if int(b.get("unreadCount") or 0) > 0]),
+                    "unread_messages": sum(int(b.get("unreadCount") or 0) for b in _boxes),
+                    "chats": out}
+        except Exception as e:
+            return _err(e)
+
+
+@mcp.tool(annotations=READ)
+def line_get_group_members(chat_id: str, include_invitees: bool = False) -> dict:
+    """Members of a group (C...): mid, display name, your nickname for them, friend or not.
+    Use the mid with {@mid} in line_send_message to @mention someone."""
+    with _lock:
+        try:
+            if not chat_id.startswith("C"):
+                return {"error": "not a group chat id (C...)"}
+            c = client()
+            _pacer.before_action()
+            chat = c.get_groups([chat_id])[0]
+            if not chat:
+                return {"error": "group not found (or you are not a member)"}
+            extra = (chat.get("extra") or {}).get("groupExtra") or {}
+            members = list((extra.get("memberMids") or {}).keys())
+            invitees = list((extra.get("inviteeMids") or {}).keys()) if include_invitees else []
+            everyone = members + invitees
+            others = [m for m in everyone if m != c.mid]
+            contacts = dict(zip(others, c.get_contacts(others) if others else []))
+            friends = set(_all_contact_ids or [])
+
+            def row(mid, invited=False):
+                if mid == c.mid:
+                    return {"mid": mid, "display_name": (c.profile or {}).get("displayName"), "is_me": True}
+                ct = contacts.get(mid) or {}
+                r = {"mid": mid, "display_name": ct.get("displayName"),
+                     "nickname": ct.get("displayNameOverridden") or None}
+                if friends:
+                    r["is_friend"] = mid in friends
+                if invited:
+                    r["invited"] = True
+                return r
+
+            return {"chat_id": chat_id, "name": chat.get("chatName"), "member_count": len(members),
+                    "members": [row(m) for m in members] + [row(m, True) for m in invitees]}
+        except Exception as e:
+            return _err(e)
+
+
+@mcp.tool(annotations=READ)
+def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: int = 20) -> dict:
+    """Search text messages in one chat (case-insensitive substring), newest first.
+
+    LINE has no server-side search, so this scrolls back through history like a person
+    would: 50 messages per page, a short random pause between pages, at most max_pages
+    pages (default 4 = 200 messages, hard cap 10). Encrypted messages are decrypted first.
+    """
+    with _lock:
+        try:
+            q = query.strip().lower()
+            if not q:
+                return {"error": "query is empty"}
+            c = client()
+            _pacer.before_action()
+            seen = _msg_index.setdefault(chat_id, {})
+            pages = max(1, min(max_pages, 10))
+            batch = c.get_recent_messages(chat_id) or []
+            scanned, hits, oldest = 0, [], None
+            for page in range(pages):
+                if page:
+                    if not oldest:
+                        break
+                    _pacer.before_scroll()
+                    batch = [m for m in (c.get_previous_messages(
+                        chat_id, oldest["id"], oldest.get("deliveredTime") or oldest.get("createdTime")) or [])
+                        if m.get("id") != oldest["id"]]
+                if not batch:
+                    break
+                for m in batch:
+                    seen[m["id"]] = m
+                    if q in (m.get("text") or "").lower():
+                        hits.append(m)
+                scanned += len(batch)
+                oldest = min(batch, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0))
+                if len(hits) >= limit:
+                    break
+            hits.sort(key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0), reverse=True)
+            hits = hits[:max(1, limit)]
+            names = _names_for([chat_id] + [m.get("from") for m in hits])
+            return {"chat_id": chat_id, "chat_name": names.get(chat_id, ""), "query": query,
+                    "scanned_messages": scanned,
+                    "oldest_scanned": _ts((oldest or {}).get("deliveredTime") or (oldest or {}).get("createdTime")),
+                    "matches": [_format_message(m, names, c.mid) for m in hits]}
         except Exception as e:
             return _err(e)
 
