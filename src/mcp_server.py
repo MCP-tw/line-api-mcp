@@ -73,6 +73,7 @@ _all_chat_mids: list[str] | None = None
 _boxes: list[dict] | None = None
 _boxes_at = 0.0
 _recent: dict[str, tuple[float, list[dict]]] = {}   # chat id -> (fetched at, newest-first page)
+_read_ranges: dict[str, tuple[float, dict]] = {}    # chat id -> (fetched at, {mid: [range, ...]})
 
 # The extension loads chat lists / a chat's messages once and then keeps them fresh through its
 # SSE operation stream, so re-opening a chat costs no request. We have no SSE, so cached data is
@@ -103,6 +104,7 @@ def _reset_session() -> None:
     _all_contact_ids = _all_chat_mids = _boxes = None
     _boxes_at = 0.0
     _recent.clear()
+    _read_ranges.clear()
     _msg_index.clear()
 
 
@@ -128,6 +130,32 @@ def _get_recent(chat_id: str, force: bool = False) -> list[dict]:
     for m in msgs:
         seen[m["id"]] = m
     return msgs
+
+
+def _get_read_ranges(chat_id: str, force: bool = False) -> dict:
+    """getMessageReadRange for one chat (3.7.2 fetches it when the chat is shown, then keeps it
+    live via SSE); reused for CACHE_TTL_BOXES seconds. Returns {member mid: [ranges]}."""
+    hit = _read_ranges.get(chat_id)
+    if not force and hit and time.monotonic() - hit[0] <= CACHE_TTL_BOXES:
+        return hit[1]
+    res = client().get_message_read_range([chat_id])
+    items = res if isinstance(res, list) else (res or {}).get("messageReadRanges") or [res or {}]
+    ranges = {}
+    for item in items:
+        if isinstance(item, dict) and item.get("chatId", chat_id) == chat_id:
+            ranges = item.get("ranges") or {}
+    _read_ranges[chat_id] = (time.monotonic(), ranges)
+    return ranges
+
+
+def _readers(message_id: str, ranges: dict) -> list[str]:
+    """3.7.2 read count rule: a member read the message if startMessageId < id <= endMessageId."""
+    mid = int(message_id)
+    out = []
+    for member, rs in ranges.items():
+        if any(int(r.get("startMessageId") or 0) < mid <= int(r.get("endMessageId") or 0) for r in rs or []):
+            out.append(member)
+    return out
 
 
 def _find_message(chat_id: str, message_id: str) -> dict | None:
@@ -513,6 +541,15 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
             names = _names_for([chat_id] + [m.get("from") for m in msgs]
                                + [x.get("M") for m in msgs for x in _mentionees(m)])
             ordered = sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0))
+            formatted = [_format_message(m, names, c.mid) for m in ordered]
+            if any(f["is_me"] for f in formatted):
+                try:
+                    ranges = _get_read_ranges(chat_id, force=refresh)
+                    for f in formatted:
+                        if f["is_me"] and f["id"] and not str(f["id"]).startswith("local-"):
+                            f["read_count"] = len(_readers(f["id"], ranges))
+                except Exception:
+                    pass
             _pacer.mark_read(chat_id)
             read_up_to = None
             if mark_as_read and not before_message_id:
@@ -520,7 +557,7 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
             return {
                 "read_receipt_sent": bool(read_up_to),
                 "chat_id": chat_id, "chat_name": names.get(chat_id, ""), "kind": _chat_kind(chat_id),
-                "messages": [_format_message(m, names, c.mid) for m in ordered],
+                "messages": formatted,
                 "has_more": len(msgs) >= min(count, 50),
             }
         except Exception as e:
@@ -759,6 +796,52 @@ def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: in
                     "scanned_messages": scanned,
                     "oldest_scanned": _ts((oldest or {}).get("deliveredTime") or (oldest or {}).get("createdTime")),
                     "matches": [_format_message(m, names, c.mid) for m in hits]}
+        except Exception as e:
+            return _err(e)
+
+
+@mcp.tool(annotations=READ)
+def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, count: int = 5,
+                         refresh: bool = False) -> dict:
+    """Who has read your messages in a chat (groups: read / not read per member).
+
+    Uses getMessageReadRange like the extension (which shows "Read N" on your messages);
+    the per-member ranges also tell who. Checks message_ids, or your latest `count`
+    messages. Read data is reused for 30 s; refresh=true reloads. Does not mark anything read.
+    """
+    with _lock:
+        try:
+            c = client()
+            _pacer.before_action()
+            if message_ids:
+                msgs = [m for m in (_find_message(chat_id, i) for i in message_ids) if m]
+            else:
+                msgs = [m for m in _get_recent(chat_id, force=refresh) if m.get("from") == c.mid][:max(1, min(count, 20))]
+            msgs = [m for m in msgs if m.get("from") == c.mid and not str(m.get("id")).startswith("local-")]
+            if not msgs:
+                return {"chat_id": chat_id, "messages": [], "note": "no messages sent by you found"}
+            ranges = _get_read_ranges(chat_id, force=refresh)
+            members: list[str] = []
+            if chat_id.startswith("C"):
+                chat = c.get_groups([chat_id])[0] or {}
+                members = [m for m in (((chat.get("extra") or {}).get("groupExtra") or {}).get("memberMids") or {})
+                           if m != c.mid]
+            elif chat_id.startswith("U"):
+                members = [chat_id]
+            else:
+                members = [m for m in ranges if m != c.mid]
+            names = _names_for(members + list(ranges))
+            out = []
+            for m in sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0)):
+                readers = [r for r in _readers(m["id"], ranges) if r != c.mid]
+                item = _format_message(m, names, c.mid)
+                item.update({"read_count": len(readers),
+                             "read_by": [names.get(r) or r for r in readers]})
+                if members:
+                    item["not_read_by"] = [names.get(x) or x for x in members if x not in readers]
+                out.append(item)
+            return {"chat_id": chat_id, "chat_name": names.get(chat_id) or _names_for([chat_id]).get(chat_id, ""),
+                    "member_count": len(members) + 1 if members else None, "messages": out}
         except Exception as e:
             return _err(e)
 
