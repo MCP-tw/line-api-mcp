@@ -807,12 +807,14 @@ def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: in
 
 @mcp.tool(annotations=READ)
 def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, count: int = 5,
-                         refresh: bool = False) -> dict:
-    """Who has read your messages in a chat (groups: read / not read per member).
+                         mine_only: bool = True, refresh: bool = False) -> dict:
+    """Who has read messages in a chat (groups: read / not read per member).
 
     Uses getMessageReadRange like the extension (which shows "Read N" on your messages);
-    the per-member ranges also tell who. Checks message_ids, or your latest `count`
-    messages. Read data is reused for 30 s; refresh=true reloads. Does not mark anything read.
+    the per-member ranges also tell who, for any message. Checks message_ids (anyone's
+    messages), or the latest `count` messages — only yours by default, everyone's with
+    mine_only=false. The sender and you are left out of the lists. Read data is reused for
+    30 s; refresh=true reloads. Does not mark anything read.
     """
     with _lock:
         try:
@@ -820,11 +822,15 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
             _pacer.before_action()
             if message_ids:
                 msgs = [m for m in (_find_message(chat_id, i) for i in message_ids) if m]
+                missing = [i for i in message_ids if not _find_message(chat_id, i)]
             else:
-                msgs = [m for m in _get_recent(chat_id, force=refresh) if m.get("from") == c.mid][:max(1, min(count, 20))]
-            msgs = [m for m in msgs if m.get("from") == c.mid and not str(m.get("id")).startswith("local-")]
+                recent = _get_recent(chat_id, force=refresh)
+                msgs = [m for m in recent if not mine_only or m.get("from") == c.mid][:max(1, min(count, 20))]
+                missing = []
+            msgs = [m for m in msgs if not str(m.get("id")).startswith("local-")]
             if not msgs:
-                return {"chat_id": chat_id, "messages": [], "note": "no messages sent by you found"}
+                return {"chat_id": chat_id, "messages": [], "missing": missing,
+                        "note": "no matching messages (only the latest 50 are searched)"}
             ranges = _get_read_ranges(chat_id, force=refresh)
             members: list[str] = []
             if chat_id.startswith("C"):
@@ -838,15 +844,20 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
             names = _names_for(members + list(ranges))
             out = []
             for m in sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0)):
-                readers = [r for r in _readers(m["id"], ranges) if r != c.mid]
+                sender = m.get("from")
+                readers = [r for r in _readers(m["id"], ranges) if r not in (c.mid, sender)]
                 item = _format_message(m, names, c.mid)
                 item.update({"read_count": len(readers),
                              "read_by": [names.get(r) or r for r in readers]})
                 if members:
-                    item["not_read_by"] = [names.get(x) or x for x in members if x not in readers]
+                    item["not_read_by"] = [names.get(x) or x for x in members
+                                           if x not in readers and x not in (c.mid, sender)]
                 out.append(item)
-            return {"chat_id": chat_id, "chat_name": names.get(chat_id) or _names_for([chat_id]).get(chat_id, ""),
-                    "member_count": len(members) + 1 if members else None, "messages": out}
+            result = {"chat_id": chat_id, "chat_name": names.get(chat_id) or _names_for([chat_id]).get(chat_id, ""),
+                      "member_count": len(members) + 1 if members else None, "messages": out}
+            if missing:
+                result["missing"] = missing
+            return result
         except Exception as e:
             return _err(e)
 
