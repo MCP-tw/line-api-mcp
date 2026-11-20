@@ -72,12 +72,13 @@ Claude Desktop (`claude_desktop_config.json`):
 | Tool | What it does | LINE API calls |
 |---|---|---|
 | `line_login(open_browser)` | opens a local page with the QR code / PIN; stores token + E2EE keys | QR login flow |
+| `line_logout(forget_certificate)` | logoutV2, then delete local token + this account's E2EE keys (certificate kept so the next login skips the PIN, like the extension) | `logoutV2` |
 | `line_login_status()` | login progress (`waiting_scan` → `waiting_pin` + PIN → `done`) | none |
 | `line_whoami` | logged-in account, E2EE status | none after start-up |
 | `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
 | `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
 | `line_list_recent_chats(limit, refresh, exclude_official)` | recent chats by latest activity, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
-| `line_get_messages(chat_id, count, before_message_id)` | messages, oldest first, decrypted | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
+| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages, oldest first, decrypted; sends a read receipt for new incoming messages (default, like opening the chat) | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE); reply to a message; `{@mid}` / `{@all}` mentions in groups | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
 | `line_list_unread(limit, messages_per_chat, exclude_official)` | unread chats by latest activity, counts, @mention flag, last ≤5 messages; hides official accounts by default (contact.type 8) | `getMessageBoxes` (+ `getContactsV2`, cached) |
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail (default) / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (text files inline); E2EE media decrypted | `acquireEncryptedAccessToken` (once), OBS `object_info.obs` + GET |
@@ -91,6 +92,11 @@ your browser, you scan the QR with the LINE app and type the PIN (if shown) on t
 Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
 lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
 config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
+
+**Caching** (no SSE, so short TTLs stand in for the extension's live store): friends / groups once per
+session; chat list 30 s (`LINE_CACHE_BOXES_TTL`); a chat's latest 50 messages 60 s (`LINE_CACHE_MESSAGES_TTL`);
+media in memory (64 MB, like react-query `obsResource`); sent / unsent messages update the cache directly.
+Tools take `refresh=true` to force a reload.
 
 **Human-like pacing** (`src/pacing.py`): the extension never sleeps because a person drives it; the MCP adds
 that rhythm back with random, right-skewed delays (never the same twice):

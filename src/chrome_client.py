@@ -779,6 +779,11 @@ class LineChromeClient:
             r.raise_for_status()
             return {"data": r.content, "mime": r.headers.get("content-type"), "encrypted": False, "path": override}
         km = meta.get("ENC_KM")
+        cache_key = (self.media_path(message, preview), km)
+        cache = self.__dict__.setdefault("_media_cache", __import__("collections").OrderedDict())
+        if cache_key in cache:
+            cache.move_to_end(cache_key)
+            return {**cache[cache_key], "cached": True}
         if meta.get("e2eeVersion") and not km and (message.get("chunks") or message.get("_e2eeError")):
             raise ValueError("message is still encrypted; decrypt it first (E2EE keys needed)")
         path = self.media_path(message, preview)
@@ -791,7 +796,13 @@ class LineChromeClient:
         data = r.content
         if km:
             data = self.decrypt_media(data, km, is_video=(ct == 2 and not preview))
-        return {"data": data, "mime": r.headers.get("content-type"), "encrypted": bool(km), "path": path}
+        result = {"data": data, "mime": r.headers.get("content-type"), "encrypted": bool(km), "path": path}
+        cache[cache_key] = result
+        while sum(len(v["data"]) for v in cache.values()) > self.MEDIA_CACHE_BYTES and len(cache) > 1:
+            cache.popitem(last=False)
+        return result
+
+    MEDIA_CACHE_BYTES = 64 * 1024 * 1024
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""

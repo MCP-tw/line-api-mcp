@@ -105,6 +105,22 @@ def save_stored_keys(mid: str, keys: dict[int, dict]) -> None:
     os.chmod(KEY_STORE, stat.S_IRUSR | stat.S_IWUSR)
 
 
+def remove_stored_keys(mid: str) -> bool:
+    """Forget an account's exported E2EE keys (logout)."""
+    if not KEY_STORE.exists():
+        return False
+    try:
+        data = json.loads(KEY_STORE.read_text())
+    except Exception:
+        return False
+    if mid not in data:
+        return False
+    del data[mid]
+    KEY_STORE.write_text(json.dumps(data, indent=2))
+    os.chmod(KEY_STORE, stat.S_IRUSR | stat.S_IWUSR)
+    return True
+
+
 def unwrap_login_key_chain(signer: "HmacSigner", curve_key: int, meta_data: dict) -> dict[int, dict]:
     """
     Decrypt the E2EE key chain delivered in qrCodeLoginV2's `metaData`.

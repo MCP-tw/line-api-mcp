@@ -21,6 +21,7 @@ All tool calls are serialised through one client, like a single extension tab.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -56,7 +57,8 @@ mcp = MCPServer(
         "(U... = 1:1, C... = group), line_get_messages to read it, line_send_message to send. "
         "Sending is a real message from the user's account: confirm the recipient and text with "
         "the user before calling line_send_message. line_unsend_message retracts one of the user's own "
-        "messages for everyone (within the server's time limit, 24h by default): confirm first."
+        "messages for everyone (within the server's time limit, 24h by default): confirm first. "
+        "line_logout signs this device out and deletes the local token and keys: confirm first."
     ),
 )
 
@@ -68,6 +70,14 @@ _client: LineChromeClient | None = None
 _all_contact_ids: list[str] | None = None
 _all_chat_mids: list[str] | None = None
 _boxes: list[dict] | None = None
+_boxes_at = 0.0
+_recent: dict[str, tuple[float, list[dict]]] = {}   # chat id -> (fetched at, newest-first page)
+
+# The extension loads chat lists / a chat's messages once and then keeps them fresh through its
+# SSE operation stream, so re-opening a chat costs no request. We have no SSE, so cached data is
+# reused for a short time instead (refresh=true on the tools forces a reload).
+CACHE_TTL_BOXES = float(os.environ.get("LINE_CACHE_BOXES_TTL", "30"))
+CACHE_TTL_MESSAGES = float(os.environ.get("LINE_CACHE_MESSAGES_TTL", "60"))
 _msg_index: dict[str, dict[str, dict]] = {}   # chat id -> message id -> message (for paging)
 
 
@@ -87,10 +97,69 @@ def signer() -> HmacSigner:
 
 def _reset_session() -> None:
     """Forget the client and every cached list (after re-login or token expiry)."""
-    global _client, _all_contact_ids, _all_chat_mids, _boxes
+    global _client, _all_contact_ids, _all_chat_mids, _boxes, _boxes_at
     _client = None
     _all_contact_ids = _all_chat_mids = _boxes = None
+    _boxes_at = 0.0
+    _recent.clear()
     _msg_index.clear()
+
+
+def _get_boxes(force: bool = False) -> list[dict]:
+    """Chat list (getMessageBoxes), reused for CACHE_TTL_BOXES seconds."""
+    global _boxes, _boxes_at
+    if force or _boxes is None or time.monotonic() - _boxes_at > CACHE_TTL_BOXES:
+        c = client()
+        _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
+        _boxes_at = time.monotonic()
+    return _boxes
+
+
+def _get_recent(chat_id: str, force: bool = False) -> list[dict]:
+    """Latest page (50, like the extension) of a chat, newest first, reused for CACHE_TTL_MESSAGES s."""
+    hit = _recent.get(chat_id)
+    if not force and hit and time.monotonic() - hit[0] <= CACHE_TTL_MESSAGES:
+        return hit[1]
+    msgs = sorted(client().get_recent_messages(chat_id) or [],
+                  key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0), reverse=True)
+    _recent[chat_id] = (time.monotonic(), msgs)
+    seen = _msg_index.setdefault(chat_id, {})
+    for m in msgs:
+        seen[m["id"]] = m
+    return msgs
+
+
+def _find_message(chat_id: str, message_id: str) -> dict | None:
+    msg = _msg_index.get(chat_id, {}).get(message_id)
+    if msg is None:
+        _get_recent(chat_id)
+        msg = _msg_index.get(chat_id, {}).get(message_id)
+    return msg
+
+
+def _box_for(chat_id: str) -> dict | None:
+    for b in _get_boxes():
+        if b.get("id") == chat_id:
+            return b
+    res = client().get_message_boxes_by_ids([chat_id]) or {}
+    return (res.get("messageBoxesByIds") or {}).get(chat_id)
+
+
+def _send_read_receipt(chat_id: str, newest_first: list[dict]) -> str | None:
+    """3.7.2: mark read only up to the newest message that is newer than lastSeenMessageId,
+    not sent by me and not SKIP_BADGE_COUNT; nothing is sent if there is no such message."""
+    c = client()
+    box = _box_for(chat_id) or {}
+    last_seen = int(box.get("lastSeenMessageId") or 0)
+    target = next((m for m in newest_first
+                   if int(m.get("id") or 0) > last_seen and m.get("from") != c.mid
+                   and (m.get("contentMetadata") or {}).get("SKIP_BADGE_COUNT") != "true"), None)
+    if not target:
+        return None
+    c.send_chat_checked(chat_id, target["id"])
+    box["unreadCount"] = "0"
+    box["lastSeenMessageId"] = target["id"]
+    return target["id"]
 
 
 def client() -> LineChromeClient:
@@ -249,6 +318,53 @@ def line_login(open_browser: bool = True) -> dict:
             return _err(e)
 
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=True, open_world_hint=True))
+def line_logout(forget_certificate: bool = False) -> dict:
+    """Log this device out of LINE (like the extension's logout) and delete the local token
+    and E2EE keys. The login certificate is kept by default — as the extension does — so the
+    next line_login can skip the PIN; forget_certificate=true deletes it too.
+    Confirm with the user first: afterwards line_login (QR scan) is needed again."""
+    from .e2ee.manager import remove_stored_keys
+    with _lock:
+        result = {"logged_out_on_server": False}
+        mid = None
+        try:
+            if TOKENS_FILE.exists():
+                token = json.loads(TOKENS_FILE.read_text()).get("auth_token")
+                mid = json.loads(TOKENS_FILE.read_text()).get("mid")
+                c = _client or LineChromeClient(auth_token=token, signer=signer(), e2ee=False)
+                mid = c.mid or mid
+                _pacer.before_action()
+                try:
+                    c.logout()  # AuthService/logoutV2, auth errors ignored like the extension
+                    result["logged_out_on_server"] = True
+                except Exception as e:
+                    result["server_note"] = f"logoutV2: {e} (token probably already invalid)"
+        except Exception as e:
+            result["server_note"] = str(e)
+        finally:
+            # local cleanup always runs (extension: cookies removed, store/E2EE reset)
+            removed = []
+            if TOKENS_FILE.exists():
+                TOKENS_FILE.unlink()
+                removed.append("token")
+            if mid and remove_stored_keys(mid):
+                removed.append("e2ee_keys")
+            cert = TOKENS_FILE.parent / "sqr_cert"
+            if forget_certificate and cert.exists():
+                cert.unlink()
+                removed.append("login_certificate")
+            try:
+                signer().ltsm("reset")
+            except Exception:
+                pass
+            _reset_session()
+            result["removed"] = removed
+            result["certificate_kept"] = cert.exists()
+        return result
+
+
 @mcp.tool(annotations=READ_LOCAL)
 def line_login_status() -> dict:
     """Progress of line_login: state starting | waiting_scan | waiting_pin (with pin) | logging_in |
@@ -335,20 +451,18 @@ def line_search_groups(query: str = "", limit: int = 20, include_invited: bool =
 
 
 @mcp.tool(annotations=READ)
-def line_list_recent_chats(limit: int = 20, refresh: bool = True, exclude_official: bool = False) -> dict:
+def line_list_recent_chats(limit: int = 20, refresh: bool = False, exclude_official: bool = False) -> dict:
     """Most recent chats (1:1 and groups) with unread count and last message preview (decrypted).
 
-    Sorted by latest activity. One getMessageBoxes page (100 chats, like the extension);
-    refresh=false reuses the last list; exclude_official=true hides official accounts.
+    Sorted by latest activity. One getMessageBoxes page (100 chats, like the extension),
+    reused for 30 s (refresh=true reloads); exclude_official=true hides official accounts.
     """
     global _boxes
     with _lock:
         try:
             c = client()
             _pacer.before_action()
-            if _boxes is None or refresh:
-                _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
-            boxes = sorted(_boxes, key=_box_time, reverse=True)
+            boxes = sorted(_get_boxes(force=refresh), key=_box_time, reverse=True)
             if exclude_official:
                 official = _official_set([b["id"] for b in boxes])
                 boxes = [b for b in boxes if b["id"] not in official]
@@ -369,13 +483,14 @@ def line_list_recent_chats(limit: int = 20, refresh: bool = True, exclude_offici
 
 @mcp.tool(annotations=READ)
 def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | None = None,
-                      mark_as_read: bool = False) -> dict:
+                      mark_as_read: bool = True, refresh: bool = False) -> dict:
     """Read messages of a chat (U... user or C... group), oldest first, E2EE decrypted.
 
-    count is capped at 50 per call (same page size as the extension). For older history,
-    pass before_message_id = the oldest id from a previous call. mark_as_read=true also
-    sends a read receipt like opening the chat in LINE (the other side sees "Read");
-    default false.
+    Like opening the chat in LINE: the latest 50 are loaded once and reused for 60 s
+    (refresh=true reloads), and a read receipt is sent for new incoming messages
+    (mark_as_read, default true — the other side sees "Read"; nothing is sent if there is
+    nothing new). count is capped at 50. For older history pass before_message_id = the
+    oldest id from a previous call (scrolling up; no read receipt).
     """
     with _lock:
         try:
@@ -390,7 +505,7 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
                                                anchor.get("deliveredTime") or anchor.get("createdTime"), count)
                 msgs = [m for m in msgs if m.get("id") != before_message_id]
             else:
-                msgs = c.get_recent_messages(chat_id, count)
+                msgs = _get_recent(chat_id, force=refresh)
             msgs = (msgs or [])[:max(1, min(count, 50))]
             for m in msgs:
                 seen[m["id"]] = m
@@ -398,12 +513,11 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
                                + [x.get("M") for m in msgs for x in _mentionees(m)])
             ordered = sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0))
             _pacer.mark_read(chat_id)
-            read_receipt = False
-            if mark_as_read and ordered and not before_message_id:
-                c.send_chat_checked(chat_id, ordered[-1]["id"])
-                read_receipt = True
+            read_up_to = None
+            if mark_as_read and not before_message_id:
+                read_up_to = _send_read_receipt(chat_id, _get_recent(chat_id))
             return {
-                "read_receipt_sent": read_receipt,
+                "read_receipt_sent": bool(read_up_to),
                 "chat_id": chat_id, "chat_name": names.get(chat_id, ""), "kind": _chat_kind(chat_id),
                 "messages": [_format_message(m, names, c.mid) for m in ordered],
                 "has_more": len(msgs) >= min(count, 50),
@@ -441,9 +555,16 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
                 text, meta = c.compose_mentions(parts)
             _pacer.before_send(chat_id, text)
             res = c.send_message(chat_id, text, content_metadata=meta, reply_to=reply_to_message_id) or {}
-            if res.get("id"):  # remember it, so an immediate unsend needs no extra fetch
-                _msg_index.setdefault(chat_id, {})[res["id"]] = {
-                    **res, "from": c.mid, "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
+            if res.get("id"):  # put it in the local store, so reading / unsending needs no refetch
+                sent = {"to": chat_id, "toType": c._get_to_type(chat_id), "contentType": 0, "text": text,
+                        "contentMetadata": meta or {}, **res, "from": c.mid,
+                        "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
+                if reply_to_message_id:
+                    sent["relatedMessageId"] = reply_to_message_id
+                _msg_index.setdefault(chat_id, {})[res["id"]] = sent
+                if chat_id in _recent:
+                    at, page = _recent[chat_id]
+                    _recent[chat_id] = (at, [sent] + page)
             return {"sent": True, "message_id": res.get("id"), "time": _ts(res.get("createdTime")),
                     "encrypted": bool((res.get("contentMetadata") or {}).get("e2eeVersion"))
                     or bool(c.e2ee and c.e2ee.negotiate(chat_id))}
@@ -485,12 +606,7 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
     with _lock:
         try:
             c = client()
-            seen = _msg_index.setdefault(chat_id, {})
-            msg = seen.get(message_id)
-            if msg is None:  # same page the extension would already have in its store
-                for m in c.get_recent_messages(chat_id) or []:
-                    seen[m["id"]] = m
-                msg = seen.get(message_id)
+            msg = _find_message(chat_id, message_id)  # the extension already has it in its store
             if msg is None:
                 return {"error": "message not found in the latest messages of this chat; "
                                  "read further back with line_get_messages first"}
@@ -504,26 +620,30 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
             _pacer.before_unsend()
             c.unsend_message(message_id)
             msg["_unsent"] = True
+            if chat_id in _recent:  # update the local store like the extension (isUnsent)
+                at, page = _recent[chat_id]
+                _recent[chat_id] = (at, [m for m in page if m.get("id") != message_id])
             return {"unsent": True, "message_id": message_id}
         except Exception as e:
             return _err(e)
 
 
 @mcp.tool(annotations=READ)
-def line_list_unread(limit: int = 20, messages_per_chat: int = 5, exclude_official: bool = True) -> dict:
+def line_list_unread(limit: int = 20, messages_per_chat: int = 5, exclude_official: bool = True,
+                     refresh: bool = False) -> dict:
     """Chats with unread messages, newest activity first: unread count, whether you were
     @mentioned, and up to 5 latest messages each (decrypted). Does not mark anything read.
 
     exclude_official (default true) hides LINE official accounts (brands, banks, LINE
     services) so people and groups are not buried; totals for both are still reported.
+    The chat list is reused for 30 s like the extension's store; refresh=true reloads it.
     """
-    global _boxes
     with _lock:
         try:
             c = client()
             _pacer.before_action()
-            _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
-            all_unread = sorted([b for b in _boxes if int(b.get("unreadCount") or 0) > 0],
+            boxes = _get_boxes(force=refresh)
+            all_unread = sorted([b for b in boxes if int(b.get("unreadCount") or 0) > 0],
                                 key=_box_time, reverse=True)
             official = _official_set([b["id"] for b in all_unread])
             people = [b for b in all_unread if b["id"] not in official]
@@ -611,7 +731,7 @@ def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: in
             _pacer.before_action()
             seen = _msg_index.setdefault(chat_id, {})
             pages = max(1, min(max_pages, 10))
-            batch = c.get_recent_messages(chat_id) or []
+            batch = list(_get_recent(chat_id))
             scanned, hits, oldest = 0, [], None
             for page in range(pages):
                 if page:
@@ -701,12 +821,11 @@ def line_get_media(chat_id: str, message_id: str, original: bool = False, save: 
     with _lock:
         try:
             c = client()
-            seen = _msg_index.setdefault(chat_id, {})
-            msg = seen.get(message_id)
-            if msg is None:
-                for m in c.get_recent_messages(chat_id) or []:
-                    seen[m["id"]] = m
-                msg = seen.get(message_id)
+            # pause first (thumbnail scrolls into view / click to open), then look the message up
+            peek = _msg_index.get(chat_id, {}).get(message_id) or {}
+            thumb = not original and peek.get("contentType") in (1, 2)
+            (_pacer.before_thumbnail if thumb else _pacer.before_action)()
+            msg = _find_message(chat_id, message_id)
             if msg is None:
                 return [json.dumps({"error": "message not found in the latest messages; read it first with "
                                               "line_get_messages / line_search_messages"})]
@@ -716,7 +835,6 @@ def line_get_media(chat_id: str, message_id: str, original: bool = False, save: 
                 return [json.dumps({"error": f"message is not media (type {kind})"})]
             meta = msg.get("contentMetadata") or {}
             preview = (ct in (1, 2)) and not original
-            (_pacer.before_thumbnail if preview else _pacer.before_action)()
 
             info = {"message_id": message_id, "type": kind, "preview": preview,
                     "encrypted": bool(meta.get("ENC_KM")), "size": meta.get("FILE_SIZE")}
