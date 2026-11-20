@@ -198,10 +198,13 @@ def client() -> LineChromeClient:
             raise NotLoggedIn("Login in progress: check line_login_status")
         if not TOKENS_FILE.exists():
             raise NotLoggedIn("Not logged in: call line_login")
-        token = json.loads(TOKENS_FILE.read_text())["auth_token"]
-        c = LineChromeClient(auth_token=token, signer=signer())
+        from .auth.token_store import load, save_token_v3
+        rec = load(TOKENS_FILE)
+        c = LineChromeClient(auth_token=rec["auth_token"], signer=signer(),
+                             refresh_token=rec.get("refresh_token"), token_v3=rec.get("token_v3"),
+                             on_token_refresh=lambda v3: save_token_v3(v3, path=TOKENS_FILE))
         if not c.mid:
-            raise NotLoggedIn("LINE token rejected (expired?): call line_login")
+            raise NotLoggedIn("LINE session expired and could not be refreshed: call line_login")
         _client = c
     return _client
 
@@ -305,7 +308,9 @@ def _err(e: Exception) -> dict:
     if isinstance(e, APIError):
         detail = e.data.get("reason") if isinstance(e.data, dict) else None
         code = e.data.get("code") if isinstance(e.data, dict) else e.code
-        need_login = e.code == 10004 or code in (8, 119)  # REQUEST_NEED_LOGIN / AUTHENTICATION_FAILED / refresh required
+        # REQUEST_NEED_LOGIN, AUTH_INVALID_REQUEST (refresh token dead), NOT_AUTHORIZED_DEVICE,
+        # MUST_REFRESH_V3_TOKEN that could not be refreshed
+        need_login = e.code in (10004, 10201) or code in (1, 8, 119)
         if need_login:
             _reset_session()
             return {"error": f"LINE session expired ({code}: {detail or e.api_message}): call line_login",

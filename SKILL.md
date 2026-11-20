@@ -95,6 +95,11 @@ Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConf
 lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
 config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
 
+**Token refresh** (like the extension): the full `tokenV3IssueResult` is stored in `~/.line-client/tokens.json`;
+the access token is renewed via `/api/auth/tokenRefresh` when `tokenIssueTimeEpochSec + durationUntilRefreshInSec`
+passes, or when a call returns `MUST_REFRESH_V3_TOKEN` (119) — then the call is resent. `AUTH_RETRY_REQUIRED`
+backs off per `refreshApiRetryPolicy`; `AUTH_INVALID_REQUEST` means the refresh token is dead → `line_login`.
+
 **Caching** (no SSE, so short TTLs stand in for the extension's live store): friends / groups once per
 session; chat list 30 s (`LINE_CACHE_BOXES_TTL`); a chat's latest 50 messages 60 s (`LINE_CACHE_MESSAGES_TTL`);
 media in memory (64 MB, like react-query `obsResource`); sent / unsent messages update the cache directly.

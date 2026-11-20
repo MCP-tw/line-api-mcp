@@ -94,17 +94,8 @@ def main():
     result = login.run(on_qr=on_qr, on_pin=on_pin, on_status=on_status)
 
     if result:
-        # Token is auto-saved by QRLogin, but let's ensure it
+        # QRLogin already saved ~/.line-client/tokens.json (full tokenV3IssueResult, 0600)
         token_dir = Path.home() / ".line-client"
-        token_dir.mkdir(parents=True, exist_ok=True)
-        tokens = {
-            "auth_token": result.auth_token,
-            "mid": result.mid,
-            "refresh_token": result.refresh_token,
-            "certificate": result.certificate,
-            "timestamp": int(time.time()),
-        }
-        (token_dir / "tokens.json").write_text(json.dumps(tokens, indent=2))
 
         done_msg = f"OK:{result.mid}"
         Path(DONE_PATH).write_text(done_msg)

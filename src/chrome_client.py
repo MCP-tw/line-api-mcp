@@ -47,13 +47,20 @@ class LineChromeClient:
     """LINE client using the Chrome extension gateway (JSON API)."""
 
     def __init__(self, auth_token: str, hmac_mode: str = "server", e2ee: bool | None = None,
-                 signer: HmacSigner | None = None):
+                 signer: HmacSigner | None = None, refresh_token: str | None = None,
+                 token_v3: dict | None = None, on_token_refresh: Callable[[dict], None] | None = None):
         """
         e2ee: True  = require E2EE keys (raise if missing),
               None = use E2EE if keys from QR login are stored (default),
               False = never encrypt/decrypt.
         """
         self.auth_token = auth_token
+        self.token_v3: dict = dict(token_v3 or {})
+        if refresh_token and not self.token_v3.get("refreshToken"):
+            self.token_v3["refreshToken"] = refresh_token
+        self.token_v3.setdefault("accessToken", auth_token)
+        self.on_token_refresh = on_token_refresh
+        self._refresh_lock = threading.Lock()
         self._msg_seq = int(time.time())
         self._session = requests.Session()
         self._running = False
@@ -147,10 +154,72 @@ class LineChromeClient:
         return data
 
     def _post(self, path: str, params: list | dict | None = None, timeout: int = 30):
+        if self._token_due():
+            try:
+                self.renew_token()
+            except Exception as e:
+                print(f"⚠ token refresh failed: {e}", file=sys.stderr)
         data = self._post_json(path, params, timeout)
         if data.get("code") != 0:
+            inner = data.get("data")
+            # 3.7.2 interceptor (iM): MUST_REFRESH_V3_TOKEN (119) → renewToken, then resend once
+            if (isinstance(inner, dict) and inner.get("code") == self.MUST_REFRESH_V3_TOKEN
+                    and (getattr(self, "token_v3", None) or {}).get("refreshToken")):
+                self.renew_token()
+                data = self._post_json(path, params, timeout)
+                if data.get("code") == 0:
+                    return data.get("data")
             raise APIError(data.get("code"), data.get("message"), data.get("data"))
         return data.get("data")
+
+    # ── Token refresh — mirrors 3.7.2 rT().renewToken / setTokenV3IssueResult ──
+
+    MUST_REFRESH_V3_TOKEN = 119
+    AUTH_INVALID_REQUEST = 10201
+    AUTH_RETRY_REQUIRED = 10202
+
+    def token_expires_at(self) -> float | None:
+        """(tokenIssueTimeEpochSec + durationUntilRefreshInSec) — when the extension renews."""
+        try:
+            v3 = getattr(self, "token_v3", None) or {}
+            return float(v3["tokenIssueTimeEpochSec"]) + float(v3["durationUntilRefreshInSec"])
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def _token_due(self) -> bool:
+        exp = self.token_expires_at()
+        return bool(exp and (getattr(self, "token_v3", None) or {}).get("refreshToken") and time.time() >= exp)
+
+    def renew_token(self) -> dict:
+        """POST /api/auth/tokenRefresh {refreshToken}; merge the result into tokenV3IssueResult.
+
+        Retries AUTH_RETRY_REQUIRED (10202) with the server's refreshApiRetryPolicy
+        (initialDelayInMillis, multiplier, jitterRate, until maxDelayInMillis); any other error
+        — e.g. AUTH_INVALID_REQUEST (10201): refresh token dead, log in again — is raised.
+        """
+        with self._refresh_lock:
+            rt = self.token_v3.get("refreshToken")
+            if not rt:
+                raise RuntimeError("REFRESH_TOKEN_NOT_EXISTS")
+            policy = self.token_v3.get("refreshApiRetryPolicy") or {}
+            delay = float(policy.get("initialDelayInMillis") or 1000)
+            max_delay = float(policy.get("maxDelayInMillis") or 60000)
+            mult = float(policy.get("multiplier") or 2)
+            jitter = float(policy.get("jitterRate") or 0.1)
+            while delay < max_delay:
+                data = self._post_json("/api/auth/tokenRefresh", {"refreshToken": rt})
+                if data.get("code") == 0 and isinstance(data.get("data"), dict):
+                    self.token_v3 = {**self.token_v3, **data["data"]}
+                    self.auth_token = self.token_v3.get("accessToken") or self.auth_token
+                    print("✓ access token refreshed", file=sys.stderr)
+                    if self.on_token_refresh:
+                        self.on_token_refresh(dict(self.token_v3))
+                    return self.token_v3
+                if data.get("code") != self.AUTH_RETRY_REQUIRED:
+                    raise APIError(data.get("code"), data.get("message"), data.get("data"))
+                time.sleep(delay / 1000 * random.uniform(1 - jitter, 1 + jitter))
+                delay *= mult
+            raise RuntimeError("TOKEN_REFRESH_FAILED")
 
     def _call(self, endpoint: str, params: list | dict = None, timeout: int = 30) -> dict:
         """Make a TalkService JSON API call to the Chrome gateway."""

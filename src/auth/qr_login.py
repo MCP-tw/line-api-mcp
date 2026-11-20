@@ -262,15 +262,11 @@ class QRLogin:
             metadata=data.get("metaData"),
             e2ee_key_ids=e2ee_key_ids,
         )
+        result.token_v3 = token_v3
 
-        token_path = CACHE_DIR / "tokens.json"
-        token_path.write_text(json.dumps({
-            "auth_token": result.auth_token,
-            "refresh_token": result.refresh_token,
-            "mid": result.mid,
-            "saved_at": int(time.time()),
-        }, indent=2))
-        os.chmod(token_path, stat.S_IRUSR | stat.S_IWUSR)  # 0600
+        from .token_store import save_token_v3, TOKENS_FILE
+        TOKENS_FILE.unlink(missing_ok=True)          # a new login replaces the old record entirely
+        save_token_v3(token_v3, mid=result.mid)      # full tokenV3IssueResult, needed to refresh
 
         status(f"Logged in! MID: {result.mid}")
         return result
