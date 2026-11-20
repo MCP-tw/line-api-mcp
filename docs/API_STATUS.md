@@ -10,7 +10,8 @@ and whether it was **tested live** against LINE's servers with a real account.
   (`SD("talk/thrift/…")` wrapper + `kF(...).mutate([...])` / direct call) — done twice (by hand and
   by an independent review). ➖ = the 3.7.2 bundle never calls it, so there is nothing to compare.
 - **Live** ✅ = called against the real server in this work (2026-11-20) and the result was
-  checked; ⚠️ = partially; ❌ = not yet. Live tests were read-only except the sends listed.
+  checked; ⚠️ = partially; ❌ = not yet. When a row has several cases, each case gets its own mark
+(e.g. `✅ group reply · ❌ @mentions not yet`). Live tests were read-only except the sends listed.
 
 ## Global changes (affect every call)
 
@@ -51,8 +52,8 @@ and whether it was **tested live** against LINE's servers with a real account.
 | `unblockContact` | `[seq, mid]` | `[seq, mid, ""]` | ✅ | ❌ |
 | `updateContactSetting` | `[seq, mid, flag, value]` | unchanged | ✅ | ❌ |
 | **Messages** | | | | |
-| `sendMessage` (text) | `[seq, message]` | unchanged shape; E2EE V1/V2 `chunks`, mentions (`MENTION` metadata), reply (`relatedMessageId`, `messageRelationType:3`, `relatedMessageServiceCode:1`) | ✅ | ✅ 1:1 V2, group V2, group reply ❌ mentions |
-| `sendMessage` (image / file) | — | V1: plain then OBS upload; V2: OBS upload then encrypted (`SID`, `OID`, `FILE_SIZE`, `MEDIA_THUMB_INFO`; key + name inside the E2EE body) | ✅ | ✅ image V2 ❌ file, V1 |
+| `sendMessage` (text) | `[seq, message]` | unchanged shape; E2EE V1/V2 `chunks`, mentions (`MENTION` metadata), reply (`relatedMessageId`, `messageRelationType:3`, `relatedMessageServiceCode:1`) | ✅ | ✅ 1:1 (V2) · ✅ group (V2) · ✅ group reply · ❌ @mentions not yet |
+| `sendMessage` (image / file) | — | V1: plain then OBS upload; V2: OBS upload then encrypted (`SID`, `OID`, `FILE_SIZE`, `MEDIA_THUMB_INFO`; key + name inside the E2EE body) | ✅ | ✅ image (V2) · ❌ file not yet · ❌ V1 (plain) not yet |
 | `unsendMessage` | `[seq, id]` | unchanged (+ own-message / 24 h checks like the extension) | ✅ | ✅ |
 | `getRecentMessagesV2` | `[chatId, count]` | `[chatId, min(50, limit.sync.messages, count)]` | ✅ | ✅ 1:1 + group, decrypted |
 | `getPreviousMessagesV2WithRequest` | `[{chatId, endSeq, limit, withReadCount}]` | `[{messageBoxId, endMessageId:{deliveredTime, messageId}, messagesCount}, syncReason]` | ✅ | ❌ |
