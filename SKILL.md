@@ -71,9 +71,9 @@ Claude Desktop (`claude_desktop_config.json`):
 
 | Tool | What it does | LINE API calls |
 |---|---|---|
-| `line_login(open_browser)` | opens a local page with the QR code / PIN; stores token + E2EE keys | QR login flow |
+| `line_login(mode, theme, open_browser)` | `mode="web"` (default) opens a local page with the QR code / PIN; `"terminal"` returns the QR as text (`qr_text`) to show in the chat / terminal (`theme` dark/light); `"both"`; stores token + E2EE keys | QR login flow |
 | `line_logout(forget_certificate)` | logoutV2, then delete local token + this account's E2EE keys (certificate kept so the next login skips the PIN, like the extension) | `logoutV2` |
-| `line_login_status()` | login progress (`waiting_scan` → `waiting_pin` + PIN → `done`) | none |
+| `line_login_status(include_qr, theme)` | login progress (`waiting_scan` → `waiting_pin` + PIN → `done`); `include_qr` returns the current QR text (it is replaced when the old one expires) | none |
 | `line_whoami` | logged-in account, E2EE status | none after start-up |
 | `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
 | `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
@@ -88,7 +88,8 @@ Claude Desktop (`claude_desktop_config.json`):
 | `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message — yours or anyone's (groups: read / not read per member, sender and you excluded); `line_get_messages` also adds `read_count` to your messages like the extension's "Read N" | `getMessageReadRange` (cached 30 s) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within `function.chatroom.message.unsend.timelimit`, 24h default) | `unsendMessage` (+ `getRecentMessagesV2` if the message isn't cached) |
 
-Login from the AI: when a tool returns `login_required`, the model calls `line_login`, the page opens in
+Login from the AI: when a tool returns `login_required`, the model calls `line_login` (web page, or the QR printed
+in the chat with `mode="terminal"`), the page opens in
 your browser, you scan the QR with the LINE app and type the PIN (if shown) on the phone. No password.
 
 Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
