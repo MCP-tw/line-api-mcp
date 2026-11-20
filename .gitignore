@@ -30,3 +30,9 @@ login_thrift.py
 .DS_Store
 .venv/
 compiled/
+
+# Login artifacts (QR images / status files)
+line_qr.png
+line_status.txt
+line_pin.txt
+line_done.txt
