@@ -15,6 +15,7 @@ Usage:
 
 import json
 import random
+import re
 import sys
 import time
 import threading
@@ -803,6 +804,119 @@ class LineChromeClient:
         return result
 
     MEDIA_CACHE_BYTES = 64 * 1024 * 1024
+
+    # ── Sending media — mirrors 3.7.2 sP / PP (V1) / jP (V2) / VP / qD / CL ──
+
+    @staticmethod
+    def encrypt_media(data: bytes, key_material_b64: str, is_video: bool = False) -> tuple[bytes, bytes | None]:
+        """CL: AES-256-CTR + HMAC-SHA256 (keys from HKDF "FileEncryption"); returns (ct||mac, chunk hashes)."""
+        import base64, hashlib, hmac as _hmac
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        okm = HKDF(hashes.SHA256(), 76, salt=b"", info=b"FileEncryption").derive(base64.b64decode(key_material_b64))
+        enc, mac, nonce = okm[:32], okm[32:64], okm[64:]
+        e = Cipher(algorithms.AES(enc), modes.CTR(nonce + b"\x00\x00\x00\x00")).encryptor()
+        ct = e.update(data) + e.finalize()
+        hashes_blob = (b"".join(hashlib.sha256(ct[i:i + 131072]).digest() for i in range(0, len(ct), 131072))
+                       if is_video else None)
+        tag = _hmac.new(mac, hashes_blob if is_video else ct, hashlib.sha256).digest()
+        return ct + tag, hashes_blob
+
+    def obs_upload(self, sid: str, oid: str, data: bytes, params_b64: str,
+                   content_type: str | None = None, timeout: int = 300) -> requests.Response:
+        """qD: POST {obs}/r/talk/{sid}/{oid}, raw body, X-Obs-Params; OBS retry rules (1 retry, renew on 401)."""
+        url = f"{OBS_BASE}/r/talk/{sid}/{oid}"
+        renewed = False
+        for attempt in range(3):
+            h = {"user-agent": self._headers["user-agent"], "accept": "application/json, text/plain, */*",
+                 "accept-language": "en-US", "origin": self._headers["origin"],
+                 "X-Obs-Params": params_b64, "X-Line-Application": OBS_APPLICATION,
+                 "X-Line-Access": self.get_encrypted_access_token()}
+            if content_type:
+                h["content-type"] = content_type
+            try:
+                r = self._session.post(url, data=data, headers=h, timeout=timeout)
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt >= 1:
+                    raise
+                time.sleep(self.RETRY_DELAY * random.uniform(0.8, 1.2))
+                continue
+            if r.status_code == 401 and not renewed:
+                renewed = True
+                self.get_encrypted_access_token(renew=True)
+                continue
+            if r.status_code >= 500 and attempt == 0:
+                time.sleep(self.RETRY_DELAY * random.uniform(0.8, 1.2))
+                continue
+            r.raise_for_status()
+            return r
+        r.raise_for_status()
+        return r
+
+    def _send_message_object(self, seq: int, message: dict) -> dict:
+        return self._send_e2ee(seq, message) if self.e2ee else self._call("sendMessage", [seq, message])
+
+    def send_media(self, to: str, data: bytes, name: str, photo_resolution: str = "original",
+                   as_file: bool = False) -> dict:
+        """Send an image or file like the extension. Returns the sendMessage result plus
+        {"flow": 1|2, "content_type", "name", "notes"}."""
+        import base64, mimetypes, os as _os, uuid
+        from .media import prepare, obs_params, CONTENT_IMAGE
+        att = prepare(data, name, photo_resolution, as_file)
+        ct = att.content_type
+        flow = self.e2ee.media_flow(to, ct) if self.e2ee else 1
+        seq = self._next_seq()
+        meta: dict = {}
+        if ct == CONTENT_IMAGE:
+            if att.media_content_info:
+                meta["MEDIA_CONTENT_INFO"] = json.dumps(att.media_content_info, separators=(",", ":"))
+        else:
+            meta.update({"FILE_NAME": att.name, "FILE_SIZE": str(len(att.data))})
+        message = {"from": self.mid, "to": to, "toType": self._get_to_type(to), "id": f"local-{seq}",
+                   "createdTime": str(int(time.time() * 1000)), "sessionId": 0,
+                   "contentType": ct, "contentMetadata": meta, "hasContent": True}
+
+        if flow != 2:
+            # V1: sendMessage first (plain, even in E2EE chats), then upload to /r/talk/m/{messageId}
+            res = self._send_message_object(seq, message) or {}
+            msg_id = res.get("id")
+            if not msg_id:
+                raise RuntimeError(f"sendMessage returned no id: {res}")
+            type_ = "image" if ct == CONTENT_IMAGE else "file"
+            up_name = att.name if (ct != CONTENT_IMAGE or att.original) else re.sub(r"\.[^.]+$", "", att.name) + ".jpg"
+            mime = mimetypes.guess_type(att.name)[0] or "application/octet-stream"
+            try:
+                self.obs_upload("m", msg_id, att.data,
+                                obs_params(up_name, type_, "original" if (ct == CONTENT_IMAGE and att.original) else None),
+                                content_type=mime)
+            except Exception:
+                # the extension leaves an empty message behind; we retract it instead
+                try:
+                    self.unsend_message(msg_id)
+                except Exception:
+                    pass
+                raise
+            return {**res, "flow": 1, "content_type": ct, "name": att.name, "notes": att.notes}
+
+        # V2: encrypt + upload first (reqid-uuid, server assigns OID), then encrypted sendMessage
+        km = base64.b64encode(_os.urandom(32)).decode()
+        sid = {1: "emi", 2: "emv", 3: "ema", 14: "emf"}[ct]
+        blob, _ = self.encrypt_media(att.data, km)
+        r = self.obs_upload(sid, f"reqid-{uuid.uuid4()}", blob, obs_params(str(int(time.time() * 1000)), "file"))
+        oid = r.headers.get("x-obs-oid")
+        if not oid:
+            raise RuntimeError("OBS upload returned no x-obs-oid")
+        if att.preview is not None:
+            pblob, _ = self.encrypt_media(att.preview, km)
+            self.obs_upload(sid, f"{oid}__ud-preview", pblob, obs_params(att.preview_name, "file"),
+                            content_type="image/jpeg")
+            meta["MEDIA_THUMB_INFO"] = json.dumps(att.preview_size, separators=(",", ":"))
+        meta.update({"ENC_KM": km, "SID": sid, "OID": oid, "FILE_NAME": att.name})
+        if ct == CONTENT_IMAGE:
+            meta["FILE_SIZE"] = str(len(att.data))
+        res = self._send_message_object(seq, message) or {}
+        return {**res, "flow": 2, "content_type": ct, "name": att.name, "notes": att.notes}
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""

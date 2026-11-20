@@ -58,7 +58,8 @@ mcp = MCPServer(
         "Sending is a real message from the user's account: confirm the recipient and text with "
         "the user before calling line_send_message. line_unsend_message retracts one of the user's own "
         "messages for everyone (within the server's time limit, 24h by default): confirm first. "
-        "line_logout signs this device out and deletes the local token and keys: confirm first."
+        "line_logout signs this device out and deletes the local token and keys: confirm first. "
+        "line_send_media sends a local file from the user's account: confirm recipient and file first."
     ),
 )
 
@@ -758,6 +759,51 @@ def line_search_messages(chat_id: str, query: str, max_pages: int = 4, limit: in
                     "scanned_messages": scanned,
                     "oldest_scanned": _ts((oldest or {}).get("deliveredTime") or (oldest or {}).get("createdTime")),
                     "matches": [_format_message(m, names, c.mid) for m in hits]}
+        except Exception as e:
+            return _err(e)
+
+
+MAX_SEND_BYTES = 1024 ** 3
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=False, open_world_hint=True))
+def line_send_media(chat_id: str, file_path: str, quality: str = "original", as_file: bool = False) -> dict:
+    """Send a local image or file to a user (U...) or group (C...), like attaching it in LINE.
+
+    - Images (jpg/png/gif/bmp, <= 20 MB) are sent as photos; quality "original" (LINE's default:
+      untouched file, GPS location removed from JPEG EXIF) or "standard" (re-encoded JPEG,
+      ~1280x1280 pixels). as_file=true sends any file as a document.
+    - Other files, and video / audio, are sent as files (max 1 GB).
+    - Letter-Sealing chats use encrypted media automatically when the server enables it.
+    This really sends: confirm the recipient and the file with the user first. Not idempotent.
+    """
+    with _lock:
+        try:
+            path = Path(file_path).expanduser()
+            if not path.is_file():
+                return {"error": f"file not found: {path}"}
+            size = path.stat().st_size
+            if size == 0:
+                return {"error": "file is empty"}
+            if size > MAX_SEND_BYTES:
+                return {"error": "file is larger than 1 GB"}
+            if quality not in ("original", "standard"):
+                return {"error": 'quality must be "original" or "standard"'}
+            c = client()
+            _pacer.before_attach(chat_id)
+            res = c.send_media(chat_id, path.read_bytes(), path.name, photo_resolution=quality, as_file=as_file)
+            if res.get("id"):
+                sent = {"to": chat_id, "toType": c._get_to_type(chat_id), "from": c.mid,
+                        "id": res["id"], "createdTime": res.get("createdTime") or str(int(time.time() * 1000)),
+                        "contentType": res["content_type"], "contentMetadata": res.get("contentMetadata") or {}}
+                _msg_index.setdefault(chat_id, {})[res["id"]] = sent
+                if chat_id in _recent:
+                    at, page = _recent[chat_id]
+                    _recent[chat_id] = (at, [sent] + page)
+            return {"sent": True, "message_id": res.get("id"), "time": _ts(res.get("createdTime")),
+                    "sent_as": "image" if res["content_type"] == 1 else "file", "name": res["name"],
+                    "encrypted_media": res["flow"] == 2, "notes": res.get("notes") or []}
         except Exception as e:
             return _err(e)
 

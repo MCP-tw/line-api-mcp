@@ -84,6 +84,7 @@ Claude Desktop (`claude_desktop_config.json`):
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail (default) / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (text files inline); E2EE media decrypted | `acquireEncryptedAccessToken` (once), OBS `object_info.obs` + GET |
 | `line_get_group_members(chat_id, include_invitees)` | members of a group (mid, name, your nickname, friend?) | `getChats`, `getContactsV2` (cached) |
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search in one chat by scrolling back (50/page, random pause per page, ≤10 pages) | `getRecentMessagesV2`, `getPreviousMessagesV2WithRequest` |
+| `line_send_media(chat_id, file_path, quality, as_file)` | send an image (original by default, GPS stripped; or "standard" ~1280² JPEG) or any file (video/audio as file); V1 plain upload or V2 encrypted media chosen like the extension | V1: `sendMessage` → OBS POST `/r/talk/m/{id}`; V2: `determineMediaMessageFlow`, OBS POST `/r/talk/emi\|emf/reqid-…` + `__ud-preview` → encrypted `sendMessage` |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within `function.chatroom.message.unsend.timelimit`, 24h default) | `unsendMessage` (+ `getRecentMessagesV2` if the message isn't cached) |
 
 Login from the AI: when a tool returns `login_required`, the model calls `line_login`, the page opens in

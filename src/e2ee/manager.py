@@ -41,6 +41,10 @@ KEY_VERSION = 1
 # Only text (0) and location (15) carry their payload in the encrypted body;
 # media goes through a separate OBS flow that this module does not implement.
 ENCRYPTABLE_CONTENT_TYPES = {0, 15}
+MEDIA_CONTENT_TYPES = {1, 2, 3, 14}   # sent encrypted only in the V2 media flow (ENC_KM present)
+MEDIA_FLOW_V1, MEDIA_FLOW_V2 = 1, 2
+MEDIA_FLOW_FLAGS = {1: "function.media.message.flow.v2.image", 2: "function.media.message.flow.v2.video",
+                    3: "function.media.message.flow.v2.audio", 14: "function.media.message.flow.v2.file"}
 DECRYPTABLE_CONTENT_TYPES = {0, 1, 2, 3, 14, 15}
 
 # TalkException codes
@@ -336,6 +340,28 @@ class E2EEManager:
         self._negotiation[chat_mid] = info
         return info
 
+    def media_flow(self, chat_mid: str, content_type: int) -> int:
+        """V1 (plain upload) or V2 (encrypted media) for a chat — 3.7.2 checkAndGetMediaMessageFlow.
+
+        V2 only when the chat negotiated E2EE spec >= 2 allowing this type, at least one
+        function.media.message.flow.v2.* config flag is "Y", and determineMediaMessageFlow's
+        flowMap says 2 (cached per chat for cacheTtlMillis)."""
+        import time as _t
+        info = self.negotiate(chat_mid)
+        if not info or (info.get("specVersion") or 0) < 2 or content_type not in (info.get("allowedTypes") or []):
+            return MEDIA_FLOW_V1
+        cfg = getattr(self.client, "config_map", {}) or {}
+        if not any(cfg.get(k) == "Y" for k in MEDIA_FLOW_FLAGS.values()):
+            return MEDIA_FLOW_V1
+        cache = self.__dict__.setdefault("_media_flows", {})
+        hit = cache.get(chat_mid)
+        if not hit or hit[0] < _t.time():
+            res = self.client._call("determineMediaMessageFlow", [{"chatMid": chat_mid}]) or {}
+            ttl = int(res.get("cacheTtlMillis") or 86_400_000) / 1000
+            cache[chat_mid] = hit = (_t.time() + ttl, res.get("flowMap") or {})
+        flow_map = hit[1]
+        return int(flow_map.get(str(content_type), flow_map.get(content_type, MEDIA_FLOW_V1)) or MEDIA_FLOW_V1)
+
     def mark_plain(self, chat_mid: str) -> None:
         """Treat a chat as non-E2EE (server asked for plaintext)."""
         self._negotiation[chat_mid] = None
@@ -344,8 +370,10 @@ class E2EEManager:
 
     def _encrypt_with_channel(self, channel: int, spec: int, sender_key_id: int,
                               receiver_key_id: int, message: dict) -> dict:
-        body = {"text": message.get("text"), "location": message.get("location")}
         meta = dict(message.get("contentMetadata") or {})
+        # 3.7.2 gL: media key and file name travel inside the encrypted body
+        body = {"text": message.get("text"), "location": message.get("location"),
+                "keyMaterial": meta.get("ENC_KM"), "fileName": meta.get("FILE_NAME") if meta.get("ENC_KM") else None}
         if "REPLACE" in meta:
             try:
                 body["REPLACE"] = json.loads(meta["REPLACE"]) if isinstance(meta["REPLACE"], str) else meta["REPLACE"]
@@ -371,6 +399,9 @@ class E2EEManager:
 
         chunks = [_b64e(p) for p in parts] + [_b64e(_int_be(sender_key_id)), _b64e(_int_be(receiver_key_id))]
         meta.pop("REPLACE", None)
+        if meta.get("ENC_KM"):  # 3.7.2 EL strips them from the cleartext metadata
+            meta.pop("ENC_KM", None)
+            meta.pop("FILE_NAME", None)
         meta["e2eeVersion"] = str(spec)
         out = {**message, "contentMetadata": meta, "chunks": chunks}
         out.pop("text", None)
@@ -379,7 +410,14 @@ class E2EEManager:
 
     def encrypt_message(self, message: dict) -> dict:
         """Return an encrypted copy of `message`, or the original if the chat is not E2EE."""
-        if message.get("chunks") or message.get("contentType", 0) not in ENCRYPTABLE_CONTENT_TYPES:
+        ct = message.get("contentType", 0)
+        if message.get("chunks"):
+            return message
+        if ct in MEDIA_CONTENT_TYPES:
+            # 3.7.2: media is encrypted only in the V2 flow (sP sets ENC_KM); V1 media goes plain
+            if not (message.get("contentMetadata") or {}).get("ENC_KM"):
+                return message
+        elif ct not in ENCRYPTABLE_CONTENT_TYPES:
             return message
         to = message["to"]
         info = self.negotiate(to)
