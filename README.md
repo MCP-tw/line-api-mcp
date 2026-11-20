@@ -17,6 +17,9 @@ read and send LINE messages for you.
 
 Based on [2manslkh/line-api](https://github.com/2manslkh/line-api), updated for extension 3.7.2.
 
+- **[docs/API_STATUS.md](docs/API_STATUS.md)** — every API before / after the 3.7.2 update, whether it was checked against the extension's code and whether it was tested live.
+- **[README_LEGACY.md](README_LEGACY.md)** — the README as it was before the update (3.7.1).
+
 ---
 
 ## Contents
