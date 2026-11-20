@@ -918,8 +918,9 @@ class LineChromeClient:
             meta["FILE_SIZE"] = str(len(att.data))
         res = self._send_message_object(seq, message) or {}
         # local_message keeps the decrypted view (ENC_KM, FILE_NAME, SID, OID) like the extension's store
+        local_meta = {**meta, "e2eeVersion": str((res.get("contentMetadata") or {}).get("e2eeVersion") or 2)}
         return {**res, "flow": 2, "content_type": ct, "name": att.name, "notes": att.notes,
-                "local_message": {**message, "id": res.get("id")}}
+                "local_message": {**message, "contentMetadata": local_meta, "id": res.get("id")}}
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""
