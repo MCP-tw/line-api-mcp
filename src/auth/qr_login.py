@@ -25,14 +25,10 @@ from pathlib import Path
 BASE = "https://line-chrome-gw.line-apps.com"
 CACHE_DIR = Path.home() / ".line-client"
 
-HEADERS = {
-    "accept": "application/json, text/plain, */*",
-    "content-type": "application/json",
-    "origin": "chrome-extension://ophjlpahpchlmihnnnihgmmeilfjmjjc",
-    "x-lal": "en_US",
-    "x-line-chrome-version": "3.7.2",
-    "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-}
+from .. import browser as _browser
+
+# Same headers as the extension's gateway calls (no access token before login)
+HEADERS = _browser.gateway_headers(None, "3.7.2")
 
 SQR = "/api/talk/thrift/LoginQrCode/SecondaryQrCodeLoginService"
 POLL = "/api/talk/thrift/LoginQrCode/SecondaryQrCodeLoginPermitNoticeService"
@@ -55,10 +51,20 @@ class QRLogin:
         # (e.g. `lct`, used by the extension's SSE and sent with every gateway call).
         self.session = requests.Session()
         self.cookie_log: list[tuple[str, list[str]]] = []   # (step, cookie names set)
+        _browser.prepare_session(self.session)
+
+    @staticmethod
+    def _with_hmac(headers: dict, hmac: str) -> dict:
+        out = {}
+        for k, v in headers.items():
+            if k == "x-lal":
+                out["x-hmac"] = hmac
+            out[k] = v
+        return out
 
     def _post(self, path, data, extra_headers=None, timeout=10, no_origin=False):
         body = json.dumps(data)
-        headers = {**HEADERS, "X-Hmac": self.signer.sign("", path, body)}
+        headers = self._with_hmac(HEADERS, self.signer.sign("", path, body))
         if no_origin:
             headers.pop("origin", None)
         if extra_headers:
@@ -76,7 +82,7 @@ class QRLogin:
         """mid as the rest of the client sees it (3.7.2 takes it from getProfile, not qrCodeLoginV2)."""
         path = "/api/talk/thrift/Talk/TalkService/getProfile"
         body = "[]"
-        headers = {**HEADERS, "x-line-access": auth_token, "X-Hmac": self.signer.sign(auth_token, path, body)}
+        headers = self._with_hmac(_browser.gateway_headers(auth_token, "3.7.2"), self.signer.sign(auth_token, path, body))
         try:
             r = self.session.post(BASE + path, data=body, headers=headers, timeout=15)
             self._note_cookies(path, r)

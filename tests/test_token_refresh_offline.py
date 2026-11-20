@@ -29,6 +29,8 @@ def make(seq, token_v3=None, on=None):
     c.on_token_refresh, c._refresh_lock, log = on, threading.Lock(), []
 
     class Sess:
+        cookies = __import__("requests").cookies.RequestsCookieJar()
+
         def post(self, url, data=None, headers=None, timeout=None):
             log.append((url.split("/api/")[1], headers["x-line-access"], json.loads(data)))
             return seq.pop(0)
@@ -53,7 +55,8 @@ assert log[1][2] == {"refreshToken": "RT1"}
 saved = json.loads(tmp.read_text())
 assert (saved["auth_token"], saved["refresh_token"], saved["mid"]) == ("NEW", "RT2", "Ume")
 assert tmp.stat().st_mode & 0o777 == 0o600
-print("119 → tokenRefresh → resend with new token; tokens.json updated (0600) OK")
+assert c._session.cookies.get("lct") == "NEW"   # browser cookie follows the refreshed token
+print("119 → tokenRefresh → resend with new token; lct cookie + tokens.json updated (0600) OK")
 
 sleeps.clear()
 policy = {"initialDelayInMillis": "1000", "maxDelayInMillis": "10000", "multiplier": 2, "jitterRate": 0.1}

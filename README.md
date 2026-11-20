@@ -221,6 +221,19 @@ LineChromeClient (src/chrome_client.py) ── E2EEManager (src/e2ee/manager.py)
 Node signer (src/hmac/signer.js) running the extension's lstm.wasm
 ```
 
+### Browser fidelity
+
+Every gateway request carries the same headers as the extension in Chrome (checked against a
+real Chrome 157 capture, `tests/test_headers_offline.py`): `accept-language`, `cache-control`,
+`pragma`, `priority`, `sec-ch-ua*`, `sec-fetch-*`, Chrome user-agent, `x-lal`, `accept-encoding:
+gzip, deflate, br, zstd`, and the `lct` cookie — which is simply the access token, as the browser
+keeps it. The SSE stream authenticates with that cookie only, like `EventSource`. Remaining
+differences: TLS fingerprint and HTTP/2 (Python `requests` speaks HTTP/1.1), avatar / sticker
+image loads, Sentry telemetry.
+
+Sessions created by older versions of this tool (no stored cookies) are logged out automatically
+by the MCP server on first use, which then asks for a fresh `line_login`.
+
 ### Request signing
 
 Every gateway call carries `X-Hmac` = HMAC(key, path + body), where key =
@@ -261,6 +274,8 @@ Environment variables (seconds unless noted):
 | Variable | Default | Meaning |
 |---|---|---|
 | `LINE_CHROME_VERSION` | `3.7.2` | extension version used for request signing |
+| `LINE_LOCALE` | `zh_TW` | `x-lal` / `accept-language` (zh-TW) and SSE `language`, like the extension |
+| `LINE_BROWSER_VERSION` / `LINE_BROWSER_PLATFORM` | `157` / `macOS` | Chrome version / OS in `user-agent` and `sec-ch-ua*` |
 | `LINE_PACING` | `1` | `0` disables human-like delays |
 | `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
 | `LINE_DELAY_READ_REPLY` | `2,4` | reading time before replying to a chat just read |

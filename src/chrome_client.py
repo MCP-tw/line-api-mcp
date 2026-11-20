@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from typing import Callable
 from .hmac import HmacSigner
+from . import browser
 
 
 BASE_URL = "https://line-chrome-gw.line-apps.com"
@@ -84,7 +85,9 @@ class LineChromeClient:
         # Gateway cookies (e.g. `lct`): the extension's browser sends them with every gateway
         # request (axios withCredentials) and they authenticate its SSE stream.
         from .auth.token_store import load_cookies_into
+        browser.prepare_session(self._session)
         load_cookies_into(self._session.cookies, cookies)
+        browser.set_access_cookie(self._session.cookies, auth_token)   # lct = access token
         self.on_cookies_update = on_cookies_update
         self._token_generation = 0
         self._sse_resp = None
@@ -109,18 +112,17 @@ class LineChromeClient:
 
     @property
     def _headers(self) -> dict:
-        return {
-            "accept": "application/json, text/plain, */*",
-            "content-type": "application/json",
-            "origin": "chrome-extension://ophjlpahpchlmihnnnihgmmeilfjmjjc",
-            "x-lal": "en_US",
-            "x-line-access": self.auth_token,
-            "x-line-chrome-version": "3.7.2",
-            "user-agent": (
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
-            ),
-        }
+        """Gateway headers exactly as the extension's Chrome sends them (see src/browser.py)."""
+        return browser.gateway_headers(self.auth_token, CHROME_VERSION)
+
+    def _gateway_request_headers(self, hmac: str) -> dict:
+        """Chrome order: … user-agent, x-hmac, x-lal, x-line-access, x-line-chrome-version."""
+        out = {}
+        for k, v in self._headers.items():
+            if k == "x-lal":
+                out["x-hmac"] = hmac
+            out[k] = v
+        return out
 
     def _next_seq(self) -> int:
         self._msg_seq += 1
@@ -157,7 +159,7 @@ class LineChromeClient:
         body = json.dumps(params if params is not None else [])
         delay = self.RETRY_DELAY
         for attempt in range(self.RETRY_COUNT + 1):
-            headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
+            headers = self._gateway_request_headers(self._sign_request(path, body))
             resp = data = None
             try:
                 resp = self._session.post(BASE_URL + path, data=body, headers=headers, timeout=timeout)
@@ -239,6 +241,7 @@ class LineChromeClient:
                 if data.get("code") == 0 and isinstance(data.get("data"), dict):
                     self.token_v3 = {**self.token_v3, **data["data"]}
                     self.auth_token = self.token_v3.get("accessToken") or self.auth_token
+                    browser.set_access_cookie(self._session.cookies, self.auth_token)
                     print("✓ access token refreshed", file=sys.stderr)
                     self._token_generation = getattr(self, "_token_generation", 0) + 1  # open SSE reconnects
                     if self.on_token_refresh:
@@ -807,8 +810,7 @@ class LineChromeClient:
         """GET from OBS: one retry on network/5xx (OBS axios retryCount 1), renew token once on 401."""
         renewed = False
         for attempt in range(3):
-            h = {"user-agent": self._headers["user-agent"], "accept": "*/*",
-                 "accept-language": "en-US", "origin": self._headers["origin"], **headers}
+            h = {**browser.xhr_headers(json_body=False), **headers}
             if "X-Line-Access" in headers:
                 h["X-Line-Access"] = self.get_encrypted_access_token()
             try:
@@ -874,7 +876,7 @@ class LineChromeClient:
             raise ValueError(f"not a media message (contentType {ct})")
         override = meta.get("PREVIEW_URL" if preview else "DOWNLOAD_URL")
         if override:  # absolute URL, no auth, no decryption (3.7.2)
-            r = self._session.get(override, headers={"user-agent": self._headers["user-agent"]}, timeout=60)
+            r = self._session.get(override, headers=browser.xhr_headers(json_body=False), timeout=60)
             r.raise_for_status()
             return {"data": r.content, "mime": r.headers.get("content-type"), "encrypted": False, "path": override}
         km = meta.get("ENC_KM")
@@ -927,12 +929,12 @@ class LineChromeClient:
         url = f"{OBS_BASE}/r/talk/{sid}/{oid}"
         renewed = False
         for attempt in range(3):
-            h = {"user-agent": self._headers["user-agent"], "accept": "application/json, text/plain, */*",
-                 "accept-language": "en-US", "origin": self._headers["origin"],
-                 "X-Obs-Params": params_b64, "X-Line-Application": OBS_APPLICATION,
-                 "X-Line-Access": self.get_encrypted_access_token()}
+            h = browser.xhr_headers(json_body=False)
             if content_type:
+                h = {k: v for k, v in h.items()}
                 h["content-type"] = content_type
+            h.update({"X-Obs-Params": params_b64, "X-Line-Application": OBS_APPLICATION,
+                      "X-Line-Access": self.get_encrypted_access_token()})
             try:
                 r = self._session.post(url, data=data, headers=h, timeout=timeout)
             except (requests.ConnectionError, requests.Timeout):
@@ -1040,7 +1042,7 @@ class LineChromeClient:
     def get_last_op_revision(self) -> int:
         return self._call("getLastOpRevision")
 
-    def listen(self, language: str = "en_US"):
+    def listen(self, language: str | None = None):
         """Generator of live operations over SSE — 3.7.2 `/api/operation/receive`.
 
         Yields operation dicts as the server sends them ({revision, createdTime, type, reqSeq,
@@ -1065,11 +1067,9 @@ class LineChromeClient:
             query = {"version": CHROME_VERSION, "localRev": str(self.revision),
                      "lastPartialFullSyncs": json.dumps(self._partial_syncs, separators=(",", ":")),
                      **self._extra_rev}
-            if language:
-                query["language"] = language
-            headers = {"accept": "text/event-stream", "cache-control": "no-cache",
-                       "origin": self._headers["origin"], "user-agent": self._headers["user-agent"]}
-            if not self.has_session_cookie():
+            query["language"] = language or browser.LOCALE
+            headers = browser.event_source_headers()          # EventSource: no custom headers
+            if not self.has_session_cookie():                  # lct is normally set from the token
                 headers["x-line-access"] = self.auth_token
             try:
                 resp = self._session.get(f"{BASE_URL}/api/operation/receive", params=query, headers=headers,

@@ -75,3 +75,9 @@ def save_cookies(cookies: list[dict], path: Path = TOKENS_FILE) -> None:
     data = load(path)
     data["cookies"] = cookies
     save(data, path)
+
+
+def is_legacy(rec: dict) -> bool:
+    """A tokens.json written before cookies were stored (older versions): no `cookies` key.
+    New logins always write it (an empty list if the server set none)."""
+    return bool(rec) and "cookies" not in rec

@@ -198,8 +198,16 @@ def client() -> LineChromeClient:
             raise NotLoggedIn("Login in progress: check line_login_status")
         if not TOKENS_FILE.exists():
             raise NotLoggedIn("Not logged in: call line_login")
-        from .auth.token_store import load, save_token_v3, save_cookies
+        from .auth.token_store import load, save_token_v3, save_cookies, is_legacy
         rec = load(TOKENS_FILE)
+        if is_legacy(rec):
+            # Logged in by an older version: no gateway cookies / full token record were kept,
+            # so requests would not look like the extension's. Log that session out and ask
+            # for a fresh login (which stores everything).
+            info = _logout()
+            raise NotLoggedIn("This LINE session was created by an older version of this tool and "
+                              f"has been logged out ({'server + local' if info.get('logged_out_on_server') else 'local'}"
+                              "). Please log in again: call line_login")
         c = LineChromeClient(auth_token=rec["auth_token"], signer=signer(),
                              refresh_token=rec.get("refresh_token"), token_v3=rec.get("token_v3"),
                              on_token_refresh=lambda v3: save_token_v3(v3, path=TOKENS_FILE),
@@ -380,19 +388,26 @@ def line_logout(forget_certificate: bool = False) -> dict:
     and E2EE keys. The login certificate is kept by default — as the extension does — so the
     next line_login can skip the PIN; forget_certificate=true deletes it too.
     Confirm with the user first: afterwards line_login (QR scan) is needed again."""
-    from .e2ee.manager import remove_stored_keys
     with _lock:
+        _pacer.before_action()
+        return _logout(forget_certificate)
+
+
+def _logout(forget_certificate: bool = False) -> dict:
+    """logoutV2 (errors ignored like the extension), then always clean up locally."""
+    from .e2ee.manager import remove_stored_keys
+    if True:
         result = {"logged_out_on_server": False}
         mid = None
         try:
             if TOKENS_FILE.exists():
-                token = json.loads(TOKENS_FILE.read_text()).get("auth_token")
-                mid = json.loads(TOKENS_FILE.read_text()).get("mid")
-                c = _client or LineChromeClient(auth_token=token, signer=signer(), e2ee=False)
+                rec = json.loads(TOKENS_FILE.read_text())
+                mid = rec.get("mid")
+                c = _client or LineChromeClient(auth_token=rec.get("auth_token"), signer=signer(), e2ee=False,
+                                                cookies=rec.get("cookies"))
                 mid = c.mid or mid
-                _pacer.before_action()
                 try:
-                    c.logout()  # AuthService/logoutV2, auth errors ignored like the extension
+                    c.logout()  # AuthService/logoutV2
                     result["logged_out_on_server"] = True
                 except Exception as e:
                     result["server_note"] = f"logoutV2: {e} (token probably already invalid)"

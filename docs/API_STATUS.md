@@ -26,6 +26,7 @@ and whether it was **tested live** against LINE's servers with a real account.
 | Trailing `syncReason` on reads | not sent | sent (1, or 2 at start-up) | ✅ | ✅ |
 | Start-up | `getProfile` | `getProfile(2)` + `getConfigurations(…, 2)` | ✅ | ✅ |
 | Token refresh | none | `/api/auth/tokenRefresh`, on expiry or `MUST_REFRESH_V3_TOKEN` 119 | ✅ | ⚠️ failure path only (10201 with a dead token); success path not yet |
+| Browser headers | `user-agent` Chrome 145, `x-lal` en_US, no cookie / `sec-*` / `accept-language` | identical to a Chrome 157 capture incl. `lct` cookie (= access token), `accept-encoding: gzip, deflate, br, zstd` | — | ✅ compared with real Chrome requests; 🔺 not yet sent live |
 | `sendMessage` message object | `createdTime` int, no `sessionId` | `createdTime` string, `sessionId: 0` | ✅ | ✅ |
 
 ## TalkService
