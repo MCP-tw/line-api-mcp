@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -52,7 +53,8 @@ mcp = MCPServer(
         "Use line_search_contacts / line_search_groups / line_list_recent_chats to find a chat id "
         "(U... = 1:1, C... = group), line_get_messages to read it, line_send_message to send. "
         "Sending is a real message from the user's account: confirm the recipient and text with "
-        "the user before calling line_send_message."
+        "the user before calling line_send_message. line_unsend_message retracts one of the user's own "
+        "messages for everyone (within the server's time limit, 24h by default): confirm first."
     ),
 )
 
@@ -373,9 +375,51 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
                 return {"error": "text is empty"}
             c = client()
             res = c.send_message(chat_id, text, reply_to=reply_to_message_id) or {}
+            if res.get("id"):  # remember it, so an immediate unsend needs no extra fetch
+                _msg_index.setdefault(chat_id, {})[res["id"]] = {
+                    **res, "from": c.mid, "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
             return {"sent": True, "message_id": res.get("id"), "time": _ts(res.get("createdTime")),
                     "encrypted": bool((res.get("contentMetadata") or {}).get("e2eeVersion"))
                     or bool(c.e2ee and c.e2ee.negotiate(chat_id))}
+        except Exception as e:
+            return _err(e)
+
+
+UNSEND_DEFAULT_LIMIT_MS = 24 * 60 * 60 * 1000  # 3.7.2 fallback when the config key is absent
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True,
+                                      idempotent_hint=False, open_world_hint=True))
+def line_unsend_message(chat_id: str, message_id: str) -> dict:
+    """Unsend (retract for everyone) one of the user's own messages in a chat.
+
+    Same rules as the LINE extension 3.7.2: only messages sent by this account, and only
+    until createdTime + configurations["function.chatroom.message.unsend.timelimit"]
+    (24h by default). message_id comes from line_get_messages / line_send_message.
+    Irreversible: confirm with the user first.
+    """
+    with _lock:
+        try:
+            c = client()
+            seen = _msg_index.setdefault(chat_id, {})
+            msg = seen.get(message_id)
+            if msg is None:  # same page the extension would already have in its store
+                for m in c.get_recent_messages(chat_id) or []:
+                    seen[m["id"]] = m
+                msg = seen.get(message_id)
+            if msg is None:
+                return {"error": "message not found in the latest messages of this chat; "
+                                 "read further back with line_get_messages first"}
+            if msg.get("from") != c.mid:
+                return {"error": "only your own messages can be unsent"}
+            limit = c._config_limit("function.chatroom.message.unsend.timelimit", UNSEND_DEFAULT_LIMIT_MS)
+            deadline = int(msg.get("createdTime") or 0) + limit
+            now = int(time.time() * 1000)
+            if now > deadline:
+                return {"error": f"too late to unsend (limit {limit // 60000} min after sending)"}
+            c.unsend_message(message_id)
+            msg["_unsent"] = True
+            return {"unsent": True, "message_id": message_id}
         except Exception as e:
             return _err(e)
 
