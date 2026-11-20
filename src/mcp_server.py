@@ -4,8 +4,9 @@ LINE MCP server (stdio) on top of LineChromeClient.
 Run:
     .venv/bin/python -m src.mcp_server
 
-Requires a valid login in ~/.line-client/tokens.json (scripts/qr_login_standalone.py),
-which also stores the E2EE keys used to read/send Letter-Sealed messages.
+Login: call the line_login tool — it opens a local page with the QR code (and PIN);
+the token and the E2EE keys are stored in ~/.line-client/. scripts/qr_login_standalone.py
+works too.
 
 Request pattern follows the LINE Chrome extension 3.7.2:
   - getProfile + getConfigurations once at start-up;
@@ -29,6 +30,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from .chrome_client import LineChromeClient, APIError
+from .hmac import HmacSigner
+from .auth.login_web import LoginSession
 
 TOKENS_FILE = Path.home() / ".line-client" / "tokens.json"
 
@@ -43,6 +46,9 @@ mcp = MCPServer(
     name="line",
     instructions=(
         "Access the user's personal LINE account (via the LINE Chrome extension gateway). "
+        "If a tool says the user is not logged in or the token expired, call line_login, give the "
+        "user the returned URL, then poll line_login_status every few seconds; relay the PIN to the "
+        "user immediately if one appears (it is only valid for about a minute). "
         "Use line_search_contacts / line_search_groups / line_list_recent_chats to find a chat id "
         "(U... = 1:1, C... = group), line_get_messages to read it, line_send_message to send. "
         "Sending is a real message from the user's account: confirm the recipient and text with "
@@ -51,6 +57,8 @@ mcp = MCPServer(
 )
 
 _lock = threading.RLock()
+_signer: HmacSigner | None = None
+_login: LoginSession | None = None
 _client: LineChromeClient | None = None
 _all_contact_ids: list[str] | None = None
 _all_chat_mids: list[str] | None = None
@@ -60,15 +68,37 @@ _msg_index: dict[str, dict[str, dict]] = {}   # chat id -> message id -> message
 
 # ── helpers ──
 
+class NotLoggedIn(RuntimeError):
+    pass
+
+
+def signer() -> HmacSigner:
+    """One Node signer/LTSM process shared by the client and the login flow."""
+    global _signer
+    if _signer is None:
+        _signer = HmacSigner(mode="server")
+    return _signer
+
+
+def _reset_session() -> None:
+    """Forget the client and every cached list (after re-login or token expiry)."""
+    global _client, _all_contact_ids, _all_chat_mids, _boxes
+    _client = None
+    _all_contact_ids = _all_chat_mids = _boxes = None
+    _msg_index.clear()
+
+
 def client() -> LineChromeClient:
     global _client
     if _client is None:
+        if _login and _login.active:
+            raise NotLoggedIn("Login in progress: check line_login_status")
         if not TOKENS_FILE.exists():
-            raise RuntimeError("Not logged in: run scripts/qr_login_standalone.py first")
+            raise NotLoggedIn("Not logged in: call line_login")
         token = json.loads(TOKENS_FILE.read_text())["auth_token"]
-        c = LineChromeClient(auth_token=token)
+        c = LineChromeClient(auth_token=token, signer=signer())
         if not c.mid:
-            raise RuntimeError("LINE token rejected (expired?). Re-run scripts/qr_login_standalone.py")
+            raise NotLoggedIn("LINE token rejected (expired?): call line_login")
         _client = c
     return _client
 
@@ -138,18 +168,61 @@ def _format_message(m: dict, names: dict[str, str], me: str) -> dict:
 
 
 def _err(e: Exception) -> dict:
+    if isinstance(e, NotLoggedIn):
+        return {"error": str(e), "login_required": True}
     if isinstance(e, APIError):
         detail = e.data.get("reason") if isinstance(e.data, dict) else None
         code = e.data.get("code") if isinstance(e.data, dict) else e.code
-        hint = " (token expired: re-run QR login)" if code in (119, 8) else ""
-        return {"error": f"LINE API error {code}: {detail or e.api_message}{hint}"}
+        need_login = e.code == 10004 or code in (8, 119)  # REQUEST_NEED_LOGIN / AUTHENTICATION_FAILED / refresh required
+        if need_login:
+            _reset_session()
+            return {"error": f"LINE session expired ({code}: {detail or e.api_message}): call line_login",
+                    "login_required": True}
+        return {"error": f"LINE API error {code}: {detail or e.api_message}"}
     return {"error": str(e)}
 
 
 # ── tools ──
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=True)
+READ_LOCAL = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=True, open_world_hint=True))
+def line_login(open_browser: bool = True) -> dict:
+    """Start LINE QR login. Opens a local web page (and returns its URL) showing the QR code.
+
+    The user scans it with the LINE app on their phone; if a PIN appears, they type it on the
+    phone. Poll line_login_status until state is "done" (or "failed"). Calling this while a
+    login is already in progress returns the existing page.
+    """
+    global _login
+    with _lock:
+        try:
+            if _login and _login.active:
+                return {**_login.status(), "note": "login already in progress"}
+
+            def on_success(_res):
+                with _lock:
+                    _reset_session()
+
+            _login = LoginSession(signer(), on_success=on_success)
+            url = _login.start(open_browser=open_browser)
+            return {"url": url, "state": _login.state,
+                    "instructions": "Open the URL, scan the QR code with the LINE app on your phone, "
+                                    "and enter the PIN on the phone if one is shown."}
+        except Exception as e:
+            return _err(e)
+
+
+@mcp.tool(annotations=READ_LOCAL)
+def line_login_status() -> dict:
+    """Progress of line_login: state starting | waiting_scan | waiting_pin (with pin) | logging_in |
+    done (with mid, e2ee_keys) | failed. Relay a PIN to the user right away."""
+    if not _login:
+        return {"state": "idle", "logged_in": TOKENS_FILE.exists(),
+                "message": "No login started. Call line_login to log in."}
+    return _login.status()
 
 @mcp.tool(annotations=READ)
 def line_whoami() -> dict:

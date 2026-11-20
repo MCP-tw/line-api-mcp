@@ -59,7 +59,6 @@ can search contacts and groups, list recent chats, read messages (E2EE decrypted
 
 ```bash
 uv pip install --python .venv/bin/python -r requirements.txt   # needs mcp>=2
-.venv/bin/python scripts/qr_login_standalone.py               # once: token + E2EE keys
 claude mcp add line -- /path/to/repo/.venv/bin/python /path/to/repo/scripts/mcp_server.py
 ```
 
@@ -72,12 +71,17 @@ Claude Desktop (`claude_desktop_config.json`):
 
 | Tool | What it does | LINE API calls |
 |---|---|---|
+| `line_login(open_browser)` | opens a local page with the QR code / PIN; stores token + E2EE keys | QR login flow |
+| `line_login_status()` | login progress (`waiting_scan` → `waiting_pin` + PIN → `done`) | none |
 | `line_whoami` | logged-in account, E2EE status | none after start-up |
 | `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
 | `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
 | `line_list_recent_chats(limit, refresh)` | recent chats, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
 | `line_get_messages(chat_id, count, before_message_id)` | messages, oldest first, decrypted | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE) | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
+
+Login from the AI: when a tool returns `login_required`, the model calls `line_login`, the page opens in
+your browser, you scan the QR with the LINE app and type the PIN (if shown) on the phone. No password.
 
 Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
 lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`

@@ -39,7 +39,8 @@ POLL_BASE = f"{BASE_URL}/api/talk/thrift/Talk"
 class LineChromeClient:
     """LINE client using the Chrome extension gateway (JSON API)."""
 
-    def __init__(self, auth_token: str, hmac_mode: str = "server", e2ee: bool | None = None):
+    def __init__(self, auth_token: str, hmac_mode: str = "server", e2ee: bool | None = None,
+                 signer: HmacSigner | None = None):
         """
         e2ee: True  = require E2EE keys (raise if missing),
               None = use E2EE if keys from QR login are stored (default),
@@ -55,7 +56,7 @@ class LineChromeClient:
         self.config_map: dict = {}
         self._contact_cache: dict[str, dict] = {}
         self._chat_cache: dict[str, dict] = {}
-        self._hmac = HmacSigner(mode=hmac_mode)
+        self._hmac = signer or HmacSigner(mode=hmac_mode)
 
         # Init
         self._init_profile()
