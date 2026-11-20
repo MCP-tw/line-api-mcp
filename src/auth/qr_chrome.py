@@ -41,7 +41,7 @@ HEADERS = {
     "content-type": "application/json",
     "origin": "chrome-extension://ophjlpahpchlmihnnnihgmmeilfjmjjc",
     "x-lal": "en_US",
-    "x-line-chrome-version": "3.7.1",
+    "x-line-chrome-version": "3.7.2",
     "user-agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"

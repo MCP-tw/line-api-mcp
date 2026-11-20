@@ -16,6 +16,7 @@ Usage:
 import json
 import time
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import requests
 from typing import Callable
 from .hmac import HmacSigner
@@ -23,13 +24,26 @@ from .hmac import HmacSigner
 
 BASE_URL = "https://line-chrome-gw.line-apps.com"
 TALK_BASE = f"{BASE_URL}/api/talk/thrift/Talk/TalkService"
+
+# SyncReason enum (3.7.2 `DU`): the extension appends one to most read calls.
+SYNC_UNKNOWN = 1
+SYNC_INITIALIZATION = 2
+
+# 3.7.2 runs batched reads through a pool of at most 3 concurrent requests, no extra delay.
+MAX_CONCURRENCY = 3
+DEFAULT_PAGE_SIZE = 50
 POLL_BASE = f"{BASE_URL}/api/talk/thrift/Talk"
 
 
 class LineChromeClient:
     """LINE client using the Chrome extension gateway (JSON API)."""
 
-    def __init__(self, auth_token: str, hmac_mode: str = "server"):
+    def __init__(self, auth_token: str, hmac_mode: str = "server", e2ee: bool | None = None):
+        """
+        e2ee: True  = require E2EE keys (raise if missing),
+              None = use E2EE if keys from QR login are stored (default),
+              False = never encrypt/decrypt.
+        """
         self.auth_token = auth_token
         self._msg_seq = int(time.time())
         self._session = requests.Session()
@@ -37,10 +51,17 @@ class LineChromeClient:
         self.revision = 0
         self.mid: str | None = None
         self.profile: dict | None = None
+        self.config_map: dict = {}
+        self._contact_cache: dict[str, dict] = {}
         self._hmac = HmacSigner(mode=hmac_mode)
 
         # Init
         self._init_profile()
+        self.e2ee = None
+        if e2ee is True and not self.mid:
+            raise RuntimeError("E2EE required but getProfile failed (token expired?)")
+        if e2ee is not False and self.mid:
+            self._init_e2ee(required=bool(e2ee))
 
     @property
     def _headers(self) -> dict:
@@ -50,7 +71,7 @@ class LineChromeClient:
             "origin": "chrome-extension://ophjlpahpchlmihnnnihgmmeilfjmjjc",
             "x-lal": "en_US",
             "x-line-access": self.auth_token,
-            "x-line-chrome-version": "3.7.1",
+            "x-line-chrome-version": "3.7.2",
             "user-agent": (
                 "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
@@ -65,81 +86,142 @@ class LineChromeClient:
         """Compute X-Hmac for a request."""
         return self._hmac.sign(self.auth_token, path, body)
 
-    def _call(self, endpoint: str, params: list | dict = None, timeout: int = 30) -> dict:
-        """Make a JSON API call to the Chrome gateway."""
-        if params is None:
-            params = []
-        path = f"/api/talk/thrift/Talk/TalkService/{endpoint}"
-        url = BASE_URL + path
-        body = json.dumps(params)
+    def _post_json(self, path: str, params: list | dict | None, timeout: int = 30) -> dict:
+        """POST to the gateway and return the JSON envelope {code, message, data}.
+
+        TalkExceptions come back as HTTP 4xx *with* a JSON body (e.g. 400 +
+        {"code":10051,"data":{"code":82,...}}), so the body must be parsed
+        before looking at the HTTP status.
+        """
+        body = json.dumps(params if params is not None else [])
         headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=timeout)
-        resp.raise_for_status()
-        data = resp.json()
+        resp = self._session.post(BASE_URL + path, data=body, headers=headers, timeout=timeout)
+        try:
+            data = resp.json()
+        except ValueError:
+            resp.raise_for_status()
+            raise
+        if not isinstance(data, dict) or "code" not in data:
+            resp.raise_for_status()
+        return data
+
+    def _post(self, path: str, params: list | dict | None = None, timeout: int = 30):
+        data = self._post_json(path, params, timeout)
         if data.get("code") != 0:
             raise APIError(data.get("code"), data.get("message"), data.get("data"))
         return data.get("data")
 
+    def _call(self, endpoint: str, params: list | dict = None, timeout: int = 30) -> dict:
+        """Make a TalkService JSON API call to the Chrome gateway."""
+        return self._post(f"/api/talk/thrift/Talk/TalkService/{endpoint}", params, timeout)
+
     def _call_raw(self, url: str, params: list | dict = None, timeout: int = 30) -> dict:
-        """Call an arbitrary endpoint."""
-        if params is None:
-            params = []
-        # Extract path from URL for HMAC
+        """Call an arbitrary endpoint; returns the full JSON envelope."""
         from urllib.parse import urlparse
-        path = urlparse(url).path
-        body = json.dumps(params)
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=timeout)
-        resp.raise_for_status()
-        return resp.json()
+        return self._post_json(urlparse(url).path, params, timeout)
 
     # ── Profile & Contacts ──
 
     def _init_profile(self):
+        """Same opening calls as the 3.7.2 extension: getProfile, then getConfigurations."""
         try:
-            self.profile = self.get_profile()
+            self.profile = self.get_profile(SYNC_INITIALIZATION)
             self.mid = self.profile.get("mid")
             name = self.profile.get("displayName")
             region = self.profile.get("regionCode")
             print(f"✓ Logged in as {name} ({self.mid}) [{region}]")
         except Exception as e:
             print(f"⚠ Failed to get profile: {e}")
+            return
+        try:
+            self.config_map = (self.get_configurations(sync_reason=SYNC_INITIALIZATION) or {}).get("configMap") or {}
+        except Exception as e:
+            print(f"⚠ Failed to get configurations: {e}")
 
-    def get_profile(self) -> dict:
-        return self._call("getProfile")
+    def _config_limit(self, key: str, default: int) -> int:
+        """Numeric server limit from getConfigurations (e.g. limit.sync.contacts), like 3.7.2."""
+        try:
+            v = int(self.config_map.get(key) or 0)
+        except (TypeError, ValueError):
+            v = 0
+        return v if v > 0 else default
 
-    def get_contact(self, mid: str) -> dict:
-        return self._call("getContact", [mid])
+    def _init_e2ee(self, required: bool):
+        from .e2ee.manager import E2EEManager, E2EEError
+        if self._hmac.mode != "server":
+            if required:
+                raise RuntimeError("E2EE requires hmac_mode='server'")
+            return
+        try:
+            self.e2ee = E2EEManager(self)
+            print(f"✓ E2EE keys loaded (latest keyId {self.e2ee.latest_my_key_id})")
+            if not self.e2ee.check_has_latest_key():
+                print("⚠ Server has a newer E2EE key than stored; re-run QR login")
+        except Exception as e:
+            if required:
+                raise
+            self.e2ee = None
+            print(f"⚠ E2EE disabled: {e}")
 
-    def get_contacts(self, mids: list[str]) -> list:
-        return self._call("getContacts", [mids])
+    def get_profile(self, sync_reason: int = SYNC_UNKNOWN) -> dict:
+        return self._call("getProfile", [sync_reason])
 
-    def get_all_contact_ids(self) -> list:
-        return self._call("getAllContactIds")
+    def get_contacts_v2(self, mids: list[str], sync_reason: int = SYNC_UNKNOWN) -> dict:
+        """Raw getContactsV2 (3.7.2). Returns {"contacts": {mid: {"contact": {...}, ...}}}."""
+        return self._call("getContactsV2", [{"targetUserMids": mids, "neededContactCalendarEvents": []}, sync_reason])
+
+    def get_contact(self, mid: str, forcibly: bool = False) -> dict | None:
+        # getContact was dropped from the 3.7.2 extension; use getContactsV2.
+        return self.get_contacts([mid], forcibly=forcibly)[0] if mid else None
+
+    def get_contacts(self, mids: list[str], forcibly: bool = False, sync_reason: int = SYNC_UNKNOWN) -> list:
+        """Contacts for `mids`, in order (None if unknown).
+
+        Mirrors 3.7.2 `contact/fetchContacts`: skip mids already fetched (unless
+        forcibly), chunk by configurations["limit.sync.contacts"] (default 100),
+        run chunks through a pool of 3 concurrent getContactsV2 calls.
+        """
+        todo = list(dict.fromkeys(m for m in mids if m and (forcibly or m not in self._contact_cache)))
+        if todo:
+            size = self._config_limit("limit.sync.contacts", 100)
+            chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
+
+            def fetch(chunk):
+                return (self.get_contacts_v2(chunk, sync_reason) or {}).get("contacts") or {}
+
+            with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY) as pool:
+                for res in pool.map(fetch, chunks):
+                    for mid, entry in res.items():
+                        if (entry or {}).get("contact"):
+                            self._contact_cache[mid] = entry["contact"]
+        return [self._contact_cache.get(m) for m in mids]
+
+    def get_all_contact_ids(self, sync_reason: int = SYNC_UNKNOWN) -> list:
+        return self._call("getAllContactIds", [sync_reason])
 
     def find_contact_by_userid(self, userid: str) -> dict:
         """Search for a contact by LINE ID."""
         return self._call("findContactByUserid", [userid])
 
     def find_and_add_contact_by_mid(self, mid: str) -> dict:
-        """Add a friend by MID."""
-        return self._call("findAndAddContactsByMid", [self._next_seq(), mid, 0, ""])
+        """Add a friend by MID. findAndAddContactsByMid is unused since 3.7.2; uses addFriendByMid."""
+        return self.add_friend_by_mid(mid)
 
     def find_contacts_by_phone(self, phones: list[str]) -> dict:
         """Search contacts by phone numbers."""
         return self._call("findContactsByPhone", [phones])
 
-    def get_blocked_contact_ids(self) -> list:
-        return self._call("getBlockedContactIds")
+    def get_blocked_contact_ids(self, sync_reason: int = SYNC_UNKNOWN) -> list:
+        return self._call("getBlockedContactIds", [sync_reason])
 
-    def get_blocked_recommendation_ids(self) -> list:
-        return self._call("getBlockedRecommendationIds")
+    def get_blocked_recommendation_ids(self, sync_reason: int = SYNC_UNKNOWN) -> list:
+        return self._call("getBlockedRecommendationIds", [sync_reason])
 
     def block_contact(self, mid: str) -> dict:
         return self._call("blockContact", [self._next_seq(), mid])
 
     def unblock_contact(self, mid: str) -> dict:
-        return self._call("unblockContact", [self._next_seq(), mid])
+        return self._call("unblockContact", [self._next_seq(), mid, ""])
 
     def block_recommendation(self, mid: str) -> dict:
         return self._call("blockRecommendation", [self._next_seq(), mid])
@@ -151,8 +233,8 @@ class LineChromeClient:
     def get_favorite_mids(self) -> list:
         return self._call("getFavoriteMids")
 
-    def get_recommendation_ids(self) -> list:
-        return self._call("getRecommendationIds")
+    def get_recommendation_ids(self, sync_reason: int = SYNC_UNKNOWN) -> list:
+        return self._call("getRecommendationIds", [sync_reason])
 
     # ── Messaging ──
 
@@ -167,14 +249,9 @@ class LineChromeClient:
         """
         Send a text message.
 
-        NOTE: This uses the JSON object format which works for non-E2EE chats.
-        For E2EE-enabled chats (groups with e2eeVersion=2 in contentMetadata),
-        messages must be encrypted before sending — see src/e2ee/crypto.py.
-        Sending to E2EE chats without encryption will return error code 82
-        ("types mismatch").
-
-        To check if a chat uses E2EE, call get_recent_messages() and check
-        if messages have 'chunks' field or contentMetadata.e2eeVersion == "2".
+        If E2EE keys are loaded (see QR login), the message is Letter-Sealed
+        automatically whenever the chat supports it. Without keys, sending to an
+        E2EE chat fails with TalkException 82 (E2EE_RETRY_ENCRYPT).
         """
         seq = self._next_seq()
         message = {
@@ -182,7 +259,8 @@ class LineChromeClient:
             "to": to,
             "toType": self._get_to_type(to),
             "id": f"local-{seq}",
-            "createdTime": int(time.time() * 1000),
+            "createdTime": str(int(time.time() * 1000)),
+            "sessionId": 0,
             "text": text,
             "contentType": content_type,
             "contentMetadata": content_metadata or {},
@@ -192,10 +270,45 @@ class LineChromeClient:
             message["relatedMessageId"] = reply_to
             message["messageRelationType"] = 3  # REPLY
             message["relatedMessageServiceCode"] = 1
-        return self._call("sendMessage", [seq, message])
+        if not self.e2ee:
+            return self._call("sendMessage", [seq, message])
+        return self._send_e2ee(seq, message)
+
+    def _send_e2ee(self, seq: int, message: dict, max_retries: int = 3) -> dict:
+        """sendMessage with the 3.7.2 E2EE error-recovery table (same reqSeq on retries)."""
+        to = message["to"]
+        plain = False
+        for attempt in range(max_retries + 1):
+            payload = message if plain else self.e2ee.encrypt_message(message)
+            try:
+                return self._call("sendMessage", [seq, payload])
+            except APIError as e:
+                code = e.data.get("code") if isinstance(e.data, dict) else None
+                if attempt == max_retries or code is None:
+                    raise
+                if code == 83:  # E2EE_UPDATE_SENDER_KEY: our key is stale
+                    raise RuntimeError("Our E2EE key was replaced on the server; re-run QR login") from e
+                if code in (82, 84, 86, 87, 88, 90):  # retry encrypt / receiver key / version / disabled
+                    self.e2ee.negotiate(to, force=True)
+                elif code == 99:  # E2EE_RECREATE_GROUP_KEY
+                    self.e2ee.register_group_key(to)
+                    self.e2ee.negotiate(to, force=True)
+                elif code in (98, 100, 89, 97):  # retry plain / too many members / not allowed
+                    self.e2ee.mark_plain(to)
+                    plain = True
+                else:
+                    raise
+
+    def decrypt_messages(self, messages: list) -> list:
+        """Decrypt Letter-Sealed messages in place where possible (no-op without E2EE keys)."""
+        if not self.e2ee or not isinstance(messages, list):
+            return messages
+        return self.e2ee.decrypt_messages(messages)
 
     def is_e2ee_chat(self, chat_id: str) -> bool:
-        """Check if a chat has E2EE enabled by inspecting recent messages."""
+        """Check if a chat uses E2EE (server negotiation when keys are loaded)."""
+        if self.e2ee:
+            return self.e2ee.negotiate(chat_id) is not None
         try:
             msgs = self.get_recent_messages(chat_id, count=1)
             if msgs and isinstance(msgs, list) and len(msgs) > 0:
@@ -212,82 +325,141 @@ class LineChromeClient:
     def unsend_message(self, message_id: str) -> dict:
         return self._call("unsendMessage", [self._next_seq(), message_id])
 
-    def get_recent_messages(self, chat_id: str, count: int = 50) -> list:
-        return self._call("getRecentMessagesV2", [chat_id, count])
+    def _message_page_size(self, count: int | None = None) -> int:
+        # 3.7.2: Math.min(pageSizeForMessage || 50, configurations["limit.sync.messages"] || 100, count ?? 50)
+        return min(DEFAULT_PAGE_SIZE, self._config_limit("limit.sync.messages", 100),
+                   count if count else DEFAULT_PAGE_SIZE)
 
-    def get_previous_messages(self, chat_id: str, end_seq: int, count: int = 50) -> list:
-        """Get paginated message history before a given sequence number."""
-        return self._call("getPreviousMessagesV2WithRequest", [
-            {"chatId": chat_id, "endSeq": end_seq, "limit": count, "withReadCount": True}
-        ])
+    def get_recent_messages(self, chat_id: str, count: int | None = None, decrypt: bool = True) -> list:
+        """Latest messages of a chat (at most 50, like the extension), decrypted."""
+        msgs = self._call("getRecentMessagesV2", [chat_id, self._message_page_size(count)])
+        return self.decrypt_messages(msgs) if decrypt else msgs
+
+    def get_recent_messages_multi(self, chat_ids: list[str], count: int | None = None) -> dict:
+        """Several chats at once through a pool of 3, like 3.7.2 `message/fetchMessageLists`."""
+        with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY) as pool:
+            results = pool.map(lambda c: self.get_recent_messages(c, count), chat_ids)
+            return dict(zip(chat_ids, results))
+
+    def get_previous_messages(self, chat_id: str, end_message_id: str, delivered_time: str | int,
+                              count: int | None = None, sync_reason: int = SYNC_UNKNOWN) -> list:
+        """Get message history before a given message (3.7.2 request shape).
+
+        end_message_id / delivered_time come from the oldest message you already
+        have (use its deliveredTime, or createdTime if absent).
+        """
+        msgs = self._call("getPreviousMessagesV2WithRequest", [{
+            "messageBoxId": chat_id,
+            "endMessageId": {"deliveredTime": str(delivered_time), "messageId": str(end_message_id)},
+            "messagesCount": self._message_page_size(count),
+        }, sync_reason])
+        return self.decrypt_messages(msgs)
 
     def get_messages_by_ids(self, message_ids: list[str]) -> list:
         """Fetch specific messages by their IDs."""
         return self._call("getMessagesByIds", [message_ids])
 
-    def get_message_boxes(self, count: int = 50) -> list:
-        """Get chat list with last message preview (inbox)."""
-        return self._call("getMessageBoxes", ["", count, 0])
+    def get_message_boxes(self, count: int = 50, page_size: int = 50, active_only: bool = True) -> list:
+        """Get chat list with last message previews (inbox), 3.7.2 request shape, paged."""
+        boxes: list = []
+        min_chat_id = None
+        while len(boxes) < count:
+            req = {
+                "activeOnly": active_only, "unreadOnly": False,
+                "messageBoxCountLimit": min(page_size, count - len(boxes)),
+                "withUnreadCount": True, "lastMessagesPerMessageBoxCount": 5,
+            }
+            if min_chat_id:
+                req["minChatId"] = min_chat_id
+            res = self._call("getMessageBoxes", [req, SYNC_UNKNOWN]) or {}
+            page = res.get("messageBoxes") or []
+            boxes.extend(page)
+            if not res.get("hasNext") or not page:
+                break
+            min_chat_id = page[-1].get("id")
+        for b in boxes:
+            if b.get("lastMessages"):
+                b["lastMessages"] = self.decrypt_messages(b["lastMessages"])
+        return boxes
 
-    def get_message_boxes_by_ids(self, chat_ids: list[str]) -> list:
-        """Get specific chats with last message preview."""
-        return self._call("getMessageBoxesByIds", [chat_ids])
+    def get_message_boxes_by_ids(self, chat_ids: list[str], sync_reason: int = SYNC_UNKNOWN) -> dict:
+        """Specific chats with last message preview. Returns {"messageBoxesByIds": {id: box}}."""
+        res = self._call("getMessageBoxesByIds", [
+            {"messageBoxIds": chat_ids, "withUnreadCount": True, "lastMessagesCount": 1}, sync_reason
+        ]) or {}
+        for b in (res.get("messageBoxesByIds") or {}).values():
+            if b.get("lastMessages"):
+                b["lastMessages"] = self.decrypt_messages(b["lastMessages"])
+        return res
 
-    def get_message_read_range(self, chat_ids: list[str]) -> dict:
-        return self._call("getMessageReadRange", [chat_ids])
+    def get_message_read_range(self, chat_ids: list[str], sync_reason: int = SYNC_UNKNOWN) -> dict:
+        return self._call("getMessageReadRange", [chat_ids, sync_reason])
 
     def send_chat_checked(self, chat_id: str, last_message_id: str) -> dict:
         """Mark messages as read."""
-        return self._call("sendChatChecked", [self._next_seq(), chat_id, last_message_id])
+        return self._call("sendChatChecked", [self._next_seq(), chat_id, last_message_id, 0])
 
     def send_chat_removed(self, chat_id: str, last_message_id: str) -> dict:
         """Remove/delete a chat from inbox."""
-        return self._call("sendChatRemoved", [self._next_seq(), chat_id, last_message_id])
+        return self._call("sendChatRemoved", [self._next_seq(), chat_id, last_message_id, 0])
 
-    def send_postback(self, to: str, postback_data: str) -> dict:
-        """Send postback content (for bot interactions)."""
-        return self._call("sendPostback", [self._next_seq(), to, postback_data])
+    def send_postback(self, message_id: str, url: str, chat_mid: str, origin_mid: str) -> dict:
+        """Send postback (3.7.2 shape: triggered from a bot message's postback URL)."""
+        return self._call("sendPostback", [
+            {"messageId": message_id, "url": url, "chatMID": chat_mid, "originMID": origin_mid}
+        ])
 
     # ── Chats & Groups ──
 
-    def get_chats(self, chat_ids: list[str], with_members: bool = True, with_invitees: bool = True) -> dict:
-        return self._call("getChats", [{"chatMids": chat_ids, "withMembers": with_members, "withInvitees": with_invitees}])
+    def get_chats(self, chat_ids: list[str], with_members: bool = True, with_invitees: bool = True,
+                  sync_reason: int = SYNC_UNKNOWN) -> dict:
+        """Returns {"chats": [...]}."""
+        return self._call("getChats", [{"chatMids": chat_ids, "withMembers": with_members,
+                                        "withInvitees": with_invitees}, sync_reason])
 
-    def get_all_chat_mids(self) -> dict:
-        return self._call("getAllChatMids", [{"withMemberChats": True, "withInvitedChats": True}, 0])
+    def get_all_chat_mids(self, sync_reason: int = SYNC_UNKNOWN) -> dict:
+        """Returns {"memberChatMids": [...], "invitedChatMids": [...]}."""
+        return self._call("getAllChatMids", [{"withMemberChats": True, "withInvitedChats": True}, sync_reason])
 
     def accept_chat_invitation(self, chat_id: str) -> dict:
-        return self._call("acceptChatInvitation", [self._next_seq(), chat_id])
+        return self._call("acceptChatInvitation", [{"reqSeq": self._next_seq(), "chatMid": chat_id}])
 
     def create_chat(self, name: str, target_mids: list[str]) -> dict:
-        return self._call("createChat", [self._next_seq(), {"type": 0, "name": name, "targetUserMids": target_mids}])
+        return self._call("createChat", [{"reqSeq": self._next_seq(), "type": 0, "name": name, "targetUserMids": target_mids}])
 
     def leave_chat(self, chat_id: str) -> dict:
-        return self._call("deleteSelfFromChat", [self._next_seq(), chat_id])
+        return self._call("deleteSelfFromChat", [{"reqSeq": self._next_seq(), "chatMid": chat_id}])
 
     def invite_into_chat(self, chat_id: str, mids: list[str]) -> dict:
         """Invite users into a group chat."""
-        return self._call("inviteIntoChat", [self._next_seq(), chat_id, {"targetUserMids": mids}])
+        return self._call("inviteIntoChat", [{"reqSeq": self._next_seq(), "chatMid": chat_id, "targetUserMids": mids}])
 
     def cancel_chat_invitation(self, chat_id: str, mids: list[str]) -> dict:
         """Cancel pending invitations."""
-        return self._call("cancelChatInvitation", [self._next_seq(), chat_id, {"targetUserMids": mids}])
+        return self._call("cancelChatInvitation", [{"reqSeq": self._next_seq(), "chatMid": chat_id, "targetUserMids": mids}])
 
     def reject_chat_invitation(self, chat_id: str) -> dict:
         """Reject a group chat invitation."""
-        return self._call("rejectChatInvitation", [self._next_seq(), chat_id])
+        return self._call("rejectChatInvitation", [{"reqSeq": self._next_seq(), "chatMid": chat_id}])
 
     def delete_other_from_chat(self, chat_id: str, mids: list[str]) -> dict:
         """Kick members from a group chat."""
-        return self._call("deleteOtherFromChat", [self._next_seq(), chat_id, {"targetUserMids": mids}])
+        return self._call("deleteOtherFromChat", [{"reqSeq": self._next_seq(), "chatMid": chat_id, "targetUserMids": mids}])
 
-    def update_chat(self, chat_id: str, updates: dict) -> dict:
-        """Update chat settings. updates can include: name, picturePath, extra.groupExtra.preventedJoinByTicket, etc."""
-        return self._call("updateChat", [self._next_seq(), {"chatMid": chat_id, **updates}, 0])
+    def update_chat(self, chat: dict, updated_attribute: int) -> dict:
+        """Update a chat (3.7.2 shape).
 
-    def set_chat_hidden_status(self, chat_id: str, hidden: bool) -> dict:
+        chat: the full chat object (from get_chats) with the field(s) changed.
+        updated_attribute: 1=NAME, 2=PICTURE_STATUS, 4=PREVENTED_JOIN_BY_TICKET,
+            8=NOTIFICATION_SETTING, 16=INVITATION_TICKET, 32=FAVORITE_TIMESTAMP, 64=CHAT_TYPE
+        """
+        return self._call("updateChat", [{"reqSeq": self._next_seq(), "chat": chat, "updatedAttribute": updated_attribute}])
+
+    def set_chat_hidden_status(self, chat_id: str, last_message_id: str, hidden: bool) -> dict:
         """Archive/unarchive a chat."""
-        return self._call("setChatHiddenStatus", [self._next_seq(), chat_id, hidden])
+        return self._call("setChatHiddenStatus", [
+            {"reqSeq": self._next_seq(), "chatMid": chat_id, "lastMessageId": last_message_id, "hidden": hidden}
+        ])
 
     def get_rooms(self, room_ids: list[str]) -> dict:
         """Get legacy room info."""
@@ -304,11 +476,14 @@ class LineChromeClient:
 
     def react(self, message_id: str, reaction_type: int) -> dict:
         """React to a message. Types: 2=like, 3=love, 4=laugh, 5=surprised, 6=sad, 7=angry"""
-        return self._call("react", [self._next_seq(), {"messageId": int(message_id), "reactionType": {"type": reaction_type}}])
+        return self._call("react", [{
+            "reqSeq": self._next_seq(), "messageId": str(message_id),
+            "reactionType": {"predefinedReactionType": reaction_type},
+        }])
 
     def cancel_reaction(self, message_id: str) -> dict:
         """Remove a reaction from a message."""
-        return self._call("cancelReaction", [self._next_seq(), {"messageId": int(message_id), "reactionType": {"type": 0}}])
+        return self._call("cancelReaction", [{"reqSeq": self._next_seq(), "messageId": str(message_id)}])
 
     # ── Profile & Settings ──
 
@@ -319,7 +494,8 @@ class LineChromeClient:
         Attribute IDs:
             2  = DISPLAY_NAME
             16 = STATUS_MESSAGE
-            4  = PICTURE_STATUS (profile picture path)
+            4  = PHONETIC_NAME
+            8  = PICTURE (profile picture path)
 
         Example: client.update_profile_attributes(16, "Hello world!")
         """
@@ -336,68 +512,57 @@ class LineChromeClient:
         """Shortcut to update display name."""
         return self.update_profile_attributes(2, name)
 
-    def get_settings(self) -> dict:
-        return self._call("getSettings")
+    def get_settings(self, sync_reason: int = SYNC_UNKNOWN) -> dict:
+        return self._call("getSettings", [sync_reason])
 
-    def get_settings_attributes(self, attr_bitset: int) -> dict:
-        return self._call("getSettingsAttributes2", [attr_bitset])
+    def get_settings_attributes(self, attrs: list[int]) -> dict:
+        """attrs: list of SettingsAttribute enum values (3.7.2 sends a list)."""
+        return self._call("getSettingsAttributes2", [attrs])
 
-    def update_settings_attributes(self, attr_bitset: int, settings: dict) -> dict:
-        return self._call("updateSettingsAttributes2", [self._next_seq(), attr_bitset, settings])
+    def update_settings_attributes(self, attrs: list[int], settings: dict) -> dict:
+        """attrs: list of SettingsAttribute enum values (3.7.2 sends a list, not a bitset)."""
+        return self._call("updateSettingsAttributes2", [self._next_seq(), attrs, settings])
 
     # ── Other Services ──
 
     def get_server_time(self) -> int:
         return self._call("getServerTime")
 
-    def get_configurations(self) -> dict:
-        return self._call("getConfigurations")
+    def get_configurations(self, region: str | None = None, sync_reason: int = SYNC_UNKNOWN) -> dict:
+        """Returns {"configMap": {key: str}, ...}."""
+        region = region or (self.profile or {}).get("regionCode", "")
+        return self._call("getConfigurations", ["", "", "", region, "", sync_reason])
 
     def get_rsa_key_info(self) -> dict:
-        return self._call("getRSAKeyInfo", [0])
+        return self._call("getRSAKeyInfo", [1])  # IdentityProvider.LINE
 
-    def report_abuse(self, mid: str, category: int = 0, reason: str = "") -> dict:
-        return self._call("reportAbuseEx", [self._next_seq(), {"reportee": mid, "category": category, "reason": reason}])
+    def report_abuse(self, abuse_report_entry: dict) -> dict:
+        """3.7.2 shape: [{"abuseReportEntry": {"message": {...}}}]."""
+        return self._call("reportAbuseEx", [{"abuseReportEntry": abuse_report_entry}])
 
     def issue_channel_token(self, channel_id: str) -> dict:
         """Issue a channel token (for LINE Login/LIFF)."""
-        path = "/api/talk/thrift/Talk/ChannelService/issueChannelToken"
-        url = BASE_URL + path
-        body = json.dumps([channel_id])
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=30)
-        resp.raise_for_status()
-        return resp.json().get("data")
+        return self._post("/api/talk/thrift/Talk/ChannelService/issueChannelToken", [channel_id])
 
     def get_buddy_detail(self, mid: str) -> dict:
         """Get official account / buddy detail."""
-        path = "/api/talk/thrift/Talk/BuddyService/getBuddyDetail"
-        url = BASE_URL + path
-        body = json.dumps([mid])
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=30)
-        resp.raise_for_status()
-        return resp.json().get("data")
+        return self._post("/api/talk/thrift/Talk/BuddyService/getBuddyDetail", [mid])
 
-    def add_friend_by_mid(self, mid: str) -> dict:
-        """Add friend via RelationService."""
-        path = "/api/talk/thrift/Talk/RelationService/addFriendByMid"
-        url = BASE_URL + path
-        body = json.dumps([self._next_seq(), mid])
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=30)
-        resp.raise_for_status()
-        return resp.json().get("data")
+    def add_friend_by_mid(self, mid: str, tracking_meta: dict | None = None) -> dict:
+        """Add friend (3.7.2: Relation/RelationService/addFriendByMid).
+
+        tracking_meta: how the friend was found, e.g. {"friendRecommendation": {}} (default),
+            {"chat": {"chatMid": ...}}, {"searchId": {"searchId": ...}}, {"byPhone": {"phone": "+886..."}}
+        """
+        return self._post("/api/talk/thrift/Relation/RelationService/addFriendByMid", [{
+            "reqSeq": self._next_seq(),
+            "userMid": mid,
+            "tracking": {"reference": "", "trackingMetaV2": tracking_meta or {"friendRecommendation": {}}},
+        }])
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""
-        path = "/api/talk/thrift/Talk/AuthService/logoutV2"
-        url = BASE_URL + path
-        body = json.dumps([])
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(url, data=body, headers=headers, timeout=30)
-        resp.raise_for_status()
-        return resp.json().get("data")
+        return self._post("/api/talk/thrift/Talk/AuthService/logoutV2", [])
 
     # ── Polling ──
 
@@ -405,7 +570,11 @@ class LineChromeClient:
         return self._call("getLastOpRevision")
 
     def fetch_ops(self, count: int = 50) -> list:
-        """Fetch pending operations. May block (long-poll)."""
+        """Fetch pending operations. May block (long-poll).
+
+        NOTE: the 3.7.2 extension no longer calls fetchOps; it receives operations via
+        SSE at /api/operation/receive (cookie auth). This may stop working server-side.
+        """
         params = [self.revision, count, 0, 0]
         result = self._call("fetchOps", params, timeout=60)
         if isinstance(result, list):
@@ -444,14 +613,10 @@ class LineChromeClient:
                     ops = self.fetch_ops()
                     for op in ops:
                         op_type = op.get("type")
-                        if op_type == 26:  # SEND_MESSAGE
+                        if op_type in (25, 26):  # SEND_MESSAGE, RECEIVE_MESSAGE
                             msg = op.get("message")
                             if msg:
-                                handler(msg, self)
-                        elif op_type == 27:  # RECEIVE_MESSAGE
-                            msg = op.get("message")
-                            if msg:
-                                handler(msg, self)
+                                handler(self.decrypt_messages([msg])[0], self)
                 except Exception as e:
                     print(f"[poll] {e}")
                     time.sleep(2)

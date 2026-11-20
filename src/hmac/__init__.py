@@ -13,12 +13,14 @@ import os
 import json
 import subprocess
 import urllib.request
+import urllib.error
 import time
 import atexit
 from pathlib import Path
 
 SIGNER_JS = Path(__file__).parent / "signer.js"
 SIGNER_PORT = 18944
+EXPECTED_VERSION = "3.7.2"
 
 
 class HmacSigner:
@@ -59,11 +61,27 @@ class HmacSigner:
                     method="POST",
                 )
                 urllib.request.urlopen(req, timeout=2)
-                return  # Server is ready
+                break  # Server is ready
             except Exception:
                 continue
+        else:
+            raise RuntimeError("Failed to start HMAC signer server")
 
-        raise RuntimeError("Failed to start HMAC signer server")
+        # If another (stale) signer already owns the port, our process exits and we'd
+        # silently talk to the old one — which may sign with an outdated version.
+        try:
+            running = self.ltsm("version")
+        except Exception as e:
+            raise RuntimeError(
+                f"A process on port {SIGNER_PORT} is not a compatible signer (no /ltsm). "
+                f"Kill the stale `node signer.js serve` process and retry. ({e})"
+            )
+        expected = os.environ.get("LINE_CHROME_VERSION", EXPECTED_VERSION)
+        if running != expected:
+            raise RuntimeError(
+                f"Signer on port {SIGNER_PORT} uses version {running}, expected {expected}. "
+                f"Kill the stale `node signer.js serve` process and retry."
+            )
 
     def _stop_server(self):
         if self._server_process:
@@ -105,6 +123,26 @@ class HmacSigner:
         result = json.loads(resp.read())
         return result["hmac"]
 
+    def ltsm(self, op: str, **args):
+        """Run an LTSM (E2EE WASM) operation in the signer process. Server mode only."""
+        if self.mode != "server":
+            raise RuntimeError("LTSM operations require HmacSigner(mode='server')")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{SIGNER_PORT}/ltsm",
+            data=json.dumps({"op": op, "args": args}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            resp = urllib.request.urlopen(req, timeout=10)
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read()).get("error")
+            except Exception:
+                msg = str(e)
+            raise LtsmError(op, msg) from None
+        return json.loads(resp.read())["result"]
+
     def _sign_subprocess(self, access_token: str, path: str, body: str) -> str:
         result = subprocess.run(
             ["node", str(SIGNER_JS), "sign", access_token, path, body],
@@ -118,3 +156,9 @@ class HmacSigner:
 
     def __del__(self):
         self._stop_server()
+
+
+class LtsmError(RuntimeError):
+    def __init__(self, op: str, message: str):
+        self.op = op
+        super().__init__(f"LTSM {op} failed: {message}")

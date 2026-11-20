@@ -23,7 +23,7 @@ LINE_HOST = "https://legy-jp.line-apps.com"
 LINE_LP_HOST = "https://legy-jp.line-apps.com"
 CACHE_DIR = Path.home() / ".line-client"
 
-APP_NAME = "CHROMEOS\t3.7.1\tChrome OS\t1"
+APP_NAME = "CHROMEOS\t3.7.2\tChrome OS\t1"
 
 HEADERS = {
     "x-line-application": APP_NAME,

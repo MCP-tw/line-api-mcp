@@ -27,13 +27,8 @@ from src.chrome_client import LineChromeClient
 tokens = json.loads((Path.home() / ".line-client" / "tokens.json").read_text())
 client = LineChromeClient(auth_token=tokens["auth_token"])
 
-# Check if chat has E2EE before sending
-if client.is_e2ee_chat("C..."):
-    print("⚠️  E2EE chat — send_message won't work, see E2EE section below")
-else:
-    client.send_message("C...", "Hello!")
-
-# Send a message (non-E2EE chats only)
+# Send a message (E2EE chats are encrypted automatically if keys are stored)
+client.send_message("C...", "Hello!")
 client.send_message("U...", "Hello!")
 
 # Get profile
@@ -42,18 +37,20 @@ profile = client.get_profile()
 
 Tokens expire in ~7 days. If expired (`APIError(10051)`), re-run QR login.
 
-## ⚠️ E2EE Limitation
+## E2EE (Letter Sealing)
 
-**Groups with E2EE v2 enabled cannot receive messages via `send_message()`.**
+`send_message()` encrypts automatically and `get_recent_messages()` / `get_previous_messages()` /
+`on_message()` decrypt automatically, once E2EE keys are stored.
 
-- Error: code 82 "types mismatch" when sending to E2EE chats
-- Messages in E2EE chats appear with `chunks` field (encrypted) instead of plaintext `text`
-- Use `client.is_e2ee_chat(chat_id)` to check before sending
-- E2EE encryption module exists in `src/e2ee/crypto.py` but is NOT wired into `send_message` yet
-- **Reading** messages from E2EE chats works (returns encrypted chunks)
-- **Sending** requires encrypting with each member's Curve25519 public key — not yet implemented
-
-**Workaround:** For E2EE groups, use the LINE Official Account API or have the user send manually.
+- Keys come from **QR login**: the phone sends its key chain encrypted to a Curve25519 key generated
+  inside the LTSM WASM; `QRLogin` unwraps it and saves exported keys to `~/.line-client/e2ee_keys.json` (0600).
+  Accounts logged in before this change must **re-run QR login** once.
+- All crypto runs in the extension's own `lstm.wasm` via the Node signer (`/ltsm` route); Python side is
+  `src/e2ee/manager.py` (port of the 3.7.2 extension's E2EE manager).
+- `LineChromeClient(token, e2ee=None)` — `None`: use keys if present; `True`: require; `False`: disable.
+- Supported: text (contentType 0) and location (15), 1:1 and groups, spec V1/V2. Media (images/files) is not.
+- Error 82 (`E2EE_RETRY_ENCRYPT`) means the chat requires encryption but no keys are loaded.
+- Messages that fail to decrypt keep their `chunks` and get an `_e2eeError` field.
 
 ## QR Login (Authentication)
 

@@ -18,7 +18,7 @@ const http = require('http');
 // This is embedded in the published extension and used by all Chrome extension users.
 // Origin: chrome-extension://ophjlpahpchlmihnnnihgmmeilfjmjjc
 const CHROME_TOKEN = "wODdrvWqmdP4Zliay-iF3cz3KZcK0ekrial868apg06TXeCo7A1hIQO0ESElHg6D";
-const VERSION = "3.7.1";
+const VERSION = process.env.LINE_CHROME_VERSION || "3.7.2";
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest();
@@ -101,6 +101,106 @@ async function computeHmac(accessToken, reqPath, body = '') {
   return Buffer.from(new Uint8Array(digest.buffer || digest)).toString('base64');
 }
 
+// ── LTSM E2EE operations ──
+// Mirrors the extension's ltsmSandbox.js command handlers. WASM objects
+// (Curve25519Key / E2EEKey / E2EEChannel) live in this process and are
+// referenced by integer handles. Binary values cross the wire as base64.
+
+const _keys = new Map();      // handle -> Curve25519Key | E2EEKey
+const _channels = new Map();  // handle -> E2EEChannel
+let _nextHandle = 0;
+
+const b64 = (u8) => Buffer.from(u8).toString('base64');
+const unb64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
+
+function putKey(k) { const h = ++_nextHandle; _keys.set(h, k); return h; }
+function putChannel(c) { const h = ++_nextHandle; _channels.set(h, c); return h; }
+function getKey(h) {
+  const k = _keys.get(h);
+  if (!k) throw new Error(`LTSM key handle ${h} not found`);
+  return k;
+}
+function getChannel(h) {
+  const c = _channels.get(h);
+  if (!c) throw new Error(`LTSM channel handle ${h} not found`);
+  return c;
+}
+
+// exportKey() may return a string or bytes depending on the build; keep both round-trippable.
+function encodeExported(v) {
+  return typeof v === 'string' ? { type: 'str', value: v } : { type: 'b64', value: b64(v) };
+}
+function decodeExported(v) {
+  return v.type === 'str' ? v.value : unb64(v.value);
+}
+
+function ltsmErrorMessage(e) {
+  if (e && e.message) return e.message;
+  if (typeof e === 'number') return `LTSM native exception (${e})`;
+  return String(e);
+}
+
+async function ltsmOp(op, a) {
+  const m = await loadModule();
+  switch (op) {
+    case 'version':
+      return VERSION;
+    case 'reset':
+      for (const o of [..._keys.values(), ..._channels.values()]) if (typeof o.delete === 'function') o.delete();
+      _keys.clear(); _channels.clear();
+      return null;
+    case 'curve_generate':
+      return putKey(m.Curve25519Key.generate(true));
+    case 'key_load':
+      return putKey(m.E2EEKey.loadKey(decodeExported(a.exported)));
+    case 'key_public':
+      return b64(getKey(a.key).getPublicKey());
+    case 'key_info': {
+      const k = getKey(a.key);
+      return { keyId: k.getKeyId(), version: k.getVersion() };
+    }
+    case 'key_export':
+      return encodeExported(getKey(a.key).exportKey());
+    case 'key_free': {
+      const k = _keys.get(a.key);
+      _keys.delete(a.key);
+      if (k && typeof k.delete === 'function') k.delete();
+      return null;
+    }
+    case 'create_channel':
+      return putChannel(getKey(a.key).createChannel(unb64(a.peerPublicKey)));
+    case 'channel_free': {
+      const c = _channels.get(a.channel);
+      _channels.delete(a.channel);
+      if (c && typeof c.delete === 'function') c.delete();
+      return null;
+    }
+    case 'unwrap_key_chain': {
+      const vec = getChannel(a.channel).unwrapE2EEKeyChain(unb64(a.keyChain));
+      const out = [];
+      for (let i = 0; i < vec.size(); i++) out.push(putKey(vec.get(i)));
+      return out;
+    }
+    case 'unwrap_group_key':
+      return putKey(getChannel(a.channel).unwrapGroupSharedKey(unb64(a.encryptedSharedKey)));
+    case 'wrap_group_key':
+      return b64(getChannel(a.channel).wrapGroupSharedKey(getKey(a.groupKey)));
+    case 'encrypt_v1':
+      return b64(getChannel(a.channel).encryptV1(unb64(a.plaintext)));
+    case 'decrypt_v1':
+      return b64(getChannel(a.channel).decryptV1(unb64(a.ciphertext)));
+    case 'encrypt_v2':
+      return b64(getChannel(a.channel).encryptV2(
+        a.to, a.from, a.senderKeyId, a.receiverKeyId, a.contentType,
+        BigInt(a.sequenceNumber), unb64(a.plaintext)));
+    case 'decrypt_v2':
+      return b64(getChannel(a.channel).decryptV2(
+        a.to, a.from, a.senderKeyId, a.receiverKeyId, a.contentType, unb64(a.ciphertext)));
+    default:
+      throw new Error(`Unknown LTSM op: ${op}`);
+  }
+}
+
 // ── CLI Mode ──
 async function cli() {
   const [,, cmd, ...args] = process.argv;
@@ -130,7 +230,7 @@ async function startServer(port) {
   console.error(`HMAC signer ready, loading took ${process.uptime().toFixed(1)}s`);
 
   const server = http.createServer(async (req, res) => {
-    if (req.method !== 'POST' || req.url !== '/sign') {
+    if (req.method !== 'POST' || (req.url !== '/sign' && req.url !== '/ltsm')) {
       res.writeHead(404);
       res.end('Not found');
       return;
@@ -140,13 +240,19 @@ async function startServer(port) {
     for await (const chunk of req) body += chunk;
 
     try {
-      const { accessToken, path: reqPath, body: reqBody } = JSON.parse(body);
-      const hmac = await computeHmac(accessToken, reqPath, reqBody || '');
+      let result;
+      if (req.url === '/sign') {
+        const { accessToken, path: reqPath, body: reqBody } = JSON.parse(body);
+        result = { hmac: await computeHmac(accessToken, reqPath, reqBody || '') };
+      } else {
+        const { op, args } = JSON.parse(body);
+        result = { result: await ltsmOp(op, args || {}) };
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ hmac }));
+      res.end(JSON.stringify(result));
     } catch (e) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: e.message }));
+      res.end(JSON.stringify({ error: ltsmErrorMessage(e) }));
     }
   });
 
