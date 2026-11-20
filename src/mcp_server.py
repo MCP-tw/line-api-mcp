@@ -794,9 +794,9 @@ def line_send_media(chat_id: str, file_path: str, quality: str = "original", as_
             _pacer.before_attach(chat_id)
             res = c.send_media(chat_id, path.read_bytes(), path.name, photo_resolution=quality, as_file=as_file)
             if res.get("id"):
-                sent = {"to": chat_id, "toType": c._get_to_type(chat_id), "from": c.mid,
-                        "id": res["id"], "createdTime": res.get("createdTime") or str(int(time.time() * 1000)),
-                        "contentType": res["content_type"], "contentMetadata": res.get("contentMetadata") or {}}
+                # cache the decrypted view (server copy has ENC_KM/FILE_NAME inside the E2EE chunks)
+                sent = {**res["local_message"], "id": res["id"],
+                        "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
                 _msg_index.setdefault(chat_id, {})[res["id"]] = sent
                 if chat_id in _recent:
                     at, page = _recent[chat_id]

@@ -161,6 +161,9 @@ assert dec["contentMetadata"]["FILE_NAME"] == "photo.jpg"
 assert CC.LineChromeClient.decrypt_media(obs[0][3], km) == img
 pv = CC.LineChromeClient.decrypt_media(obs[1][3], km)
 assert Image.open(io.BytesIO(pv)).format == "JPEG"
+local = res["local_message"]  # what the MCP caches after sending: must be the decrypted view
+assert local["contentMetadata"]["ENC_KM"] == km and local["id"] == "900001"
+assert CC.LineChromeClient.media_path(local) == "/r/talk/emi/OIDXYZ"
 print("V2 image: upload → preview → encrypted sendMessage; receiver recovers ENC_KM/FILE_NAME and decrypts OK")
 print("   sequence:", seq)
 

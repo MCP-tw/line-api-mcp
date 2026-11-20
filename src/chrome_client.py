@@ -897,7 +897,8 @@ class LineChromeClient:
                 except Exception:
                     pass
                 raise
-            return {**res, "flow": 1, "content_type": ct, "name": att.name, "notes": att.notes}
+            return {**res, "flow": 1, "content_type": ct, "name": att.name, "notes": att.notes,
+                    "local_message": {**message, "id": msg_id}}
 
         # V2: encrypt + upload first (reqid-uuid, server assigns OID), then encrypted sendMessage
         km = base64.b64encode(_os.urandom(32)).decode()
@@ -916,7 +917,9 @@ class LineChromeClient:
         if ct == CONTENT_IMAGE:
             meta["FILE_SIZE"] = str(len(att.data))
         res = self._send_message_object(seq, message) or {}
-        return {**res, "flow": 2, "content_type": ct, "name": att.name, "notes": att.notes}
+        # local_message keeps the decrypted view (ENC_KM, FILE_NAME, SID, OID) like the extension's store
+        return {**res, "flow": 2, "content_type": ct, "name": att.name, "notes": att.notes,
+                "local_message": {**message, "id": res.get("id")}}
 
     def logout(self) -> dict:
         """Logout and invalidate the current token."""
