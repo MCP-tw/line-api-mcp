@@ -51,6 +51,10 @@ class QRLoginResult:
 class QRLogin:
     def __init__(self, signer):
         self.signer = signer
+        # One session for the whole flow, like the browser: the gateway may set cookies
+        # (e.g. `lct`, used by the extension's SSE and sent with every gateway call).
+        self.session = requests.Session()
+        self.cookie_log: list[tuple[str, list[str]]] = []   # (step, cookie names set)
 
     def _post(self, path, data, extra_headers=None, timeout=10, no_origin=False):
         body = json.dumps(data)
@@ -59,7 +63,14 @@ class QRLogin:
             headers.pop("origin", None)
         if extra_headers:
             headers.update(extra_headers)
-        return requests.post(BASE + path, data=body, headers=headers, timeout=timeout)
+        r = self.session.post(BASE + path, data=body, headers=headers, timeout=timeout)
+        self._note_cookies(path, r)
+        return r
+
+    def _note_cookies(self, path, r):
+        names = sorted({c.name for c in r.cookies})
+        if names:
+            self.cookie_log.append((path.rsplit("/", 1)[-1], names))
 
     def _profile_mid(self, auth_token):
         """mid as the rest of the client sees it (3.7.2 takes it from getProfile, not qrCodeLoginV2)."""
@@ -67,7 +78,8 @@ class QRLogin:
         body = "[]"
         headers = {**HEADERS, "x-line-access": auth_token, "X-Hmac": self.signer.sign(auth_token, path, body)}
         try:
-            r = requests.post(BASE + path, data=body, headers=headers, timeout=15)
+            r = self.session.post(BASE + path, data=body, headers=headers, timeout=15)
+            self._note_cookies(path, r)
             return (r.json().get("data") or {}).get("mid")
         except Exception:
             return None
@@ -267,6 +279,14 @@ class QRLogin:
         from .token_store import save_token_v3, TOKENS_FILE
         TOKENS_FILE.unlink(missing_ok=True)          # a new login replaces the old record entirely
         save_token_v3(token_v3, mid=result.mid)      # full tokenV3IssueResult, needed to refresh
+        from .token_store import cookies_to_list, save_cookies
+        cookies = cookies_to_list(self.session.cookies)
+        save_cookies(cookies)
+        result.cookies = cookies
+        if self.cookie_log:
+            status("Cookies set by: " + "; ".join(f"{step} → {', '.join(n)}" for step, n in self.cookie_log))
+        else:
+            status("No cookies were set during login")
 
         status(f"Logged in! MID: {result.mid}")
         return result

@@ -30,6 +30,23 @@ OBS_BASE = "https://obs.line-apps.com"   # getServerBaseUrl("obs") default in 3.
 CHROME_VERSION = "3.7.2"
 OBS_APPLICATION = f"CHROMEOS\t{CHROME_VERSION}\tChrome_OS\t"
 MEDIA_CONTENT_TYPES = {1: "image", 2: "video", 3: "audio", 14: "file"}
+
+# Operation types handled by the 3.7.2 extension (vU / OpType)
+OP = {
+    "END_OF_OPERATION": 0, "UPDATE_PROFILE": 1, "NOTIFIED_UPDATE_PROFILE": 2, "ADD_CONTACT": 4,
+    "BLOCK_CONTACT": 6, "UNBLOCK_CONTACT": 7, "NOTIFIED_RECOMMEND_CONTACT": 8, "NOTIFIED_INVITE_INTO_ROOM": 22,
+    "SEND_MESSAGE": 25, "RECEIVE_MESSAGE": 26, "NOTIFIED_UNREGISTER_USER": 33, "UPDATE_SETTINGS": 36,
+    "SEND_CHAT_CHECKED": 40, "SEND_CHAT_REMOVED": 41, "NOTIFIED_FORCE_SYNC": 42, "SEND_CONTENT": 43,
+    "NOTIFIED_UPDATE_PURCHASES": 47, "DUMMY": 48, "UPDATE_CONTACT": 49, "NOTIFIED_READ_MESSAGE": 55,
+    "NOTIFIED_JOIN_CHAT": 60, "NOTIFIED_LEAVE_CHAT": 61, "DESTROY_MESSAGE": 64, "NOTIFIED_DESTROY_MESSAGE": 65,
+    "REGISTER_E2EE_PUBLICKEY": 72, "CREATE_CHAT": 120, "UPDATE_CHAT": 121, "NOTIFIED_UPDATE_CHAT": 122,
+    "INVITE_INTO_CHAT": 123, "NOTIFIED_INVITE_INTO_CHAT": 124, "CANCEL_CHAT_INVITATION": 125,
+    "NOTIFIED_CANCEL_CHAT_INVITATION": 126, "DELETE_SELF_FROM_CHAT": 127, "NOTIFIED_DELETE_SELF_FROM_CHAT": 128,
+    "ACCEPT_CHAT_INVITATION": 129, "NOTIFIED_ACCEPT_CHAT_INVITATION": 130, "REJECT_CHAT_INVITATION": 131,
+    "DELETE_OTHER_FROM_CHAT": 132, "NOTIFIED_DELETE_OTHER_FROM_CHAT": 133, "SEND_CHAT_HIDDEN": 137,
+    "SEND_REACTION": 139, "NOTIFIED_SEND_REACTION": 140,
+}
+OP_NAME = {v: k for k, v in OP.items()}
 MEDIA_SID = {1: "emi", 2: "emv", 3: "ema", 14: "emf"}  # V2 object service ids
 TALK_BASE = f"{BASE_URL}/api/talk/thrift/Talk/TalkService"
 
@@ -48,7 +65,8 @@ class LineChromeClient:
 
     def __init__(self, auth_token: str, hmac_mode: str = "server", e2ee: bool | None = None,
                  signer: HmacSigner | None = None, refresh_token: str | None = None,
-                 token_v3: dict | None = None, on_token_refresh: Callable[[dict], None] | None = None):
+                 token_v3: dict | None = None, on_token_refresh: Callable[[dict], None] | None = None,
+                 cookies: list[dict] | None = None, on_cookies_update: Callable[[list], None] | None = None):
         """
         e2ee: True  = require E2EE keys (raise if missing),
               None = use E2EE if keys from QR login are stored (default),
@@ -63,6 +81,15 @@ class LineChromeClient:
         self._refresh_lock = threading.Lock()
         self._msg_seq = int(time.time())
         self._session = requests.Session()
+        # Gateway cookies (e.g. `lct`): the extension's browser sends them with every gateway
+        # request (axios withCredentials) and they authenticate its SSE stream.
+        from .auth.token_store import load_cookies_into
+        load_cookies_into(self._session.cookies, cookies)
+        self.on_cookies_update = on_cookies_update
+        self._token_generation = 0
+        self._sse_resp = None
+        self._partial_syncs: dict = {}
+        self._extra_rev: dict = {}
         self._running = False
         self.revision = 0
         self.mid: str | None = None
@@ -134,6 +161,7 @@ class LineChromeClient:
             resp = data = None
             try:
                 resp = self._session.post(BASE_URL + path, data=body, headers=headers, timeout=timeout)
+                self._check_new_cookies(resp)
                 try:
                     data = resp.json()
                 except ValueError:
@@ -212,6 +240,7 @@ class LineChromeClient:
                     self.token_v3 = {**self.token_v3, **data["data"]}
                     self.auth_token = self.token_v3.get("accessToken") or self.auth_token
                     print("✓ access token refreshed", file=sys.stderr)
+                    self._token_generation = getattr(self, "_token_generation", 0) + 1  # open SSE reconnects
                     if self.on_token_refresh:
                         self.on_token_refresh(dict(self.token_v3))
                     return self.token_v3
@@ -995,10 +1024,184 @@ class LineChromeClient:
         """Logout and invalidate the current token."""
         return self._post("/api/talk/thrift/Talk/AuthService/logoutV2", [])
 
-    # ── Polling ──
+    # ── Cookies ──
+
+    def _check_new_cookies(self, resp) -> None:
+        """Persist cookies the server sets (Set-Cookie), like the browser's cookie jar."""
+        if getattr(resp, "cookies", None) and len(resp.cookies) and getattr(self, "on_cookies_update", None):
+            from .auth.token_store import cookies_to_list
+            self.on_cookies_update(cookies_to_list(self._session.cookies))
+
+    def has_session_cookie(self) -> bool:
+        return any(c.name == "lct" for c in self._session.cookies)
+
+    # ── Operations (live events) ──
 
     def get_last_op_revision(self) -> int:
         return self._call("getLastOpRevision")
+
+    def listen(self, language: str = "en_US"):
+        """Generator of live operations over SSE — 3.7.2 `/api/operation/receive`.
+
+        Yields operation dicts as the server sends them ({revision, createdTime, type, reqSeq,
+        param1..3, message?}); messages (types 25 / 26 / 43) are E2EE-decrypted. Also yields
+        {"type": "FULL_SYNC", ...} / {"type": "PARTIAL_FULL_SYNC", "categories": {...}} when the
+        server asks for a resync (local caches are cleared). Runs until stop() is called.
+
+        Auth like the extension's EventSource: the `lct` cookie, no headers. Without that
+        cookie it falls back to the X-Line-Access header (the gateway accepts it too).
+        Keep-alive: the server sends `ping` every ~20 s; 30 s of silence → reconnect.
+        """
+        self._running = True
+        self.revision = self._initial_revision()
+        fails = 0
+        while self._running:
+            if self._token_due():
+                try:
+                    self.renew_token()
+                except Exception as e:
+                    print(f"⚠ token refresh failed: {e}", file=sys.stderr)
+            generation = self._token_generation
+            query = {"version": CHROME_VERSION, "localRev": str(self.revision),
+                     "lastPartialFullSyncs": json.dumps(self._partial_syncs, separators=(",", ":")),
+                     **self._extra_rev}
+            if language:
+                query["language"] = language
+            headers = {"accept": "text/event-stream", "cache-control": "no-cache",
+                       "origin": self._headers["origin"], "user-agent": self._headers["user-agent"]}
+            if not self.has_session_cookie():
+                headers["x-line-access"] = self.auth_token
+            try:
+                resp = self._session.get(f"{BASE_URL}/api/operation/receive", params=query, headers=headers,
+                                         stream=True, timeout=(10, 30))
+                self._check_new_cookies(resp)
+                if resp.status_code == 401:
+                    resp.close()
+                    if self.token_v3.get("refreshToken") and fails == 0:
+                        self.renew_token()
+                        fails += 1
+                        continue
+                    raise APIError(10004, "REQUEST_NEED_LOGIN", {"status": 401})
+                resp.raise_for_status()
+                self._sse_resp = resp
+                self._partial_syncs = {}          # sent once, then reset (resetLastPartialFullSyncs)
+                fails = 0
+                for event, data in self._sse_events(resp):
+                    if not self._running or generation != self._token_generation:
+                        break                     # stopped, or token refreshed → reconnect
+                    if event in ("ping", "connInfoRevision"):
+                        continue
+                    if event == "reconnect":
+                        break
+                    if event == "talkException":
+                        exc = json.loads(data or "{}")
+                        if exc.get("code") == self.MUST_REFRESH_V3_TOKEN:
+                            self.renew_token()
+                            break
+                        raise APIError(10051, "TALK_EXCEPTION", exc)
+                    if event == "fullSync":
+                        info = json.loads(data or "{}")
+                        if info.get("nextRevision"):
+                            self.revision = int(info["nextRevision"])
+                        self._clear_caches(None)
+                        yield {"type": "FULL_SYNC", **info}
+                        break
+                    if event == "partialFullSync":
+                        cats = (json.loads(data or "{}").get("targetCategories") or {})
+                        self._partial_syncs = {k: v for k, v in cats.items()}
+                        self._clear_caches(set(int(k) for k in cats))
+                        yield {"type": "PARTIAL_FULL_SYNC", "categories": cats}
+                        break
+                    op = self._handle_op(data)
+                    if op is not None:
+                        yield op
+            except APIError:
+                raise
+            except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError,
+                    requests.HTTPError) as e:
+                if not self._running:
+                    break
+                fails += 1
+                delay = min(3 + 27 * min(fails, 10) / 10, 30) * random.uniform(0.8, 1.2)
+                print(f"[sse] {type(e).__name__}: reconnecting in {delay:.1f}s", file=sys.stderr)
+                time.sleep(delay)
+            finally:
+                if self._sse_resp is not None:
+                    self._sse_resp.close()
+                    self._sse_resp = None
+
+    def _initial_revision(self) -> int:
+        """localRev: getLastOpRevision with the extension's back-off (2^n s, max 600 s)."""
+        if self.revision:
+            return self.revision
+        for n in range(144):
+            try:
+                return int(self.get_last_op_revision())
+            except APIError:
+                raise
+            except Exception:
+                time.sleep(min(2 ** n, 600) * random.uniform(0.9, 1.1))
+        raise RuntimeError("getLastOpRevision failed")
+
+    @staticmethod
+    def _sse_events(resp):
+        """Parse a text/event-stream into (event, data) pairs; event defaults to "message"."""
+        event, data = None, []
+        for raw in resp.iter_lines(decode_unicode=True):
+            if raw is None:
+                continue
+            line = raw.rstrip("\r")
+            if not line:
+                if data or event:
+                    yield (event or "message"), "\n".join(data)
+                event, data = None, []
+                continue
+            if line.startswith(":"):
+                continue
+            field, _, value = line.partition(":")
+            value = value[1:] if value.startswith(" ") else value
+            if field == "event":
+                event = value
+            elif field == "data":
+                data.append(value)
+
+    def _handle_op(self, data: str) -> dict | None:
+        """Dedup by revision, track END_OF_OPERATION revisions, decrypt messages."""
+        try:
+            op = json.loads(data)
+        except ValueError:
+            return None
+        if not isinstance(op, dict) or "type" not in op:
+            return None
+        rev = int(op.get("revision") or 0)
+        if rev > self.revision:
+            self.revision = rev
+        elif rev > 0:
+            return None                                    # already seen
+        if op.get("type") == OP["END_OF_OPERATION"]:
+            for key, field in (("individualRev", "param1"), ("globalRev", "param2")):
+                if op.get(field):
+                    self._extra_rev[key] = op[field].split("\x1e")[0].split("\x1f")[0]
+            return None
+        if op.get("type") in (OP["SEND_MESSAGE"], OP["RECEIVE_MESSAGE"], OP["SEND_CONTENT"]) and op.get("message"):
+            op["message"] = self.decrypt_messages([op["message"]])[0]
+        return op
+
+    def _clear_caches(self, categories: set | None) -> None:
+        """fullSync / partialFullSync: drop what the server says is stale (None = everything)."""
+        if categories is None or categories & {0, 4}:
+            self._contact_cache.clear()
+        if categories is None or categories & {0, 5}:
+            self._chat_cache.clear()
+        if self.e2ee and (categories is None or categories & {0, 6}):
+            self.e2ee._negotiation.clear()
+            self.e2ee._group_keys.clear()
+            self.e2ee._channels.clear()
+
+    @staticmethod
+    def split_param(value: str | None) -> list[list[str]]:
+        """Operation list params: records separated by \\x1e, fields by \\x1f."""
+        return [r.split("\x1f") for r in (value or "").split("\x1e") if r]
 
     def fetch_ops(self, count: int = 50) -> list:
         """Fetch pending operations. May block (long-poll).
@@ -1017,47 +1220,39 @@ class LineChromeClient:
         return []
 
     def poll(self):
-        """Generator yielding operations as they arrive."""
-        if self.revision == 0:
-            self.revision = self.get_last_op_revision()
-        while True:
-            try:
-                ops = self.fetch_ops()
-                for op in ops:
-                    yield op
-            except Exception as e:
-                print(f"[poll] {e}", file=sys.stderr)
-                time.sleep(2)
+        """Generator yielding operations as they arrive (SSE; see listen())."""
+        yield from self.listen()
 
-    def on_message(self, handler: Callable):
-        """
-        Start polling and call handler(message, client) on each new message.
-        Returns the polling thread.
-        """
-        self._running = True
-        if self.revision == 0:
-            self.revision = self.get_last_op_revision()
-
+    def on_operation(self, handler: Callable) -> threading.Thread:
+        """Run listen() in a background thread, calling handler(op, client) for every operation."""
         def _run():
-            while self._running:
-                try:
-                    ops = self.fetch_ops()
-                    for op in ops:
-                        op_type = op.get("type")
-                        if op_type in (25, 26):  # SEND_MESSAGE, RECEIVE_MESSAGE
-                            msg = op.get("message")
-                            if msg:
-                                handler(self.decrypt_messages([msg])[0], self)
-                except Exception as e:
-                    print(f"[poll] {e}", file=sys.stderr)
-                    time.sleep(2)
-
+            try:
+                for op in self.listen():
+                    try:
+                        handler(op, self)
+                    except Exception as e:
+                        print(f"[sse] handler error: {e}", file=sys.stderr)
+            except Exception as e:
+                print(f"[sse] stopped: {e}", file=sys.stderr)
         t = threading.Thread(target=_run, daemon=True)
         t.start()
         return t
 
+    def on_message(self, handler: Callable) -> threading.Thread:
+        """Call handler(message, client) for each sent / received message (decrypted), via SSE."""
+        def _op(op, client):
+            if op.get("type") in (OP["SEND_MESSAGE"], OP["RECEIVE_MESSAGE"], OP["SEND_CONTENT"]) and op.get("message"):
+                handler(op["message"], client)
+        return self.on_operation(_op)
+
     def stop(self):
+        """Stop listen() / on_message(); closes the open SSE stream."""
         self._running = False
+        if self._sse_resp is not None:
+            try:
+                self._sse_resp.close()
+            except Exception:
+                pass
 
     # ── Helpers ──
 

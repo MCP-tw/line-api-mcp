@@ -198,11 +198,13 @@ def client() -> LineChromeClient:
             raise NotLoggedIn("Login in progress: check line_login_status")
         if not TOKENS_FILE.exists():
             raise NotLoggedIn("Not logged in: call line_login")
-        from .auth.token_store import load, save_token_v3
+        from .auth.token_store import load, save_token_v3, save_cookies
         rec = load(TOKENS_FILE)
         c = LineChromeClient(auth_token=rec["auth_token"], signer=signer(),
                              refresh_token=rec.get("refresh_token"), token_v3=rec.get("token_v3"),
-                             on_token_refresh=lambda v3: save_token_v3(v3, path=TOKENS_FILE))
+                             on_token_refresh=lambda v3: save_token_v3(v3, path=TOKENS_FILE),
+                             cookies=rec.get("cookies"),
+                             on_cookies_update=lambda ck: save_cookies(ck, path=TOKENS_FILE))
         if not c.mid:
             raise NotLoggedIn("LINE session expired and could not be refreshed: call line_login")
         _client = c

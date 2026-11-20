@@ -3,7 +3,8 @@
 
 Fields: auth_token, refresh_token, mid, saved_at, token_v3 (the full tokenV3IssueResult:
 accessToken, refreshToken, durationUntilRefreshInSec, tokenIssueTimeEpochSec,
-refreshApiRetryPolicy, loginSessionId).
+refreshApiRetryPolicy, loginSessionId), cookies (gateway cookies set by the server, e.g. the
+`lct` session cookie the extension's browser sends on every gateway request and on SSE).
 """
 
 from __future__ import annotations
@@ -48,3 +49,29 @@ def save_token_v3(token_v3: dict, mid: str | None = None, path: Path = TOKENS_FI
         data["mid"] = mid
     save(data, path)
     return data
+
+
+def cookies_to_list(jar) -> list[dict]:
+    """requests cookie jar → JSON-safe list (name, value, domain, path, expires, secure)."""
+    out = []
+    for c in jar:
+        out.append({"name": c.name, "value": c.value, "domain": c.domain, "path": c.path,
+                    "expires": c.expires, "secure": bool(c.secure),
+                    "httponly": bool(c.has_nonstandard_attr("HttpOnly") or c.has_nonstandard_attr("httponly"))})
+    return out
+
+
+def load_cookies_into(jar, cookies: list[dict] | None) -> None:
+    import time as _t
+    for c in cookies or []:
+        if c.get("expires") and c["expires"] < _t.time():
+            continue
+        jar.set(c["name"], c["value"], domain=c.get("domain") or "", path=c.get("path") or "/",
+                secure=bool(c.get("secure")), expires=c.get("expires"),
+                rest={"HttpOnly": None} if c.get("httponly") else {})
+
+
+def save_cookies(cookies: list[dict], path: Path = TOKENS_FILE) -> None:
+    data = load(path)
+    data["cookies"] = cookies
+    save(data, path)
