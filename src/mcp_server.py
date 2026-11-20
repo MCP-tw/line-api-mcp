@@ -550,9 +550,14 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
             if any(f["is_me"] for f in formatted):
                 try:
                     ranges = _get_read_ranges(chat_id, force=refresh)
+                    current = None
+                    if chat_id.startswith("C"):  # ignore read ranges of members who left
+                        chat = c.get_groups([chat_id])[0] or {}
+                        current = set((((chat.get("extra") or {}).get("groupExtra") or {}).get("memberMids") or {}))
                     for f in formatted:
                         if f["is_me"] and f["id"] and not str(f["id"]).startswith("local-"):
-                            f["read_count"] = len(_readers(f["id"], ranges))
+                            f["read_count"] = len([r for r in _readers(f["id"], ranges)
+                                                   if r != c.mid and (current is None or r in current)])
                 except Exception:
                     pass
             _pacer.mark_read(chat_id)
@@ -845,7 +850,11 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
             out = []
             for m in sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0)):
                 sender = m.get("from")
-                readers = [r for r in _readers(m["id"], ranges) if r not in (c.mid, sender)]
+                # ranges also hold members who already left the group: count current members only.
+                # The viewer never appears in ranges (they describe *other* members' reads).
+                current = set(members) if chat_id.startswith("C") and members else None
+                readers = [r for r in _readers(m["id"], ranges)
+                           if r not in (c.mid, sender) and (current is None or r in current)]
                 item = _format_message(m, names, c.mid)
                 item.update({"read_count": len(readers),
                              "read_by": [names.get(r) or r for r in readers]})
