@@ -52,6 +52,37 @@ Tokens expire in ~7 days. If expired (`APIError(10051)`), re-run QR login.
 - Error 82 (`E2EE_RETRY_ENCRYPT`) means the chat requires encryption but no keys are loaded.
 - Messages that fail to decrypt keep their `chunks` and get an `_e2eeError` field.
 
+## MCP Server
+
+`src/mcp_server.py` exposes the client as an MCP server (stdio), so Claude Code / Claude Desktop
+can search contacts and groups, list recent chats, read messages (E2EE decrypted) and send messages.
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt   # needs mcp>=2
+.venv/bin/python scripts/qr_login_standalone.py               # once: token + E2EE keys
+claude mcp add line -- /path/to/repo/.venv/bin/python /path/to/repo/scripts/mcp_server.py
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{"mcpServers": {"line": {"command": "/path/to/repo/.venv/bin/python",
+                         "args": ["/path/to/repo/scripts/mcp_server.py"]}}}
+```
+
+| Tool | What it does | LINE API calls |
+|---|---|---|
+| `line_whoami` | logged-in account, E2EE status | none after start-up |
+| `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
+| `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
+| `line_list_recent_chats(limit, refresh)` | recent chats, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
+| `line_get_messages(chat_id, count, before_message_id)` | messages, oldest first, decrypted | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
+| `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE) | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
+
+Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
+lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
+config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
+
 ## QR Login (Authentication)
 
 QR login requires user interaction: scan QR on phone + enter PIN.

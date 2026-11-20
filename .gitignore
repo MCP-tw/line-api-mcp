@@ -25,3 +25,8 @@ tokens.json
 lstm.wat
 login_thrift.py
 ..bfg-report
+
+# Local
+.DS_Store
+.venv/
+compiled/

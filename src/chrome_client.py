@@ -14,6 +14,7 @@ Usage:
 """
 
 import json
+import sys
 import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -53,6 +54,7 @@ class LineChromeClient:
         self.profile: dict | None = None
         self.config_map: dict = {}
         self._contact_cache: dict[str, dict] = {}
+        self._chat_cache: dict[str, dict] = {}
         self._hmac = HmacSigner(mode=hmac_mode)
 
         # Init
@@ -129,14 +131,14 @@ class LineChromeClient:
             self.mid = self.profile.get("mid")
             name = self.profile.get("displayName")
             region = self.profile.get("regionCode")
-            print(f"✓ Logged in as {name} ({self.mid}) [{region}]")
+            print(f"✓ Logged in as {name} ({self.mid}) [{region}]", file=sys.stderr)
         except Exception as e:
-            print(f"⚠ Failed to get profile: {e}")
+            print(f"⚠ Failed to get profile: {e}", file=sys.stderr)
             return
         try:
             self.config_map = (self.get_configurations(sync_reason=SYNC_INITIALIZATION) or {}).get("configMap") or {}
         except Exception as e:
-            print(f"⚠ Failed to get configurations: {e}")
+            print(f"⚠ Failed to get configurations: {e}", file=sys.stderr)
 
     def _config_limit(self, key: str, default: int) -> int:
         """Numeric server limit from getConfigurations (e.g. limit.sync.contacts), like 3.7.2."""
@@ -154,14 +156,14 @@ class LineChromeClient:
             return
         try:
             self.e2ee = E2EEManager(self)
-            print(f"✓ E2EE keys loaded (latest keyId {self.e2ee.latest_my_key_id})")
+            print(f"✓ E2EE keys loaded (latest keyId {self.e2ee.latest_my_key_id})", file=sys.stderr)
             if not self.e2ee.check_has_latest_key():
-                print("⚠ Server has a newer E2EE key than stored; re-run QR login")
+                print("⚠ Server has a newer E2EE key than stored; re-run QR login", file=sys.stderr)
         except Exception as e:
             if required:
                 raise
             self.e2ee = None
-            print(f"⚠ E2EE disabled: {e}")
+            print(f"⚠ E2EE disabled: {e}", file=sys.stderr)
 
     def get_profile(self, sync_reason: int = SYNC_UNKNOWN) -> dict:
         return self._call("getProfile", [sync_reason])
@@ -359,8 +361,13 @@ class LineChromeClient:
         """Fetch specific messages by their IDs."""
         return self._call("getMessagesByIds", [message_ids])
 
-    def get_message_boxes(self, count: int = 50, page_size: int = 50, active_only: bool = True) -> list:
-        """Get chat list with last message previews (inbox), 3.7.2 request shape, paged."""
+    def get_message_boxes(self, count: int = 100, page_size: int | None = None, active_only: bool = True) -> list:
+        """Chat list (most recent first) with last message previews, decrypted.
+
+        Same request as 3.7.2 `messageBox/fetchAllMessageBoxList`; pages of
+        configurations["function.limit.sync.messageboxes"] (default 100).
+        """
+        page_size = page_size or self._config_limit("function.limit.sync.messageboxes", 100)
         boxes: list = []
         min_chat_id = None
         while len(boxes) < count:
@@ -416,6 +423,26 @@ class LineChromeClient:
         """Returns {"chats": [...]}."""
         return self._call("getChats", [{"chatMids": chat_ids, "withMembers": with_members,
                                         "withInvitees": with_invitees}, sync_reason])
+
+    def get_groups(self, chat_mids: list[str], forcibly: bool = False, sync_reason: int = SYNC_UNKNOWN) -> list:
+        """Chats for `chat_mids`, in order (None if unknown).
+
+        Mirrors 3.7.2 `talkChat/fetchTalkChats`: skip cached chats unless forcibly,
+        chunk by configurations["limit.sync.groups"] (default 100), pool of 3 getChats calls.
+        """
+        todo = list(dict.fromkeys(m for m in chat_mids if m and (forcibly or m not in self._chat_cache)))
+        if todo:
+            size = self._config_limit("limit.sync.groups", 100)
+            chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
+
+            def fetch(chunk):
+                return (self.get_chats(chunk, sync_reason=sync_reason) or {}).get("chats") or []
+
+            with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY) as pool:
+                for chats in pool.map(fetch, chunks):
+                    for chat in chats:
+                        self._chat_cache[chat["chatMid"]] = chat
+        return [self._chat_cache.get(m) for m in chat_mids]
 
     def get_all_chat_mids(self, sync_reason: int = SYNC_UNKNOWN) -> dict:
         """Returns {"memberChatMids": [...], "invitedChatMids": [...]}."""
@@ -595,7 +622,7 @@ class LineChromeClient:
                 for op in ops:
                     yield op
             except Exception as e:
-                print(f"[poll] {e}")
+                print(f"[poll] {e}", file=sys.stderr)
                 time.sleep(2)
 
     def on_message(self, handler: Callable):
@@ -618,7 +645,7 @@ class LineChromeClient:
                             if msg:
                                 handler(self.decrypt_messages([msg])[0], self)
                 except Exception as e:
-                    print(f"[poll] {e}")
+                    print(f"[poll] {e}", file=sys.stderr)
                     time.sleep(2)
 
         t = threading.Thread(target=_run, daemon=True)

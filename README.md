@@ -27,13 +27,8 @@ from src.chrome_client import LineChromeClient
 tokens = json.loads((Path.home() / ".line-client" / "tokens.json").read_text())
 client = LineChromeClient(auth_token=tokens["auth_token"])
 
-# Check if chat has E2EE before sending
-if client.is_e2ee_chat("C..."):
-    print("⚠️  E2EE chat — send_message won't work, see E2EE section below")
-else:
-    client.send_message("C...", "Hello!")
-
-# Send a message (non-E2EE chats only)
+# Send a message (E2EE chats are encrypted automatically if keys are stored)
+client.send_message("C...", "Hello!")
 client.send_message("U...", "Hello!")
 
 # Get profile
@@ -42,18 +37,51 @@ profile = client.get_profile()
 
 Tokens expire in ~7 days. If expired (`APIError(10051)`), re-run QR login.
 
-## ⚠️ E2EE Limitation
+## E2EE (Letter Sealing)
 
-**Groups with E2EE v2 enabled cannot receive messages via `send_message()`.**
+`send_message()` encrypts automatically and `get_recent_messages()` / `get_previous_messages()` /
+`on_message()` decrypt automatically, once E2EE keys are stored.
 
-- Error: code 82 "types mismatch" when sending to E2EE chats
-- Messages in E2EE chats appear with `chunks` field (encrypted) instead of plaintext `text`
-- Use `client.is_e2ee_chat(chat_id)` to check before sending
-- E2EE encryption module exists in `src/e2ee/crypto.py` but is NOT wired into `send_message` yet
-- **Reading** messages from E2EE chats works (returns encrypted chunks)
-- **Sending** requires encrypting with each member's Curve25519 public key — not yet implemented
+- Keys come from **QR login**: the phone sends its key chain encrypted to a Curve25519 key generated
+  inside the LTSM WASM; `QRLogin` unwraps it and saves exported keys to `~/.line-client/e2ee_keys.json` (0600).
+  Accounts logged in before this change must **re-run QR login** once.
+- All crypto runs in the extension's own `lstm.wasm` via the Node signer (`/ltsm` route); Python side is
+  `src/e2ee/manager.py` (port of the 3.7.2 extension's E2EE manager).
+- `LineChromeClient(token, e2ee=None)` — `None`: use keys if present; `True`: require; `False`: disable.
+- Supported: text (contentType 0) and location (15), 1:1 and groups, spec V1/V2. Media (images/files) is not.
+- Error 82 (`E2EE_RETRY_ENCRYPT`) means the chat requires encryption but no keys are loaded.
+- Messages that fail to decrypt keep their `chunks` and get an `_e2eeError` field.
 
-**Workaround:** For E2EE groups, use the LINE Official Account API or have the user send manually.
+## MCP Server
+
+`src/mcp_server.py` exposes the client as an MCP server (stdio), so Claude Code / Claude Desktop
+can search contacts and groups, list recent chats, read messages (E2EE decrypted) and send messages.
+
+```bash
+uv pip install --python .venv/bin/python -r requirements.txt   # needs mcp>=2
+.venv/bin/python scripts/qr_login_standalone.py               # once: token + E2EE keys
+claude mcp add line -- /path/to/repo/.venv/bin/python /path/to/repo/scripts/mcp_server.py
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{"mcpServers": {"line": {"command": "/path/to/repo/.venv/bin/python",
+                         "args": ["/path/to/repo/scripts/mcp_server.py"]}}}
+```
+
+| Tool | What it does | LINE API calls |
+|---|---|---|
+| `line_whoami` | logged-in account, E2EE status | none after start-up |
+| `line_search_contacts(query, limit, refresh)` | friends by name / your nickname → `mid` | `getAllContactIds`, `getContactsV2` (once, cached) |
+| `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` | `getAllChatMids`, `getChats` (once, cached) |
+| `line_list_recent_chats(limit, refresh)` | recent chats, unread count, last message | `getMessageBoxes` (+ names for unknown chats) |
+| `line_get_messages(chat_id, count, before_message_id)` | messages, oldest first, decrypted | `getRecentMessagesV2` / `getPreviousMessagesV2WithRequest` |
+| `line_send_message(chat_id, text, reply_to_message_id)` | send text (auto E2EE) | `negotiateE2EEPublicKey` / group key (first time), `sendMessage` |
+
+Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConfigurations` at start,
+lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
+config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
 
 ## QR Login (Authentication)
 
