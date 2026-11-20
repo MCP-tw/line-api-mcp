@@ -33,6 +33,7 @@ from mcp.types import ToolAnnotations
 from .chrome_client import LineChromeClient, APIError
 from .hmac import HmacSigner
 from .auth.login_web import LoginSession
+from .pacing import Pacer
 
 TOKENS_FILE = Path.home() / ".line-client" / "tokens.json"
 
@@ -59,6 +60,7 @@ mcp = MCPServer(
 )
 
 _lock = threading.RLock()
+_pacer = Pacer()  # random human-like delays between actions (LINE_PACING=0 disables)
 _signer: HmacSigner | None = None
 _login: LoginSession | None = None
 _client: LineChromeClient | None = None
@@ -250,6 +252,7 @@ def line_search_contacts(query: str = "", limit: int = 20, refresh: bool = False
     with _lock:
         try:
             c = client()
+            _pacer.before_action()
             if _all_contact_ids is None or refresh:
                 _all_contact_ids = c.get_all_contact_ids()
             contacts = c.get_contacts(_all_contact_ids, forcibly=refresh)
@@ -279,6 +282,7 @@ def line_search_groups(query: str = "", limit: int = 20, include_invited: bool =
     with _lock:
         try:
             c = client()
+            _pacer.before_action()
             if _all_chat_mids is None or refresh:
                 res = c.get_all_chat_mids() or {}
                 _all_chat_mids = list(res.get("memberChatMids") or [])
@@ -310,6 +314,7 @@ def line_list_recent_chats(limit: int = 20, refresh: bool = True) -> dict:
     with _lock:
         try:
             c = client()
+            _pacer.before_action()
             if _boxes is None or refresh:
                 _boxes = c.get_message_boxes(count=c._config_limit("function.limit.sync.messageboxes", 100))
             boxes = _boxes[:max(1, limit)]
@@ -328,15 +333,19 @@ def line_list_recent_chats(limit: int = 20, refresh: bool = True) -> dict:
 
 
 @mcp.tool(annotations=READ)
-def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | None = None) -> dict:
+def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | None = None,
+                      mark_as_read: bool = False) -> dict:
     """Read messages of a chat (U... user or C... group), oldest first, E2EE decrypted.
 
     count is capped at 50 per call (same page size as the extension). For older history,
-    pass before_message_id = the oldest id from a previous call.
+    pass before_message_id = the oldest id from a previous call. mark_as_read=true also
+    sends a read receipt like opening the chat in LINE (the other side sees "Read");
+    default false.
     """
     with _lock:
         try:
             c = client()
+            _pacer.before_action()
             seen = _msg_index.setdefault(chat_id, {})
             if before_message_id:
                 anchor = seen.get(before_message_id)
@@ -352,7 +361,13 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
                 seen[m["id"]] = m
             names = _names_for([chat_id] + [m.get("from") for m in msgs])
             ordered = sorted(msgs, key=lambda m: int(m.get("deliveredTime") or m.get("createdTime") or 0))
+            _pacer.mark_read(chat_id)
+            read_receipt = False
+            if mark_as_read and ordered and not before_message_id:
+                c.send_chat_checked(chat_id, ordered[-1]["id"])
+                read_receipt = True
             return {
+                "read_receipt_sent": read_receipt,
                 "chat_id": chat_id, "chat_name": names.get(chat_id, ""), "kind": _chat_kind(chat_id),
                 "messages": [_format_message(m, names, c.mid) for m in ordered],
                 "has_more": len(msgs) >= min(count, 50),
@@ -374,6 +389,7 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
             if not text.strip():
                 return {"error": "text is empty"}
             c = client()
+            _pacer.before_send(chat_id, text)
             res = c.send_message(chat_id, text, reply_to=reply_to_message_id) or {}
             if res.get("id"):  # remember it, so an immediate unsend needs no extra fetch
                 _msg_index.setdefault(chat_id, {})[res["id"]] = {
@@ -417,6 +433,7 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
             now = int(time.time() * 1000)
             if now > deadline:
                 return {"error": f"too late to unsend (limit {limit // 60000} min after sending)"}
+            _pacer.before_unsend()
             c.unsend_message(message_id)
             msg["_unsent"] = True
             return {"unsent": True, "message_id": message_id}

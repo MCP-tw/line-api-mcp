@@ -14,6 +14,7 @@ Usage:
 """
 
 import json
+import random
 import sys
 import time
 import threading
@@ -89,21 +90,52 @@ class LineChromeClient:
         """Compute X-Hmac for a request."""
         return self._hmac.sign(self.auth_token, path, body)
 
+    # 3.7.2 axios retry: retryCount 3, retryDelay 1s doubling (max 30s), on network
+    # errors, HTTP >= 500, gateway UNKNOWN_ERROR (99999) or TalkException SHOULD_RETRY (115).
+    RETRY_COUNT = 3
+    RETRY_DELAY = 1.0
+
+    @staticmethod
+    def _should_retry(resp, data) -> bool:
+        if resp is None or resp.status_code >= 500:
+            return True
+        if not isinstance(data, dict):
+            return False
+        if data.get("code") == 99999:
+            return True
+        inner = data.get("data")
+        return isinstance(inner, dict) and inner.get("code") == 115
+
     def _post_json(self, path: str, params: list | dict | None, timeout: int = 30) -> dict:
         """POST to the gateway and return the JSON envelope {code, message, data}.
 
         TalkExceptions come back as HTTP 4xx *with* a JSON body (e.g. 400 +
         {"code":10051,"data":{"code":82,...}}), so the body must be parsed
-        before looking at the HTTP status.
+        before looking at the HTTP status. Transient failures are retried like
+        the extension does (same body, so the same reqSeq).
         """
         body = json.dumps(params if params is not None else [])
-        headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
-        resp = self._session.post(BASE_URL + path, data=body, headers=headers, timeout=timeout)
-        try:
-            data = resp.json()
-        except ValueError:
+        delay = self.RETRY_DELAY
+        for attempt in range(self.RETRY_COUNT + 1):
+            headers = {**self._headers, "X-Hmac": self._sign_request(path, body)}
+            resp = data = None
+            try:
+                resp = self._session.post(BASE_URL + path, data=body, headers=headers, timeout=timeout)
+                try:
+                    data = resp.json()
+                except ValueError:
+                    data = None
+            except (requests.ConnectionError, requests.Timeout):
+                if attempt == self.RETRY_COUNT:
+                    raise
+            if attempt < self.RETRY_COUNT and self._should_retry(resp, data):
+                time.sleep(delay * random.uniform(0.8, 1.2))
+                delay = min(delay * 2, 30.0)
+                continue
+            break
+        if data is None:
             resp.raise_for_status()
-            raise
+            raise ValueError(f"Non-JSON response from {path} (HTTP {resp.status_code})")
         if not isinstance(data, dict) or "code" not in data:
             resp.raise_for_status()
         return data

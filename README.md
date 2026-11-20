@@ -88,6 +88,14 @@ Request pattern mirrors the LINE Chrome extension 3.7.2: `getProfile` + `getConf
 lists fetched once and cached like the extension's store, page sizes from the server's `limit.sync.*`
 config, at most 3 concurrent batched requests, 50 messages per page. Tool calls are serialised.
 
+**Human-like pacing** (`src/pacing.py`): the extension never sleeps because a person drives it; the MCP adds
+that rhythm back with random, right-skewed delays (never the same twice):
+think time before each action (0.8–2.5 s, occasional extra 1–3 s pause), reading time before replying to a
+chat just read (2–4 s), typing time from the text length (5–8 chars/s, capped ~6–8 s), 1–2 s before unsending.
+Tune with `LINE_DELAY_*` / `LINE_TYPING_*` env vars, disable with `LINE_PACING=0`.
+`line_get_messages(mark_as_read=true)` also sends a read receipt (`sendChatChecked`); off by default.
+Transient errors are retried like the extension's axios config (3 times, 1 s → 2 s → 4 s, ±20%).
+
 ## QR Login (Authentication)
 
 QR login requires user interaction: scan QR on phone + enter PIN.
