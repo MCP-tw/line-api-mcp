@@ -19,6 +19,7 @@ Based on [2manslkh/line-api](https://github.com/2manslkh/line-api), updated for 
 
 - **[docs/API_STATUS.md](docs/API_STATUS.md)** — every API before / after the 3.7.2 update, whether it was checked against the extension's code and whether it was tested live.
 - **[README_LEGACY.md](README_LEGACY.md)** — the README as it was before the update (3.7.1).
+- **[docs/NATIVE.md](docs/NATIVE.md)** — the separate **native client** (`src/native/`). It talks to LINE as the LINE for Mac app does: Thrift Compact over HTTP/2 to legy, pure-Python E2EE and sync long polling. The doc covers its status and what is still unverified. It shares the desktop login slot with LINE for Mac / Windows.
 
 ---
 
@@ -298,6 +299,13 @@ Offline (no network, no account; they use the real WASM and fake servers):
 .venv/bin/python tests/test_e2ee_offline.py          # E2EE V1/V2, groups, retry table
 .venv/bin/python tests/test_media_offline.py         # sending media V1/V2, upload failure
 .venv/bin/python tests/test_token_refresh_offline.py # refresh, 119 interceptor, back-off
+
+# native client (docs/NATIVE.md)
+.venv/bin/python tests/test_native_offline.py         # native QR login flow
+.venv/bin/python tests/test_native_e2ee_offline.py    # pure-Python E2EE vs the extension's WASM, both ways
+.venv/bin/python tests/test_native_client_offline.py  # Thrift calls, path discovery, refresh, E2EE send, sync
+.venv/bin/python tests/test_native_media_offline.py   # media crypto / paths / V2 send
+.venv/bin/python tests/test_native_account_offline.py # caches, read receipts, read status, search
 ```
 
 ## When the extension updates
@@ -327,6 +335,8 @@ src/auth/token_store.py   ~/.line-client/tokens.json
 src/hmac/                 Node signer (HMAC + /ltsm E2EE ops) and its Python bridge
 scripts/mcp_server.py     MCP entry point
 scripts/qr_login_standalone.py  command-line login
+src/native/               native (LINE for Mac) client — see docs/NATIVE.md
+scripts/native_qr_login.py  native QR login in the terminal
 tests/                    offline tests
 lstm.wasm, lstmSandbox.js extension WASM + loader (3.7.2)
 ```

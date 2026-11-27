@@ -113,7 +113,28 @@ class NativeClient:
             self.on_token_refresh(dict(self.token_v3))
         return r
 
+    # ── logout (AuthService.logoutV2, no arguments) ──
+
+    AUTH_PATH_CANDIDATES = ("/RS4", "/api/v4p/rs")
+
+    def logout(self) -> str:
+        """Sign this device out on the server; returns the AuthService path that answered."""
+        last = None
+        for p in self.AUTH_PATH_CANDIDATES:
+            try:
+                self.t.call(p, "logoutV2", [], headers=self._headers(), timeout=30)
+                return p
+            except NativeError as e:
+                if e.status in (403, 404):
+                    last = e
+                    continue
+                raise
+        raise last or NativeError("logoutV2", message="no AuthService path answered")
+
     # ── profile / contacts / chats ──
+
+    def get_all_contact_ids(self) -> list[str]:
+        return [_s(m) for m in self.call("getAllContactIds", [[8, 1, SYNC_REASON_UNKNOWN]]) or []]
 
     def get_profile(self) -> dict:
         return ST.struct(self.call("getProfile", [[8, 1, SYNC_REASON_UNKNOWN]]), "Profile")
