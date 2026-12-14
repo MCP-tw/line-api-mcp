@@ -23,7 +23,6 @@ tokens.json
 # lstm.wasm
 # lstmSandbox.js
 lstm.wat
-login_thrift.py
 ..bfg-report
 
 # Local
@@ -36,3 +35,7 @@ line_qr.png
 line_status.txt
 line_pin.txt
 line_done.txt
+
+# app packages used for reverse engineering
+*.apk
+*.apkm

@@ -1,7 +1,7 @@
 """
 Native LINE for Mac (DESKTOPMAC) client — Thrift Compact on legy.line-apps.com.
 
-Separate from the Chrome-extension client (src/chrome_client.py); shares no state with it
+Separate from the Chrome-extension client (src/chrome/client.py); shares no state with it
 (tokens in ~/.line-client/native_tokens.json, keys in native_e2ee_keys.json).
 """
 

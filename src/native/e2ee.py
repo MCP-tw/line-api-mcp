@@ -173,18 +173,34 @@ def _b(v) -> bytes:
 class NativeE2EE:
     """Encrypts outgoing / decrypts incoming Letter Sealing messages for NativeClient.
 
-    Same policy as the Chrome client's E2EEManager (negotiate per chat, group key renew /
-    register, sequence number per process), with the crypto done locally."""
+    Negotiate per chat, group key renew / register, crypto done locally. What differs per app
+    (client.platform):
+      contentMetadata  Mac: contentType + e2eeVersion before encrypting, e2eeMark after
+                       (encryptE2EEMessageInternal 0x101d579a8–0x101d57a38, 0x101d58dc8–0x101d58e10);
+                       Android: e2eeVersion only (mk8.a.B()).
+      fileName         Mac: when contentInfo has one (0x101d23808 adds it only when non-empty: images
+                       and files; a flow-2 video sends no FILE_NAME, AUDIT_MAC_MEDIA §15.2); Android:
+                       FILE only.
+      V2 nonce counter persistent, one per chat, first value 1 (both apps).
+                       Mac: `seq = load(info) + 1; store(info, seq)` (0x101d58fe8, key "chatCounter"
+                       0x101dd303c / 0x101c28980) on the chat's E2EE key info from
+                       getChatE2EEKey(msg.chatId) (0x101d5714c–0x101d57188), saved to the database
+                       (insertOrUpdate 0x101add18c); AUDIT_MAC_UNKNOWNS2 §10.
+                       Android: mk8.b.a(), j + 1, 0 after Long.MAX_VALUE.
+                       Here: <platform>_counters.json in the state dir, key "<mid>:e2eeSeq:<chat>".
+    Retries are bounded: register_group_key tries at most `attempts` times; the per-message
+    limit of sendMessage lives in NativeClient.send_message."""
 
     def __init__(self, client: "NativeClient"):
         self.client = client
         self.my_mid: str = client.mid
-        self.sequence_number = 0
+        self.sequence_numbers: dict[str, int] = {}   # in-memory fallback (client keeps no counters)
         self._my_keys: dict[int, bytes] = {}                     # keyId -> private
         self._public_keys: dict[str, dict[int, dict]] = {}       # mid -> keyId -> {keyId, keyData(bytes), allowedTypes, specVersion}
         self._group_keys: dict[str, dict[int, dict]] = {}        # chatMid -> groupKeyId -> {..., "private": bytes}
         self._negotiation: dict[str, dict | None] = {}
-        for kid, k in load_my_keys(self.my_mid).items():
+        device = getattr(client, "device", None)
+        for kid, k in load_my_keys(self.my_mid, device.e2ee_keys_file if device else None).items():
             self._my_keys[kid] = _b(k["privateKey"])
         if not self._my_keys:
             raise E2EEError("No E2EE keys stored for this account; run the native QR login again")
@@ -257,25 +273,34 @@ class NativeE2EE:
             raise
         return self._unwrap(chat_mid, sk)
 
-    def register_group_key(self, chat_mid: str) -> dict:
-        """New group shared key wrapped for every member (what the apps do when none exists)."""
-        group_private, _ = generate_key()
-        members = self.renew_latest_public_keys(chat_mid)
-        if not members:
-            raise NotE2EEChat(f"{chat_mid}: no member public keys")
-        mine = self._my_private()
-        mids, key_ids, wrapped = [], [], []
-        for mid, pk in members.items():
-            wrapped.append(wrap_group_key(shared_secret(mine, _b(pk["keyData"])), group_private))
-            mids.append(mid)
-            key_ids.append(pk["keyId"])
-        try:
-            sk = self.client.register_e2ee_group_key(KEY_VERSION, chat_mid, mids, key_ids, wrapped)
-        except Exception as e:
-            if getattr(e, "code", None) == E2EE_RECREATE_GROUP_KEY:
-                return self.register_group_key(chat_mid)
-            raise
-        return self._unwrap(chat_mid, sk)
+    def _max_attempts(self) -> int:
+        policy = getattr(self.client, "e2ee_policy", None)
+        return getattr(policy, "max_attempts", 3) if policy else 3
+
+    def register_group_key(self, chat_mid: str, attempts: int | None = None) -> dict:
+        """New group shared key wrapped for every member (getLastE2EEPublicKeys → wrap →
+        registerE2EEGroupKey, Android lh8.h0.b()). A 99 RECREATE_GROUP_KEY reply starts over, at
+        most `attempts` registrations in all (default: the platform's per-message limit)."""
+        attempts = self._max_attempts() if attempts is None else attempts
+        for attempt in range(1, max(1, attempts) + 1):
+            group_private, _ = generate_key()
+            members = self.renew_latest_public_keys(chat_mid)
+            if not members:
+                raise NotE2EEChat(f"{chat_mid}: no member public keys")
+            mine = self._my_private()
+            mids, key_ids, wrapped = [], [], []
+            for mid, pk in members.items():
+                wrapped.append(wrap_group_key(shared_secret(mine, _b(pk["keyData"])), group_private))
+                mids.append(mid)
+                key_ids.append(pk["keyId"])
+            try:
+                sk = self.client.register_e2ee_group_key(KEY_VERSION, chat_mid, mids, key_ids, wrapped)
+            except Exception as e:
+                if getattr(e, "code", None) == E2EE_RECREATE_GROUP_KEY and attempt < attempts:
+                    continue
+                raise
+            return self._unwrap(chat_mid, sk)
+        raise E2EEError("unreachable")
 
     # negotiation
 
@@ -342,21 +367,30 @@ class NativeE2EE:
         my_key_id = self.latest_my_key_id
         shared, receiver_key_id = self._channel_secret_for_send(to, my_key_id)
 
+        android = self._platform() == "android"
+        with_name = meta.get("ENC_KM") and (ctype == 14 or not android)
         body = {"text": message.get("text"), "location": message.get("location"),
-                "keyMaterial": meta.get("ENC_KM"), "fileName": meta.get("FILE_NAME") if meta.get("ENC_KM") else None}
+                "keyMaterial": meta.get("ENC_KM"), "fileName": meta.get("FILE_NAME") if with_name else None}
         if "REPLACE" in meta:
             try:
                 body["REPLACE"] = json.loads(meta["REPLACE"]) if isinstance(meta["REPLACE"], str) else meta["REPLACE"]
             except ValueError:
                 pass
-        plaintext = json.dumps({k: v for k, v in body.items() if v is not None},
-                               ensure_ascii=False, separators=(",", ":")).encode()
+        if android:
+            # mk8.a: an org.json JSONObject filled location, text, keyMaterial, fileName, REPLACE (in
+            # that order, insertion ordered); JSONObject.toString() escapes "/" as "\/" (a base64
+            # keyMaterial usually has one) and U+2028 / U+2029
+            body = {k: body.get(k) for k in ("location", "text", "keyMaterial", "fileName", "REPLACE")}
+        text = json.dumps({k: v for k, v in body.items() if v is not None},
+                          ensure_ascii=False, separators=(",", ":"))
+        if android:
+            text = text.replace("/", "\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        plaintext = text.encode()
 
         if spec == 1:
             parts = list(encrypt_v1(shared, plaintext))
         elif spec == 2:
-            seq = self.sequence_number
-            self.sequence_number += 1
+            seq = self._next_nonce_counter(to)
             aad = v2_aad(to, message["from"], my_key_id, receiver_key_id, ctype)
             parts = list(encrypt_v2(shared, plaintext, aad, seq))
         else:
@@ -366,12 +400,27 @@ class NativeE2EE:
         if meta.get("ENC_KM"):
             meta.pop("ENC_KM", None)
             meta.pop("FILE_NAME", None)
+        if not android:
+            meta["contentType"] = str(ctype)
         meta["e2eeVersion"] = str(spec)
+        if not android:
+            meta["e2eeMark"] = str(spec)          # written after a successful encryption
         out = {**message, "contentMetadata": meta,
                "chunks": parts + [be4(my_key_id), be4(receiver_key_id)]}
         out.pop("text", None)
         out.pop("location", None)
         return out
+
+    def _platform(self) -> str:
+        return getattr(self.client, "platform", "mac")
+
+    def _next_nonce_counter(self, to: str) -> int:
+        """Leading 8 bytes of the V2 nonce: persistent counter, first value 1 (see class doc)."""
+        counter = getattr(self.client, "next_counter", None)
+        if counter is None:
+            self.sequence_numbers[to] = self.sequence_numbers.get(to, 0) + 1
+            return self.sequence_numbers[to]
+        return counter(f"e2eeSeq:{to}", 1, 2 ** 63 - 1)
 
     def decrypt_message(self, message: dict) -> dict:
         chunks = [_b(c) for c in (message.get("chunks") or [])]

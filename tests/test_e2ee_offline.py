@@ -1,13 +1,14 @@
 """Offline E2EE test: real LTSM WASM, fake LINE server. No network, no token."""
 import sys, json, base64, copy
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
-from src.hmac import HmacSigner, LtsmError
-from src.e2ee import manager as M
+import _isolate  # noqa: E402,F401  (temp HOME; fails if ~/.line-client changes)
+from src.chrome.hmac import HmacSigner, LtsmError
+from src.chrome import e2ee as M
 
 signer = HmacSigner(mode="server")
 print("signer version:", signer.ltsm("version"))
 
-# Real-format gateway mids (already public in examples/bruteforce_kdf_v2.py); LTSM decrypts these for the V2 AAD.
+# Real-format gateway mids (already public in the repo history, examples/bruteforce_kdf_v2.py at aa75160); LTSM decrypts these for the V2 AAD.
 ME, PEER = "UcTdsMFJRMskw7TeUtEsGPnO9Rw1nNVK0dE1TtONcbvE", "UcA8EW5NVl0Eb4ESpY2Uy9LimzvDzNxGUcLbYueauUww"
 OTHER, GROUP = "U"+"c"*32, "C"+"d"*32
 
@@ -112,7 +113,7 @@ except Exception as e:
     print("errorCode SUCCESS accepted (unwrap of fake chain fails later as expected):", type(e).__name__)
 
 # client: TalkException arrives as HTTP 400 + JSON -> APIError, and send retry table
-import src.chrome_client as CC
+import src.chrome.client as CC
 class Resp:
     def __init__(self, status, body): self.status_code, self._b = status, body
     def json(self): return self._b

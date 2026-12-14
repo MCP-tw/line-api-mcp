@@ -8,8 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import src.chrome_client as CC  # noqa: E402
-from src.auth import token_store as TS  # noqa: E402
+import _isolate  # noqa: E402,F401  (temp HOME; fails if ~/.line-client changes)
+import src.chrome.client as CC  # noqa: E402
+from src.common import token_store as TS  # noqa: E402
 
 sleeps = []
 CC.time.sleep = lambda x: sleeps.append(round(x, 2))

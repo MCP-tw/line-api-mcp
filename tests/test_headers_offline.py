@@ -9,8 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import _isolate  # noqa: E402,F401  (temp HOME; fails if ~/.line-client changes)
 import requests  # noqa: E402
-import src.chrome_client as CC  # noqa: E402
+import src.chrome.client as CC  # noqa: E402
 
 CHROME = {
     "accept": "application/json, text/plain, */*", "accept-language": "zh-TW", "cache-control": "no-cache",

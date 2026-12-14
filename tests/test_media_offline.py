@@ -14,9 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from PIL import Image  # noqa: E402
 
-import src.chrome_client as CC  # noqa: E402
-from src.e2ee import manager as M  # noqa: E402
-from src.hmac import HmacSigner  # noqa: E402
+import _isolate  # noqa: E402,F401  (temp HOME; fails if ~/.line-client changes)
+import src.chrome.client as CC  # noqa: E402
+from src.chrome import e2ee as M  # noqa: E402
+from src.chrome.hmac import HmacSigner  # noqa: E402
 
 signer = HmacSigner(mode="server")
 ME, PEER = "UcTdsMFJRMskw7TeUtEsGPnO9Rw1nNVK0dE1TtONcbvE", "UcA8EW5NVl0Eb4ESpY2Uy9LimzvDzNxGUcLbYueauUww"

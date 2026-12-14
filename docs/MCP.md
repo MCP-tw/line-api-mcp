@@ -1,0 +1,93 @@
+# MCP server
+
+`src/mcp/server.py` exposes a personal LINE account to Claude Code / Claude Desktop as MCP tools.
+Each tool is one method of the SDK's `Account` (`line_<method>`), so the tools behave the same on
+every platform. `LINE_PLATFORM` picks the platform: `chrome` (default, [CHROME.md](CHROME.md)) or
+`mac` ([NATIVE.md](NATIVE.md); its login signs LINE for Mac / Windows out) or `android` (tablet mode,
+[ANDROID.md](ANDROID.md); its login signs a LINE for iPad / Android tablet out). Status per platform:
+[API_STATUS.md](API_STATUS.md).
+
+## Register
+
+Once, from any directory:
+
+```bash
+claude mcp add -s user line -- /path/to/line-api-mcp/.venv/bin/python /path/to/line-api-mcp/scripts/mcp_server.py
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{"mcpServers": {"line": {"command": "/path/to/line-api-mcp/.venv/bin/python",
+                         "args": ["/path/to/line-api-mcp/scripts/mcp_server.py"]}}}
+```
+
+After changing the code, reconnect it in Claude Code with `/mcp` → `line` → Reconnect.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| **Session** | |
+| `line_login(mode, theme, open_browser)` | QR login: `mode="web"` (local page with QR / PIN), `"terminal"` (QR as text, `qr_text`), `"both"` |
+| `line_login_status(include_qr, theme)` | progress: `waiting_scan` → `waiting_pin` (+ PIN) → `done`; `include_qr` returns the refreshed QR text |
+| `line_logout(forget_certificate)` | `logoutV2`, delete local token and this account's E2EE keys; certificate kept unless asked |
+| `line_whoami()` | logged-in account, E2EE status |
+| **Find** | |
+| `line_search_contacts(query, limit, refresh)` | friends by display name or your nickname → `mid` |
+| `line_search_groups(query, limit, include_invited, refresh)` | groups by name → `chat_id` |
+| `line_get_group_members(chat_id, include_invitees)` | members of a group (name, your nickname, friend or not) |
+| `line_list_recent_chats(limit, refresh, exclude_official)` | chats by latest activity, unread count, last message |
+| `line_list_unread(limit, messages_per_chat, exclude_official, refresh)` | unread chats, counts, whether you were @mentioned, last ≤5 messages; official accounts hidden by default; does **not** mark read |
+| **Read** | |
+| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages oldest first, decrypted; your messages carry `read_count`; sends a read receipt for new incoming messages by default (like opening the chat) |
+| `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
+| `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
+| `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
+| **Write** | |
+| `line_send_message(chat_id, text, reply_to_message_id)` | send text; reply to a message; `{@mid}` / `{@all}` become @mentions in groups |
+| `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
+| `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
+
+Write tools ask the model to confirm the recipient and content with you first.
+
+## Behaviour
+
+- **Like the extension:** start-up calls `getProfile` + `getConfigurations`; lists use the server's
+  `limit.sync.*` page sizes and at most 3 concurrent requests; transient errors are retried
+  (network, 5xx, `UNKNOWN_ERROR`, `SHOULD_RETRY`: 3 times, 1 s → 2 s → 4 s); thumbnails before
+  originals, `object_info.obs` before saving a file.
+- **Caching** (the extension keeps a live store fed by SSE; this has no SSE, so short TTLs):
+  friends / groups once per session, chat list 30 s, a chat's latest 50 messages 60 s, media in
+  memory (64 MB). Sending / unsending updates the cache directly. `refresh=true` forces a reload.
+- **Read receipts:** same rule as the extension: only up to the newest incoming message newer than
+  your last-seen one; nothing is sent when there is nothing new.
+- **Human-like pacing:** the extension never sleeps (a person drives it), so when an AI drives it
+  random, right-skewed delays are added: think time before actions (0.8–2.5 s, occasional longer
+  pause), reading time before replying (2–4 s), typing time from the text length (5–8 chars/s),
+  choosing a file (1.5–4 s), scrolling (0.6–1.8 s per page), thumbnails (0.3–1 s), unsend (1–2 s).
+  Tool calls are serialised, one action at a time.
+
+## Configuration
+
+Environment variables (seconds unless noted). Pacing (`src/common/pacing.py`) is shared with the
+native client.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LINE_PLATFORM` | `chrome` | platform the server (and `open_account()` without an argument) uses: `chrome`, `mac` or `android` (tablet mode) |
+| `LINE_PACING` | `1` | `0` disables human-like delays |
+| `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
+| `LINE_DELAY_READ_REPLY` | `2,4` | reading time before replying to a chat just read |
+| `LINE_TYPING_CPS` / `LINE_TYPING_MAX` | `5,8` / `8` | typing speed (chars/s) / cap |
+| `LINE_DELAY_ATTACH` | `1.5,4` | choosing a file and pressing send |
+| `LINE_DELAY_SCROLL` | `0.6,1.8` | between history pages |
+| `LINE_DELAY_THUMBNAIL` | `0.3,1.0` | before loading a thumbnail |
+| `LINE_DELAY_UNSEND` | `1,2` | before unsending |
+| `LINE_DELAY_DISTRACTION` | `0.08,1,3` | probability, min, max of an extra pause |
+| `LINE_CACHE_BOXES_TTL` | `30` | chat list / read status cache |
+| `LINE_CACHE_MESSAGES_TTL` | `60` | a chat's latest messages cache |
+| `LINE_CACHE_CONTACTS_TTL` | `600` | Mac: contacts / groups cache (Chrome keeps them for the session) |
+| `LINE_DOWNLOAD_DIR` | `~/Downloads/LINE` | where media are saved |
+
+Chrome identity and login settings: [CHROME.md](CHROME.md#configuration).

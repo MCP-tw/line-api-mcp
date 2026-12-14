@@ -23,10 +23,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # noqa: E402
 
-from src.hmac import HmacSigner  # noqa: E402
+import _isolate  # noqa: E402,F401  (temp HOME; fails if ~/.line-client changes)
+from src.chrome.hmac import HmacSigner  # noqa: E402
 from src.native import config, e2ee as E, keychain as KC  # noqa: E402
-from src.thrift import types  # noqa: E402
-from src.thrift.protocol import TCompactProtocol  # noqa: E402
+from src.common.thrift import types  # noqa: E402
+from src.common.thrift.protocol import TCompactProtocol  # noqa: E402
 
 S = HmacSigner(mode="server")
 b64 = lambda b: base64.b64encode(b).decode()  # noqa: E731

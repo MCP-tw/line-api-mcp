@@ -9,7 +9,7 @@ Designed for agent/automation use:
 
 Usage:
     # 1. Start HMAC signer first:
-    cd /path/to/line-client && node src/hmac/signer.js serve &
+    cd /path/to/line-client && node src/chrome/hmac/signer.js serve &
 
     # 2. Run this script:
     python3 scripts/qr_login_standalone.py
@@ -47,9 +47,9 @@ REPO_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(REPO_DIR))
 
 import qrcode
-from src.hmac import HmacSigner
-from src.auth.qr_login import QRLogin
-from src.auth.login_web import render_qr_text
+from src.chrome.hmac import HmacSigner
+from src.chrome.qr_login import QRLogin
+from src.common.qr_text import render_qr_text
 
 # Output file paths (configurable via env vars)
 QR_PATH = os.environ.get("LINE_QR_PATH", "/data/workspace/line_qr.png")

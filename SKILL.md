@@ -5,7 +5,8 @@ description: Personal LINE account access through the LINE Chrome extension 3.7.
 
 # LINE client skill
 
-Full documentation: [README.md](README.md). This page is the short version for agents.
+Full documentation: [docs/MCP.md](docs/MCP.md) (tools) and [docs/CHROME.md](docs/CHROME.md)
+(client). This page is the short version for agents.
 
 ## Use the MCP tools when available
 
@@ -35,16 +36,14 @@ Rules:
 ## Without MCP (Python)
 
 ```python
-from src.chrome_client import LineChromeClient
-from src.auth.token_store import load, save_token_v3
+from src.account import open_account
 
-rec = load()
-client = LineChromeClient(auth_token=rec["auth_token"], refresh_token=rec.get("refresh_token"),
-                          token_v3=rec.get("token_v3"), on_token_refresh=save_token_v3)
-client.send_message("U…", "hi")                 # E2EE handled automatically
-msgs = client.get_recent_messages("C…")         # decrypted
+acct = open_account()                           # LINE_PLATFORM, default "chrome"; "mac" / "android" also work
+acct.list_unread()                              # same results as the MCP tools
+acct.get_messages("C…", mark_as_read=False)     # decrypted
+acct.send_message("U…", "hi")                   # E2EE handled automatically; confirm first
 ```
 
 Login from the command line: `.venv/bin/python scripts/qr_login_standalone.py` (prints QR + PIN).
 Method list, E2EE / media / token-refresh internals, configuration and the procedure for new
-extension versions: see [README.md](README.md).
+extension versions: see [docs/CHROME.md](docs/CHROME.md).
