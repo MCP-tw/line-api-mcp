@@ -62,7 +62,7 @@ SENDING
     fallback); Square chats (m… / t…) always V1 on /r/g2/m/reqseq. See ANDROID IMAGE UPLOAD (flow V1),
     ANDROID FLOW V2, ANDROID FILE and ANDROID VOICE / GROUPS below. Content-type of every upload:
     r44.g.a() with Android 14's MimeTypeMap (src/android/mimemap.py, AOSP data). Off:
-      video in flow V2   the preview size depends on the device density (ANDROID_VIDEO_V2_OFF)
+      video in flow V2   needs LINE_ANDROID_DENSITY_DPI (preview = 240dp in px), else ANDROID_VIDEO_V2_OFF
       image resend       the app copies an image it uploaded before (qk8.c hit → copy.obs); refused
   * Both: the Chrome 3.7.2 attachment preprocessing (src/common/media.py: GPS removal, size
     limits, q0.3 384px preview, video/audio as FILE, MEDIA_CONTENT_INFO) and MEDIA_THUMB_INFO
@@ -307,9 +307,9 @@ SEND_DISABLED = {
             "server asks for transcoding, image groups in flow 2, Square chats and standard quality "
             "(AUDIT_MAC_MEDIA §10–§15)."),
     "android": ("LINE for Android: images (single or as a group, flow V1 or V2), files (as_file=True, V1 / V2), "
-                "MP4 / M4A audio as voice messages and videos (flow V1, re-encoded with ffmpeg to the app's "
-                "transcoding targets) are sent, as the app chooses the flow. Videos in flow V2 are off "
-                "(ANDROID_VIDEO_V2_OFF)."),
+                "MP4 / M4A audio as voice messages and videos (re-encoded with ffmpeg to the app's "
+                "transcoding targets; flow V1, or V2 when LINE_ANDROID_DENSITY_DPI is set for the 240dp preview) are "
+                "sent, as the app chooses the flow. Without it, videos in flow V2 are refused (ANDROID_VIDEO_V2_OFF)."),
 }
 
 
@@ -793,8 +793,9 @@ ANDROID_VIDEO_V2_OFF = (
     "LINE for Android chose flow V2 (E2EE, /r/talk/emv) for this chat's video, which is not sent: the "
     "message needs a preview (<OID>__ud-preview) made by ThumbnailUtils.createVideoThumbnail at "
     "getDimensionPixelSize(chat_ui_row_message_image_max_width = 240dp) pixels, a size that depends on "
-    "the device's screen density, which is undecided for this client. Send it as a file (as_file=True) "
-    "instead.")
+    "the device's screen density. This client sends no density to LINE and the APK cannot decide it: set "
+    "LINE_ANDROID_DENSITY_DPI (DisplayMetrics.densityDpi of the presented device) to send flow V2 videos, "
+    "or send it as a file (as_file=True) instead.")
 
 
 def _java_int(x: float) -> int:
@@ -1050,6 +1051,87 @@ def android_transcode_video(data: bytes, info: dict, policy: dict, tools: tuple[
         with open(dst, "rb") as f:
             out = f.read()
     return {"args": args, "data": qt_faststart(out) or out}
+
+
+ANDROID_DENSITY_ENV = "LINE_ANDROID_DENSITY_DPI"
+ANDROID_VIDEO_THUMB_DP = 240                   # 0x7f070216 chat_ui_row_message_image_max_width (default config only)
+ANDROID_VIDEO_THUMB_QUALITY = 80               # s41.g.g(): s(80, bitmap, <localId>.thumb)
+
+
+def android_density_dpi() -> int | None:
+    """LINE_ANDROID_DENSITY_DPI (DisplayMetrics.densityDpi of the presented device), or None when unset
+    or not a positive integer. The client sends no density to LINE; the APK cannot decide it."""
+    raw = (os.environ.get(ANDROID_DENSITY_ENV) or "").strip()
+    try:
+        v = int(raw)
+    except ValueError:
+        return None
+    return v if v > 0 else None
+
+
+def android_dimension_px(dp: float, dpi: int) -> int:
+    """Resources.getDimensionPixelSize(): (int)(dp × densityDpi/160 + 0.5), at least 1 for dp > 0."""
+    px = int(dp * (dpi / 160.0) + 0.5)
+    return px if px != 0 else (1 if dp > 0 else 0)
+
+
+def android_fit_within(w: int, h: int, bw: int, bh: int) -> tuple[int, int]:
+    """Scale (w, h) down to fit inside bw × bh keeping the aspect ratio; never up."""
+    if w <= bw and h <= bh:
+        return w, h
+    s = min(bw / w, bh / h)
+    return max(int(round(w * s)), 1), max(int(round(h * s)), 1)
+
+
+def android_video_frame(data: bytes, duration_ms: int | None, tools: tuple[str, str] | None = None) -> bytes:
+    """The frame ThumbnailUtils.createVideoThumbnail() starts from: the embedded cover picture when the
+    file has one, otherwise the sync frame nearest duration/2 (OPTION_CLOSEST_SYNC; ffmpeg seeks to the
+    keyframe without accurate seek). Returns PNG bytes. Taken from the ORIGINAL file (s41.g q41.d.c(uri))."""
+    import tempfile
+    ffmpeg, ffprobe = tools or android_video_tools()
+    with tempfile.TemporaryDirectory(prefix="line-video-") as d:
+        src, dst = os.path.join(d, "source"), os.path.join(d, "frame.png")
+        with open(src, "wb") as f:
+            f.write(data)
+        try:
+            probe = json.loads(_run_tool([ffprobe, "-v", "error", "-print_format", "json", "-show_streams", src],
+                                         120.0))
+        except RuntimeError:
+            probe = {}
+        cover = next((s for s in probe.get("streams") or []
+                      if s.get("codec_type") == "video" and (s.get("disposition") or {}).get("attached_pic")), None)
+        if cover is not None:
+            args = [ffmpeg, "-v", "error", "-y", "-i", src, "-map", f"0:{int(cover['index'])}", "-frames:v", "1", dst]
+        else:
+            t = max((duration_ms or 0) / 2000.0, 0.0)
+            args = [ffmpeg, "-v", "error", "-y", "-noaccurate_seek", "-ss", f"{t:.3f}", "-i", src,
+                    "-map", "0:v:0", "-frames:v", "1", dst]
+        _run_tool(args, 120.0)
+        with open(dst, "rb") as f:
+            return f.read()
+
+
+def android_video_thumbnail(frame: bytes, px: int) -> bytes:
+    """s41.g.g(c, q41.d.c(uri), null): createVideoThumbnail(file, Size(px, px)) (the frame scaled to fit
+    px × px), drawn on a white ARGB_8888 canvas (drawColor(-1)), rotation 0, JPEG quality 80 →
+    "<localId>.thumb", which h51.m.b() uploads unchanged as <OID>__ud-preview."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(frame))
+    im.load()
+    tw, th = android_fit_within(im.size[0], im.size[1], px, px)
+    if (tw, th) != im.size:
+        im = im.resize((tw, th), Image.Resampling.BILINEAR)
+    im = im.convert("RGBA")
+    out = Image.alpha_composite(Image.new("RGBA", im.size, (255, 255, 255, 255)), im).convert("RGB")
+    return _jpeg(out, ANDROID_VIDEO_THUMB_QUALITY)
+
+
+def android_chunk_hashes(enc: bytes) -> bytes:
+    """a54.c over the cipher output (a54.g.read: iVar.b.update() → c.b()): SHA-256 of each 128 KiB
+    ciphertext chunk, concatenated (the HMAC tag excluded) — the body of <OID>__ud-hash."""
+    ct = enc[:-32]
+    return b"".join(hashlib.sha256(ct[i:i + CHUNK]).digest() for i in range(0, len(ct), CHUNK))
 
 
 # ── MP4 / M4A (voice messages): Android MediaPlayer duration, lr8.a qt-faststart ──
@@ -2530,9 +2612,10 @@ class NativeMedia:
                           "then an E2EE sendMessage"]}
 
     def send_android_video(self, to: str, data: bytes) -> dict:
-        """LINE for Android video message, flow V1 only (AUDIT_MEDIA_SEND §12):
-          flow      x41.a.a(VIDEO, chat); Square chats V1. V2 (emv: encrypted upload, __ud-preview,
-                    __ud-hash, E2EE sendMessage) is refused (ANDROID_VIDEO_V2_OFF)
+        """LINE for Android video message (AUDIT_MEDIA_SEND §12, §13):
+          flow      x41.a.a(VIDEO, chat); Square chats V1. V2 → _send_android_video_v2, only when
+                    LINE_ANDROID_DENSITY_DPI is set (the preview size depends on it), otherwise
+                    refused (ANDROID_VIDEO_V2_OFF)
           copy      qk8.c.b(original file) hit in message_content_obs_id_cache → h51.v copy.obs with
                     dst params {reqseq, oid, tomid, type "video", duration}; fallback rules as images
           transcode h51.f0.a() → f87.l.g() targets (android_video_policy / _target_size /
@@ -2553,12 +2636,17 @@ class NativeMedia:
             raise MediaUnsupported("sending a video needs the client's local message id counter and media flow")
         flow = FLOW_V1 if android_is_square(to) else flow_of(to, CT_VIDEO)
         if flow == FLOW_V2:
-            raise MediaUnsupported(ANDROID_VIDEO_V2_OFF)
+            dpi = android_density_dpi()
+            if dpi is None:
+                raise MediaUnsupported(ANDROID_VIDEO_V2_OFF)
+            self._v2_refusal(to, CT_VIDEO)
         tools = android_video_tools()
         info = android_probe_video(data, tools)
         policy_of = getattr(c, "video_transcoding_policy", None)
         policy = android_video_policy(policy_of() if policy_of is not None else None)
         duration = info.get("duration_ms")
+        if flow == FLOW_V2:
+            return self._send_android_video_v2(to, data, info, policy, tools, dpi)
         local_id = int(next_id())
         key, row = self._obs_lookup(ANDROID_OBS_V1_TABLE, data)      # pk8.i0: qk8.c.b(original)
         copied = None
@@ -2595,6 +2683,95 @@ class NativeMedia:
                            "(copy.obs, h51.v)" if copied is not None else
                            "sent like LINE for Android flow V1: re-encoded to the app's transcoding targets "
                            "(ffmpeg standing in for MediaCodec), then uploaded; the server created the message"),
+                          "no duration limit applied (none found in LINE for Android)"]}
+
+    def _send_android_video_v2(self, to: str, data: bytes, info: dict, policy: dict, tools, dpi: int) -> dict:
+        """Flow V2 (pk8.e0 → h51.f0 (h51.d.c) → h51.m(VIDEO).b(), then kk8.e4 sendMessage):
+          thumb     s41.g.g(c, q41.d.c(original uri), null): frame scaled to fit px × px, px =
+                    getDimensionPixelSize(240dp) at LINE_ANDROID_DENSITY_DPI; white canvas, JPEG 80,
+                    "<localId>.thumb" (no thumbnail → the app fails the message, i51.e.a.g)
+          copy      qk8.c.a(original, "emv") in message_content_encryption_cache → h51.h copy.obs (sid
+                    emv); i51.e.b.a(cached file_size, "emv", new OID, cached key); no upload
+          transcode as V1 (h51.f0.a()); > 209715200 bytes fails the message
+          main      POST /r/talk/emv/reqid-<uuid>, name "<UUID>.mp4", encrypt_media(is_video=True)
+                    (HMAC over the 128 KiB ciphertext chunk hashes)
+          preview   POST /r/talk/emv/<OID>__ud-preview, the thumb encrypted with the same key
+          hash      POST /r/talk/emv/<OID>__ud-hash, plain body = the chunk hashes, params a("hash")
+          message   contentType VIDEO; DURATION, m1.a mute entries, ENC_KM, OID, SID "emv", FILE_SIZE
+                    (transcoded size); E2EE body {"keyMaterial"}."""
+        import uuid
+        c = self.c
+        mute_meta = self._android_mute_metadata()
+        duration = info.get("duration_ms")
+        local_id = int(c.next_local_message_id())
+        px = android_dimension_px(ANDROID_VIDEO_THUMB_DP, dpi)
+        thumb = android_video_thumbnail(android_video_frame(data, duration, tools), px)
+        sid = ANDROID_V2_SID[CT_VIDEO]
+        key, row = self._obs_lookup(ANDROID_OBS_V2_TABLE, data, sid)   # pk8.e0: qk8.c.a(original, "emv")
+        oid, name, args = None, None, None
+        if row is not None:
+            try:
+                oid = self._copy_v2(row, row["server_message_id"], sid)
+            except _CopyFallback:
+                oid = None                                           # h51.d.c(): upload instead
+            if oid is not None and not oid:
+                raise RuntimeError("copy.obs answered without x-obs-oid: not continued (the app would go on "
+                                   "with an empty OID)")
+        if oid:
+            km, size = row["key_material"], int(row.get("file_size") or 0)
+        else:
+            out = android_transcode_video(data, info, policy, tools)
+            stored, args = out["data"], out["args"]
+            if len(stored) > ANDROID_VIDEO_MAX_BYTES:
+                raise MediaUnsupported(f"the transcoded video is {len(stored)} bytes, over LINE for Android's "
+                                       f"{ANDROID_VIDEO_MAX_BYTES}-byte limit: the app fails the message")
+            km, size = base64.b64encode(os.urandom(32)).decode(), len(stored)
+            name = f"{uuid.uuid4()}.mp4"                             # h51.f0.h: UUID + ".mp4"
+            enc = encrypt_media(stored, km, is_video=True)
+            r = self._android_upload(android_v2_upload_path(sid, android_v2_reqid()),
+                                     android_obs_params(android_v2_params(name, len(enc))),
+                                     android_content_type(name, "FILE"), enc)
+            oid = _header_ci(r.headers, "x-obs-oid")
+            if not oid:
+                raise RuntimeError("OBS upload answered without x-obs-oid: not continued (the app would go on "
+                                   "with an empty OID)")
+            thumb_name = f"{local_id}.thumb"
+            enc_thumb = encrypt_media(thumb, km)
+            self._android_upload(android_v2_upload_path(sid, f"{oid}__ud-preview"),
+                                 android_obs_params(android_v2_params(thumb_name, len(enc_thumb))),
+                                 android_content_type(thumb_name, "FILE"), enc_thumb)
+            hashes_ = android_chunk_hashes(enc)
+            hash_args = (android_v2_upload_path(sid, f"{oid}__ud-hash"),
+                         android_obs_params(android_v2_params("hash", len(hashes_))),
+                         android_content_type("hash", "FILE"), hashes_)
+            try:
+                self._android_upload(*hash_args)
+            except RuntimeError:
+                self._android_upload(*hash_args)                     # h51.m.b(): one retry on l44.h
+        copied = row is not None and km == row.get("key_material")
+        meta: dict = {}
+        if duration is not None:
+            meta["DURATION"] = str(duration)                         # eh8.b.U
+        meta.update(mute_meta)
+        meta.update({"ENC_KM": km, "OID": oid, "SID": sid})
+        if size > 0:
+            meta["FILE_SIZE"] = str(size)
+        sent = c.send_message(to, None, content_type=CT_VIDEO, metadata=meta, require_encrypted=True,
+                              seq=local_id)
+        if sent.get("id"):
+            self._obs_store(ANDROID_OBS_V2_TABLE, key, {"key_material": km, "server_message_id": sent["id"],
+                                                        "space_id": sid, "object_id": oid, "file_size": size})
+        return {"id": sent.get("id"), "flow": 2, "content_type": CT_VIDEO, "name": name, "local_id": local_id,
+                "oid": oid, "createdTime": sent.get("createdTime"), "copied": copied, "duration_ms": duration,
+                "size": size, "ffmpeg_args": args, "preview_px": px, "density_dpi": dpi,
+                "contentMetadata": {k: v for k, v in (sent.get("contentMetadata") or {}).items() if k != "ENC_KM"},
+                "notes": [("copied on the server from this account's earlier upload of the same video "
+                           "(copy.obs, h51.h), then an E2EE sendMessage with the earlier key material"
+                           if copied else
+                           "sent like LINE for Android flow V2: re-encoded (ffmpeg standing in for MediaCodec), "
+                           "encrypted upload to OBS (emv), preview (__ud-preview), chunk hashes (__ud-hash), "
+                           "then an E2EE sendMessage carrying the key material"),
+                          f"preview fitted to {px}×{px} px (240dp at {ANDROID_DENSITY_ENV}={dpi})",
                           "no duration limit applied (none found in LINE for Android)"]}
 
     def _v2_refusal(self, to: str, content_type: int) -> None:

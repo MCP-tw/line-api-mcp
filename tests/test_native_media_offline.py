@@ -1026,7 +1026,8 @@ def test_android_voice_v1_and_v2():
 
 
 def test_android_video_refused():
-    # flow V2: refused before any tool runs or local id is taken (preview size = device density)
+    # flow V2 without LINE_ANDROID_DENSITY_DPI: refused before any tool runs or local id is taken
+    os.environ.pop(NM.ANDROID_DENSITY_ENV, None)
     c, http = V2Client(), RawHTTP([])
     e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, CHAT, _mp4_audio(video=True), "v.mp4")
     assert "density" in str(e) and not http.reqs and c.ids == 41 and c.flows_asked == [(CHAT, 2)]
@@ -1203,6 +1204,67 @@ def test_android_video_copy_first():
     http = RawHTTP([FakeResp(201, {"x-obs-oid": "MSG3"})])
     res = NM.NativeMedia(c, http=http).send(CHAT, data, "clip.mp4")
     assert res["id"] == "MSG3" and not res["copied"] and len(http.reqs) == 1
+
+
+def test_android_video_v2_pieces():
+    os.environ.pop(NM.ANDROID_DENSITY_ENV, None)
+    assert NM.android_density_dpi() is None
+    for bad in ("", "abc", "0", "-160"):
+        os.environ[NM.ANDROID_DENSITY_ENV] = bad
+        assert NM.android_density_dpi() is None
+    os.environ[NM.ANDROID_DENSITY_ENV] = " 320 "
+    assert NM.android_density_dpi() == 320
+    os.environ.pop(NM.ANDROID_DENSITY_ENV, None)
+    px = NM.android_dimension_px
+    assert (px(240, 160), px(240, 240), px(240, 320), px(240, 213), px(240, 420)) == (240, 360, 480, 320, 630)
+    assert px(0.1, 160) == 1 and px(0, 160) == 0
+    fit = NM.android_fit_within
+    assert fit(100, 50, 480, 480) == (100, 50) and fit(1920, 1080, 480, 480) == (480, 270)
+    assert fit(1080, 1920, 360, 360) == (202, 360)
+    km = base64.b64encode(bytes(range(32))).decode()
+    data = os.urandom(NM.CHUNK * 2 + 77)
+    enc = NM.encrypt_media(data, km, is_video=True)
+    hashes_ = NM.android_chunk_hashes(enc)
+    assert len(hashes_) == 3 * 32 and hashes_ == NM.mac_encrypt_resource(data, km, with_hash=True)[1]
+    assert NM.decrypt_media(enc, km, is_video=True) == data
+
+
+def test_android_video_send_v2():
+    import io
+    import re
+    import tempfile
+    from PIL import Image
+    if _ffmpeg() is None:
+        print("  (skipped: ffmpeg / ffprobe not installed)")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        data = _make_video(tmp, size="640x360", rate=15)
+    os.environ[NM.ANDROID_DENSITY_ENV] = "160"                          # 240dp → 240 px
+    try:
+        c = V2Client()
+        http = RawHTTP([FakeResp(201, {"x-obs-oid": "OV"}), FakeResp(201, {}), FakeResp(201, {})])
+        res = NM.NativeMedia(c, http=http).send(CHAT, data, "clip.mp4")
+    finally:
+        os.environ.pop(NM.ANDROID_DENSITY_ENV, None)
+    assert c.flows_asked == [(CHAT, 2)] and c.refusals_asked == [(CHAT, 2)]
+    (_, u1, h1, b1), (_, u2, h2, b2), (_, u3, h3, b3) = http.reqs
+    assert "/r/talk/emv/reqid-" in u1 and u2.endswith("/r/talk/emv/OV__ud-preview")
+    assert u3.endswith("/r/talk/emv/OV__ud-hash")
+    p1, p2, p3 = (json.loads(base64.b64decode(dict(h)["x-obs-params"])) for h in (h1, h2, h3))
+    assert re.fullmatch(r"[0-9a-f-]{36}\.mp4", p1["name"]) and p1["type"] == "FILE" and p1["ver"] == "2.0"
+    assert p2["name"] == "42.thumb" and p3 == {"ver": "2.0", "name": "hash", "type": "FILE",
+                                               "range": f"bytes 0-{len(b3) - 1}/{len(b3)}"}
+    _, _, kw = c.sent[0]
+    meta = kw["metadata"]
+    assert kw["content_type"] == 2 and kw["seq"] == 42 and kw["require_encrypted"]
+    assert list(meta) == ["DURATION", "NOTIFICATION_DISABLED", "ENC_KM", "OID", "SID", "FILE_SIZE"]
+    assert meta["DURATION"] == "1000" and meta["OID"] == "OV" and meta["SID"] == "emv"
+    stored = NM.decrypt_media(b1, meta["ENC_KM"], is_video=True)
+    assert meta["FILE_SIZE"] == str(len(stored)) == str(res["size"]) and stored.index(b"moov") < stored.index(b"mdat")
+    assert b3 == NM.android_chunk_hashes(b1)
+    thumb = Image.open(io.BytesIO(NM.decrypt_media(b2, meta["ENC_KM"])))
+    assert thumb.format == "JPEG" and thumb.size == (240, 135) and res["preview_px"] == 240
+    assert res["flow"] == 2 and res["id"] == "8000" and not res["copied"]
 
 
 class LegyClient:

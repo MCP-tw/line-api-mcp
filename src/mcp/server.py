@@ -306,9 +306,11 @@ def line_send_media(chat_id: str, file_path: str, quality: str = "original", as_
 
     On the LINE for Android login: photos, MP4 / M4A audio (voice message), as_file documents, and
     videos (MP4 / MOV). A video is re-encoded with ffmpeg to LINE for Android's transcoding targets
-    (default 960x540, 1.2 Mbps, 30 fps) and sent through the legacy upload; it is refused when
-    ffmpeg / ffprobe are missing, when the result is over 200 MB, or when the chat would need the
-    encrypted upload. Send a video with as_file=true to keep it unchanged.
+    (default 960x540, 1.2 Mbps, 30 fps) and sent through the legacy upload, or through the
+    encrypted upload (with a preview frame) when the chat needs it and LINE_ANDROID_DENSITY_DPI is
+    set; it is refused when ffmpeg / ffprobe are missing, when the result is over 200 MB, or when
+    the chat needs the encrypted upload and LINE_ANDROID_DENSITY_DPI is not set. Send a video with
+    as_file=true to keep it unchanged.
 
     - Images (jpg/png/gif/bmp, <= 20 MB) are sent as photos; quality "original" (LINE's default:
       untouched file, GPS location removed from JPEG EXIF) or "standard" (re-encoded JPEG,

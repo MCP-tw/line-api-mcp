@@ -246,10 +246,11 @@ class AndroidBackend(NativeBackend):
     #   voice   MP4 / M4A audio (V1 or V2 ema), duration as MediaPlayer reads it
     #   resend  an image this account uploaded before is copied on the server (qk8.c hit → copy.obs
     #           on legy /oa, h51.v / h51.h), with the app's fallback to a new upload
-    #   video   flow V1 only: re-encoded with ffmpeg to the app's transcoding targets (h51.f0.a /
-    #           f87.l.g), "<UUID>.mp4" upload with duration, copy.obs first on a cache hit
-    #   refused with the reason (MediaUnsupported): video in flow V2 (preview size depends on the
-    #           device density), video without ffmpeg / ffprobe, transcoded result over 200 MB
+    #   video   re-encoded with ffmpeg to the app's transcoding targets (h51.f0.a / f87.l.g); V1
+    #           "<UUID>.mp4" upload with duration; V2 (emv main + __ud-preview + __ud-hash, E2EE
+    #           sendMessage) when LINE_ANDROID_DENSITY_DPI is set; copy.obs first on a cache hit
+    #   refused with the reason (MediaUnsupported): video in flow V2 without LINE_ANDROID_DENSITY_DPI
+    #           (preview = 240dp in px), video without ffmpeg / ffprobe, transcoded result over 200 MB
     media_send_supported = True
 
     def send_image_group(self, chat_id, items, quality):
