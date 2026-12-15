@@ -18,6 +18,42 @@ from .transport import NativeError, NativeTransport
 
 TTL_CONTACTS = float(os.environ.get("LINE_CACHE_CONTACTS_TTL", "600"))
 BATCH = 100
+MAC_UNSEND_LIMIT_DEFAULT = 86400000             # 0x1008d1a48 `mov w1,#0x5c00; movk #0x526, lsl 16`
+
+
+def mac_config_int64(value, default: int) -> int:
+    """configMap string → int64 as LINE for Mac's 0x1013a9890: no value → default; longer than 19
+    → default; the first a–f / A–F / 'x' picks "%x", else the first '-' picks "%ull", else "%lld";
+    sscanf into a slot holding the default (its return ignored: no match keeps the default;
+    "%x" / "%u" write only the low 32 bits)."""
+    import re
+    if value is None:
+        return default
+    s = str(value)
+    if len(s) > 19:
+        return default
+    fmt = "%lld"
+    for ch in s:
+        if "a" <= ch <= "f" or "A" <= ch <= "F" or ch == "x":
+            fmt = "%x"
+            break
+        if ch == "-":
+            fmt = "%ull"
+            break
+    if fmt == "%lld":
+        m = re.match(r"\s*([+-]?\d+)", s)
+        if not m:
+            return default
+        return max(-(1 << 63), min((1 << 63) - 1, int(m.group(1))))     # strtoll saturates
+    m = (re.match(r"\s*([+-]?)(?:0[xX](?=[0-9a-fA-F]))?([0-9a-fA-F]+)", s) if fmt == "%x"
+         else re.match(r"\s*([+-]?)(\d+)", s))
+    if not m:
+        return default
+    n = int(m.group(2), 16 if fmt == "%x" else 10)
+    n = min(n, (1 << 64) - 1)                                           # strtoul saturates
+    low = (-n if m.group(1) == "-" else n) & 0xFFFFFFFF
+    out = (default & ~0xFFFFFFFF) | low
+    return out - (1 << 64) if out >= 1 << 63 else out
 
 
 class NativeBackend(Backend):
@@ -30,6 +66,7 @@ class NativeBackend(Backend):
         self._groups: dict[str, tuple[float, dict]] = {}
         self._square: SquareService | None = None
         self._square_listed = False
+        self._sq_marked: dict[str, str] = {}    # Square chat → message id marked as read (not listed)
         self.square_error: str | None = None
 
     # ── Square (OpenChat, m… chats), LINE for Mac only: src/native/square.py ──
@@ -42,8 +79,20 @@ class NativeBackend(Backend):
             self._square = SquareService(self.c)
         return self._square
 
+    def _ensure_squares(self) -> None:
+        """The joined Square chats (getJoinedSquareChats, all pages) once per session, the first
+        time they are needed. LINE for Mac shows its Square chats and maps its own squareMemberMid
+        (getMyMemberIdWithChatId 0x1023ff83c, maps filled by pushSquareChat 0x10241d054) from what
+        that answer stored (handler 0x1025fad50 → DB 0x101add18c); this client has no such store,
+        so the same answer is fetched once instead. A failure is kept in square_error, not retried."""
+        if self.platform == "mac" and not self._square_listed:
+            self.refresh_squares()
+
     def _sq_own(self, chat_id: str, msgs: list[dict]) -> list[dict]:
-        """Square messages carry the sender's squareMemberMid; the own one is shown as this account."""
+        """Square messages carry the sender's squareMemberMid; the own one is shown as this account.
+        The own member mid comes from getJoinedSquareChats, so that is loaded first (otherwise own
+        messages would be read as someone else's and could not be unsent)."""
+        self._ensure_squares()
         me = ((self.square.chats.get(chat_id) or {}).get("myMember") or {}).get("squareMemberMid")
         for m in msgs:
             if me and m.get("from") == me:
@@ -51,9 +100,10 @@ class NativeBackend(Backend):
         return msgs
 
     def refresh_squares(self) -> None:
-        """getJoinedSquareChats (all pages). Only on request: the chat list is otherwise read from
-        the local cache without any request, and what starts the app's own call (SquareService
-        vtable 0x105e43278 +0x248 → 0x10240aff4) was not found in the binary."""
+        """getJoinedSquareChats (all pages): once per session when Square chats are first needed
+        (_ensure_squares), again only on refresh=True. What starts the app's own call (SquareService
+        vtable 0x105e43278 +0x248 → 0x10240aff4; its only direct callers are itself and the
+        next-page call 0x1025fb354) was not found in the binary, so it is not repeated on a timer."""
         if self.platform != "mac":
             return
         self._square_listed = True
@@ -64,19 +114,37 @@ class NativeBackend(Backend):
             self.square_error = f"getJoinedSquareChats failed: {e}"
 
     def _square_boxes(self) -> list[dict]:
-        """Square chats known in this session (refresh_squares) as chat-list boxes; no request."""
+        """The joined Square chats (getJoinedSquareChats, fetched once per session on first use)
+        as chat-list boxes."""
+        if self.platform != "mac":
+            return []
+        self._ensure_squares()
         if self._square is None:
             return []
-        boxes = []
-        for mid, item in self.square.chats.items():
-            st = item.get("status") or {}
-            last = dict(st["lastMessage"]) if st.get("lastMessage") else None
-            b = {"id": mid, "lastMessages": self._sq_own(mid, [last]) if last else [],
-                 "unreadCount": int(st.get("unreadMessageCount") or 0), "unreadExact": True}
-            if st.get("markedAsReadMessageId"):
-                b["lastSeenMessageId"] = st["markedAsReadMessageId"]
-            boxes.append(b)
-        return boxes
+        return [self._square_box(mid, item) for mid, item in self.square.chats.items()]
+
+    def _square_box(self, mid: str, item: dict | None) -> dict:
+        st = (item or {}).get("status") or {}
+        last = dict(st["lastMessage"]) if st.get("lastMessage") else None
+        b = {"id": mid, "lastMessages": self._sq_own(mid, [last]) if last else [],
+             "unreadCount": int(st.get("unreadMessageCount") or 0), "unreadExact": True}
+        if st.get("markedAsReadMessageId"):
+            b["lastSeenMessageId"] = st["markedAsReadMessageId"]
+        return b
+
+    def message_box(self, chat_id):
+        """A Square chat's box (Mac): its status from getJoinedSquareChats with what this session
+        marked as read since (send_chat_checked), so a read receipt is only sent for newer messages."""
+        if self.platform != "mac" or not is_square_chat(chat_id):
+            return None
+        self._ensure_squares()
+        item = self._square.chats.get(chat_id) if self._square else None
+        if item is None:            # not in the joined list: only what this session marked
+            b = {"id": chat_id, "lastMessages": []}
+            if self._sq_marked.get(chat_id):
+                b["lastSeenMessageId"] = self._sq_marked[chat_id]
+            return b
+        return self._square_box(chat_id, item)
 
     def square_names(self, mids) -> dict[str, str]:
         """Names of Square chats (m…) and Square members (p…) seen in Square answers."""
@@ -94,11 +162,22 @@ class NativeBackend(Backend):
         return out
 
     def square_chat_list(self) -> list[dict]:
-        if self.platform != "mac" or self._square is None:
+        if self.platform != "mac":
+            return []
+        self._ensure_squares()
+        if self._square is None:
             return []
         return [{"chat_id": mid, "name": (it.get("chat") or {}).get("name") or "",
                  "member_count": (it.get("status") or {}).get("memberCount"), "square": True}
                 for mid, it in self.square.chats.items()]
+
+    @property
+    def square_mentions_supported(self) -> bool:
+        """LINE for Mac mentions Square members by squareMemberMid (BaseChatPanel::insertMention's
+        Square path 0x10097ce88–0x10097cf40 → SquareService +0x2a8 member lookup → insertMention 0x100963b90 with that mid
+        and the SquareMember displayName, 0x1009f50d8); the MENTION composer 0x10095df30 has no
+        Square branch."""
+        return self.platform == "mac"
 
     def square_members(self, chat_id: str) -> dict:
         name = self.square_names([chat_id]).get(chat_id, "")
@@ -267,19 +346,47 @@ class NativeBackend(Backend):
 
     def recent_messages(self, chat_id):
         if is_square_chat(chat_id):
+            self._ensure_squares()      # the own member mid, like the app's stored chat, comes first
             msgs, _ = self.square.fetch_chat_events(chat_id)
             return self._sq_own(chat_id, msgs)
         return self.c.get_recent_messages(chat_id, 50)
 
     def previous_messages(self, chat_id, anchor, count=50):
         if is_square_chat(chat_id):
-            return self._sq_own(chat_id, self.square.fetch_previous(chat_id, anchor.get("_syncToken") or "", count))
+            return self._sq_own(chat_id, self.square.fetch_previous(chat_id, self._sq_anchor_token(chat_id, anchor),
+                                                                    count))
         t = int(anchor.get("deliveredTime") or anchor.get("createdTime") or 0)
         return self.c.get_previous_messages(chat_id, t, int(anchor["id"]), count)
 
+    def _sq_anchor_token(self, chat_id: str, anchor: dict) -> str:
+        """The syncToken of the message scrolled back from. The app scrolls back from the oldest
+        message shown (its syncToken, 0x101d3dfb8) and only after opening the chat, which fetches
+        its events (FetchSquareChatEventTask 0x1014955e0); a message only known from the chat list
+        or from sending has none. So: a token seen in fetched events, else open the chat once
+        (that same fetchSquareChatEvents) and look again; without one, refuse like 0x101d317d8."""
+        sq = self.square
+        token = anchor.get("_syncToken") or sq.sync_tokens.get(anchor.get("id") or "")
+        if not token and chat_id not in sq.opened:
+            self.recent_messages(chat_id)
+            token = sq.sync_tokens.get(anchor.get("id") or "")
+        if not token:
+            raise SquareUnsupported(
+                "this message has no Square syncToken (it came from the chat list or was sent here, "
+                "and is not among the chat's latest fetched events); LINE for Mac only scrolls back "
+                "from a message it fetched (0x101d317d8). Call get_messages without before_message_id "
+                "first and page from the oldest message id it returns")
+        return token
+
     def read_ranges(self, chat_id):
         if is_square_chat(chat_id):
-            raise SquareUnsupported("Square chats have no getMessageReadRange")
+            # LINE for Mac's read counter does load Square chats (loadReadCounter 0x101d05f0c: mid
+            # type 4 → "[ChatReadCounter] square chat db load", then the same local-DB load), but
+            # which Square request or event fills that history was not traced, and SquareService
+            # has no getMessageReadRange: no read counts for Square chats.
+            raise SquareUnsupported("read status is not available for Square chats: LINE for Mac "
+                                    "keeps their read counts in its local database, and the Square "
+                                    "request that fills it was not traced (there is no Square "
+                                    "getMessageReadRange)")
         ranges = {}
         for item in self.c.get_message_read_range([chat_id]) or []:
             if (item or {}).get("chatId", chat_id) == chat_id:
@@ -288,7 +395,16 @@ class NativeBackend(Backend):
 
     def send_chat_checked(self, chat_id, message_id):
         if is_square_chat(chat_id):
-            return self.square.mark_as_read(chat_id, message_id)
+            self.square.mark_as_read(chat_id, message_id)
+            # remembered like the chat status the app keeps (SquareChatStatus.otherStatus
+            # 3 markedAsReadMessageId), so the next read only marks a newer message
+            item = self.square.chats.get(chat_id)
+            if item is not None:
+                st = item.setdefault("status", {})
+                st["markedAsReadMessageId"], st["unreadMessageCount"] = message_id, 0
+            else:
+                self._sq_marked[chat_id] = message_id
+            return None
         self.c.send_chat_checked(chat_id, message_id)
 
     def compose_mentions(self, parts):
@@ -321,6 +437,25 @@ class NativeBackend(Backend):
             self.square.unsend_message(chat, message_id)
             return
         self.c.unsend_message(message_id)
+
+    # LINE for Mac checks the time limit itself before unsending (ChatMessageView 0x1008d15a0–
+    # 0x1008d15e0: server time − createdTime > limit → "unsend_timeout_popup_dt", nothing sent).
+    # The limit (0x1008daf30–0x1008daf84) is configMap "function.square.chatroom.message.unsend.
+    # timelimit" (0x1008db098) for a Square chat, else "function.chatroom.message.unsend.timelimit"
+    # (0x1008d1a1c), both read with 0x1013a9890 and default 86400000 ms. Android keeps the base.
+    unsend_limit_per_chat = True
+
+    def unsend_time_limit_ms(self, chat_id: str | None = None):
+        if self.platform != "mac":
+            return super().unsend_time_limit_ms()
+        key = ("function.square.chatroom.message.unsend.timelimit" if chat_id and is_square_chat(chat_id)
+               else "function.chatroom.message.unsend.timelimit")
+        from . import sync_cache
+        try:
+            cmap = (sync_cache.load(self.c.cache_path()).get("configurations") or {}).get("configMap") or {}
+        except Exception:
+            cmap = {}
+        return mac_config_int64(cmap.get(key), MAC_UNSEND_LIMIT_DEFAULT)
 
     # Mac: images, files, video / audio and image groups as LINE for Mac classifies and sends them
     # (src/native/media.py send_mac / send_mac_images, AUDIT_MAC_MEDIA.md §5, §7, §9–§13); what the

@@ -72,6 +72,9 @@ class Backend:
     # formats are not verified against the apps (see src/native/media.py).
     media_send_supported = True
 
+    # Whether {@<squareMemberMid>} mentions work in Square (m…) chats (LINE for Mac only).
+    square_mentions_supported = False
+
     # ── lists ──
 
     def all_contact_ids(self) -> list[str]:

@@ -40,7 +40,8 @@ mcp = MCPServer(
         "the user before calling line_send_message. line_unsend_message retracts one of the user's own "
         "messages for everyone (within the server's time limit, 24h by default): confirm first. "
         "line_logout signs this device out and deletes the local token and keys: confirm first. "
-        "line_send_media sends a local file from the user's account: confirm recipient and file first."
+        "line_send_media sends a local file from the user's account: confirm recipient and file first. "
+        "Media to Square chats (m...) can only be sent on the Android login; the Mac login refuses it."
     ),
 )
 
@@ -188,6 +189,9 @@ def line_search_groups(query: str = "", limit: int = 20, include_invited: bool =
     """Search groups you are in by name (case-insensitive substring). Empty query lists groups.
 
     Returns chat id (C...), name, member count. The group list is fetched once per session.
+    Legacy multi-person rooms (R...) are not listed on LINE for Mac: the app keeps them in a
+    local room table, and its full sync sends getRoomsV2 only for room ids already in that table
+    (this client keeps no room table, so nothing to list or name).
     """
     return _call(Account.search_groups, query, limit, include_invited, refresh)
 
@@ -211,7 +215,9 @@ def line_get_messages(chat_id: str, count: int = 20, before_message_id: str | No
     (refresh=true reloads), and a read receipt is sent for new incoming messages
     (mark_as_read, default true — the other side sees "Read"; nothing is sent if there is
     nothing new). count is capped at 50. For older history pass before_message_id = the
-    oldest id from a previous call (scrolling up; no read receipt).
+    oldest id from a previous call (scrolling up; no read receipt). Square chats on Mac page back
+    only from messages fetched by line_get_messages (ids from line_list_unread /
+    line_list_recent_chats / your own sends are found by opening the chat first, or refused).
     """
     return _call(Account.get_messages, chat_id, count, before_message_id, mark_as_read, refresh)
 
@@ -224,6 +230,9 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
     - Reply to a specific message: reply_to_message_id = its id (from line_get_messages).
     - Mention in a group: write {@U...} for a member (mid from line_get_group_members) or
       {@all} for everyone; it becomes "@DisplayName " with LINE mention metadata. Max 20.
+    - Square chats (m...) on the Mac login: replies work; mention a member with {@p...} (their
+      Square member id from line_get_group_members; labelled with their Square display name).
+      LINE mids ({@U...}) and {@all} are refused in Square chats; other logins refuse Square mentions.
     Encrypted automatically for Letter-Sealing chats. This really sends: confirm the
     recipient and text with the user first. Not idempotent — do not retry blindly.
     """
@@ -237,7 +246,9 @@ def line_unsend_message(chat_id: str, message_id: str) -> dict:
 
     Same rules as the LINE extension 3.7.2: only messages sent by this account, and only
     until createdTime + configurations["function.chatroom.message.unsend.timelimit"]
-    (24h by default). message_id comes from line_get_messages / line_send_message.
+    (24h by default; LINE for Mac checks the same key, and for Square chats
+    "function.square.chatroom.message.unsend.timelimit", from its stored getConfigurations
+    answer). message_id comes from line_get_messages / line_send_message.
     Irreversible: confirm with the user first.
     """
     return _call(Account.unsend_message, chat_id, message_id)
@@ -261,7 +272,9 @@ def line_list_unread(limit: int = 20, messages_per_chat: int = 5, exclude_offici
 @mcp.tool(annotations=READ)
 def line_get_group_members(chat_id: str, include_invitees: bool = False) -> dict:
     """Members of a group (C...): mid, display name, your nickname for them, friend or not.
-    Use the mid with {@mid} in line_send_message to @mention someone."""
+    Use the mid with {@mid} in line_send_message to @mention someone (Square chats on the Mac
+    login: the p... member id). Legacy rooms (R...) are
+    refused on LINE for Mac (no room data, see line_search_groups)."""
     return _call(Account.get_group_members, chat_id, include_invitees)
 
 
@@ -285,7 +298,9 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
     the per-member ranges also tell who, for any message. Checks message_ids (anyone's
     messages), or the latest `count` messages — only yours by default, everyone's with
     mine_only=false. The sender and you are left out of the lists. Read data is reused for
-    30 s; refresh=true reloads. Does not mark anything read.
+    30 s; refresh=true reloads. Does not mark anything read. Square chats (m...) are refused:
+    LINE for Mac keeps Square read counts in its local database and the Square request that
+    fills it was not traced (there is no Square getMessageReadRange).
     """
     return _call(Account.get_read_status, chat_id, message_ids, count, mine_only, refresh)
 
@@ -293,16 +308,23 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=False, open_world_hint=True))
 def line_send_media(chat_id: str, file_path: str, quality: str = "original", as_file: bool = False) -> dict:
-    """Send a local image or file to a user (U...), group (C...) or Square chat (m..., Mac/Android), like attaching it in LINE.
+    """Send a local image or file to a user (U...), group (C...) or Square chat (m..., Android login only), like attaching it in LINE.
+
+    Square chats (m...): only on the LINE for Android login. The LINE for Mac login refuses them
+    (the Mac app's Square upload is not implemented) and nothing is sent.
 
     On the LINE for Mac login the file is classified and sent the way the Mac app does it: photos,
     video and audio, and other files, through the legacy or the encrypted upload as the server
     chooses. MP4 / MOV / M4A are read directly; other containers the Mac app plays (MP3, AAC, WAV,
     AIFF, CAF, FLAC, AMR, AC3, Ogg, MPEG-PS / TS, ...) need ffmpeg / ffprobe, and AVI / FLV / MKV /
     WebM / WMV / WMA go as files, as in the app. A video on the encrypted upload also needs ffmpeg
-    (its thumbnail frame). Some cases raise an error and nothing is sent: audio needing the
-    encrypted upload, video the server wants transcoded, quality "standard", as_file for media,
-    and video / audio when ffmpeg is missing for them.
+    (its thumbnail frame); audio on the encrypted upload is sent only when the server turns
+    transcoding on, re-encoded with ffmpeg to the app's small mono AAC (.m4a) unless it already is
+    one. Some cases raise an error and nothing is sent: audio needing the encrypted upload while
+    transcoding is off (the app itself would send a broken message), video the server wants
+    transcoded with its default profile (the app's own export throws; with profile base / main /
+    high it is re-encoded with ffmpeg like the app, as l<UUID>.mp4), quality "standard", as_file
+    for media, and video / audio when ffmpeg is missing.
 
     On the LINE for Android login: photos, MP4 / M4A audio (voice message), as_file documents, and
     videos (MP4 / MOV). A video is re-encoded with ffmpeg to LINE for Android's transcoding targets
@@ -331,9 +353,11 @@ def line_send_images(chat_id: str, file_paths: list[str], quality: str = "origin
     Available on the LINE for Android (tablet) and LINE for Mac logins, which send groups like
     their apps (one upload after the other with a shared group id, or per image an encrypted upload
     plus a message). On Mac, groups are made only when the server turns grouping on, and only from
-    2..10 consecutive still images; GIFs and other files in the list go as their own messages. A
-    Mac group that would need the encrypted upload raises an error and nothing is sent. Other
-    logins return an error; send the images one by one with line_send_media instead.
+    2..10 consecutive still images; GIFs and other files in the list go as their own messages. On
+    the encrypted upload the group id comes from the first image's sendMessage reply; without one
+    only the first image is sent and an error is raised. Square
+    chats (m...) are refused on the Mac login (Android only). Other logins return an error; send
+    the images one by one with line_send_media instead.
 
     - quality "original" (EXIF date / GPS cleared) or "standard" (max 1280x1280, JPEG).
     - Images sent before a failure stay sent; the error lists what was sent.
@@ -366,9 +390,11 @@ def line_get_media(chat_id: str, message_id: str, original: bool = False, save: 
 
     - image: returns the thumbnail by default (like the chat bubble); original=true fetches
       the full image (like opening the viewer). save=true also writes it to ~/Downloads/LINE/.
-    - file / video / audio: downloaded like clicking "save" (object_info check first) and
-      written to ~/Downloads/LINE/<chat>/; small text files are returned inline, image files
-      are shown. For video, original=false returns only the poster frame.
+    - file / video / audio: downloaded like clicking "save" (object_info check first on the
+      Chrome login; LINE for Mac does not make that request) and written to
+      ~/Downloads/LINE/<chat>/; small text files are returned inline, image files are shown.
+      For video, original=false returns only the poster frame on the Chrome login; LINE for Mac
+      has no video thumbnail download (it is refused there: use original=true).
     message_id comes from line_get_messages / line_list_unread / line_search_messages.
     """
     info = _call(Account.get_media, chat_id, message_id, original, save)

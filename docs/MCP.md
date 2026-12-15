@@ -91,3 +91,5 @@ native client.
 | `LINE_DOWNLOAD_DIR` | `~/Downloads/LINE` | where media are saved |
 
 Chrome identity and login settings: [CHROME.md](CHROME.md#configuration).
+Mac settings: [NATIVE.md](NATIVE.md). Android settings (device model, `LINE_ANDROID_DENSITY_DPI` for
+E2EE videos, …): [ANDROID.md](ANDROID.md).

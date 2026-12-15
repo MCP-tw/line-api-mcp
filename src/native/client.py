@@ -733,7 +733,12 @@ class NativeClient:
                     raise
                 continue
             sent = ST.struct(res, "Message") or {}
-            return {**msg, **{k: v for k, v in sent.items() if k in ("id", "createdTime")}}
+            out = {**msg, **{k: v for k, v in sent.items() if k in ("id", "createdTime")}}
+            if isinstance(sent.get("contentMetadata"), dict):
+                # the response Message's own map: SendMessageTask::onSendMessage reads its "GID"
+                # (0x101fbe5f8) for flow-2 image groups (AUDIT_MAC_MEDIA §17.2)
+                out["responseContentMetadata"] = sent["contentMetadata"]
+            return out
         raise AssertionError("unreachable")
 
     def _mac_switch_refresh(self, code) -> bool:

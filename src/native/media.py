@@ -51,9 +51,21 @@ SENDING
     Groups (send_mac_images, §12): configMap function.chatroom.multiple.image.grouping = Y →
     consecutive still images in groups of 2..10; flow 1 each upload carries X-Talk-Meta
     (Message.contentMetadata GID / GSEQ / GTOTAL), the first with GID "0", the rest with the
-    x-line-message-gid of the first answer.
-    Off: video / audio in flow 2, video when configMap function.video.transcoding is Y, image
-    groups in flow 2, chat_image_quality ≠ 0 ("standard", §13), "send as file".
+    x-line-message-gid of the first answer; flow 2 the metadata carries GID / GSEQ / GTOTAL, the
+    first GID "0", the rest the GID of the first sendMessage response (§17.2).
+    Flow 2 audio (_send_mac_audio_flow2, §17.1): only with function.video.transcoding = Y; a
+    ".m4a" ≤ 16 kbit/s ≤ 16 kHz as is, else ffmpeg M4A (AAC mono ≤ 16 kHz, ≤ 16 kbit/s / 14000)
+    as "l<UUID>.m4a"; one upload on ema, metadata e2eeVersion / SID / DURATION / FILE_SIZE / OID.
+    Video with configMap function.video.transcoding = Y (§18, flow 1 and 2): policy
+    function.video.transcoding.policy ("k=v,…"; width 960, height 540, bitrate 1.8, audio_bitrate
+    96, profile baseline; box at least 640×480); kept when ".mp4" / avc / rates / profile / size
+    fit (mac_video_transcode_plan), else ffmpeg re-encodes to "l<UUID>.mp4" (upright, KeepAspectRatio
+    into the box, 30 fps, profile / level base 3.1 / main 4.1 / high 4.0, AAC); flow 1 uploads it with
+    the original's duration, flow 2 thumbnails the original and sends the output's DURATION / FILE_SIZE.
+    Refused when a transcode is needed and the profile maps to @"" (the default "baseline"): the app's
+    AVAssetWriterInput throws. Odd output sides are padded to even (4:2:0 H.264 cannot code them).
+    Off: audio in flow 2 without transcoding (the app's message has no OID), the refusal above,
+    chat_image_quality ≠ 0 ("standard", §13), "send as file".
   * Android: IMAGES (single or a group), FILES (as_file), MP4 / M4A AUDIO (voice messages) and VIDEO
     (flow V1 only, re-encoded with ffmpeg to the app's transcoding targets: send_android_video), flow
     V1 or V2 as the app chooses (x41.a.a(), AndroidClient.media_message_flow): V1 unless the
@@ -260,6 +272,7 @@ import hashlib
 import hmac as _hmac
 import json
 import os
+import re
 import struct
 import time
 from typing import TYPE_CHECKING
@@ -301,11 +314,13 @@ MAC_FLOW_FLAGS = {1: "function.media.message.flow.v2.image", 2: "function.media.
 
 
 SEND_DISABLED = {
-    "mac": ("LINE for Mac: images (single or as a group, flow 1; single images also flow 2), files (flow 1 and 2) "
-            "video (flow 1 and 2) and audio (flow 1) are sent as the app classifies them (MediaCheck; containers "
-            "outside MP4 / MOV / M4A and flow-2 video need ffmpeg / ffprobe). Off: audio in flow 2, video when the "
-            "server asks for transcoding, image groups in flow 2, Square chats and standard quality "
-            "(AUDIT_MAC_MEDIA §10–§15)."),
+    "mac": ("LINE for Mac: images (single or as a group, flow 1 and 2), files (flow 1 and 2), "
+            "video (flow 1 and 2) and audio (flow 1; flow 2 when the server asks for transcoding) are sent as the "
+            "app classifies them (MediaCheck; containers outside MP4 / MOV / M4A, flow-2 video and flow-2 audio "
+            "need ffmpeg / ffprobe; so does video when the server asks for transcoding, re-encoded like the app's export). "
+            "Off: flow-2 audio without transcoding (the app's message has no OID), video transcoding with the "
+            "default policy profile (the app's export throws), Square chats and standard quality "
+            "(AUDIT_MAC_MEDIA §10–§18)."),
     "android": ("LINE for Android: images (single or as a group, flow V1 or V2), files (as_file=True, V1 / V2), "
                 "MP4 / M4A audio as voice messages and videos (re-encoded with ffmpeg to the app's "
                 "transcoding targets; flow V1, or V2 when LINE_ANDROID_DENSITY_DPI is set for the 240dp preview) are "
@@ -401,6 +416,7 @@ def android_token_lifetime(ttl: int) -> float:
 
 MAC_VOICE_SID = "ema"
 MAC_SVC = "talk"                                     # 0x10033b694 (non-Square chats)
+MAC_SQUARE_SVC = "g2"                                # 0x10033b694: isSquareChat(chatId) → "g2" (0x103b6fd85)
 MAC_LEGACY_SID = "m"                                 # 0x101d23a88 default (0x10582129e)
 MAC_E2EE_SIDS = ("emi", "emv", "ema", "emf")         # 0x102013964 (FileTransManager vt+0x318)
 MAC_IMAGE_PREVIEW = "/preview.267x339"               # URL kind 50 (0x102030748)
@@ -430,6 +446,11 @@ def _mac_content_info_original(meta: dict) -> bool:
     return isinstance(info, dict) and info.get("category") == "original"
 
 
+def _mac_is_square(chat_id) -> bool:
+    """isSquareChat 0x101ce785c: mid type (first letter, 0x101cd5d00) m → Square chat."""
+    return isinstance(chat_id, str) and chat_id[:1].lower() == "m"
+
+
 def mac_download_target(message: dict, preview: bool = False) -> tuple[str, str, bool]:
     """LINE for Mac chat media download → (path, sid, encrypted). See the module doc (DOWNLOAD)."""
     meta = message.get("contentMetadata") or {}
@@ -443,7 +464,11 @@ def mac_download_target(message: dict, preview: bool = False) -> tuple[str, str,
         if not oid:
             raise ValueError("media message without an id")
     encrypted = sid in MAC_E2EE_SIDS
-    base = f"/r/{MAC_SVC}/{sid}/{oid}"
+    # the media info's svc (+0xe0) is 0x10033b694(chatId 0x101ce5464): isSquareChat (0x101ce785c)
+    # → "g2", else "talk" (csel at 0x10033b70c; make image media info 0x1002734a0 and the other
+    # media managers call it the same way)
+    svc = MAC_SQUARE_SVC if _mac_is_square(message.get("to")) else MAC_SVC
+    base = f"/r/{svc}/{sid}/{oid}"
     if preview:
         if ct != 1:
             # AUDIT_MAC_MEDIA §14: the chat thumbnail downloader 0x100271dc4 asks for content type 1
@@ -1844,7 +1869,7 @@ class NativeMedia:
           (0x101f5f5b4..0x101f5f614). A failed request fails the message (MediaFlowFailed).
         The app keeps the cache in its chat database; here it is kept per process, and the local
         clock stands in for the server clock (SessionManager vt+0x178)."""
-        if chat_mid[:1] not in ("u", "c", "r"):
+        if chat_mid[:1].lower() not in ("u", "c", "r"):
             raise MediaUnsupported("only user / group / room chats are supported (Square chats always use "
                                    "flow 1 in the app, but their upload is not implemented)")
         flag = MAC_FLOW_FLAGS.get(content_type)
@@ -1944,12 +1969,6 @@ class NativeMedia:
         for g in groups:
             for seq, idx in enumerate(g, 1):
                 member[idx] = (g[0], seq, len(g))
-                if flows[idx] == 2:
-                    raise MediaUnsupported(
-                        "LINE for Mac would send these images as a group with the encrypted media flow (flow 2); "
-                        "there the group's GID comes from the first message as fetched back from the server "
-                        "(onChatMessageFetched 0x101cf2c78 → replaceMessageLocalGroupId 0x101cf32f0), which this "
-                        "client does not wait for; nothing was sent")
         results, gids = [], {}
         for i, it in enumerate(prepared):
             group = None
@@ -1964,11 +1983,16 @@ class NativeMedia:
                                        f"{[r.get('id') for r in results]}") from e
                 raise
             if group is not None and member[i][1] == 1:
+                # flow 1: OBS x-line-message-gid (0x101fcb7f0); flow 2: the sendMessage response's
+                # contentMetadata GID (SendMessageTask::onSendMessage 0x101fbe5f8 → 0x101cff1bc →
+                # replaceMessageLocalGroupId 0x101cf32f0, AUDIT_MAC_MEDIA §17.2)
                 gid = res.get("gid")
-                if not gid:
-                    raise RuntimeError(f"the group's first image was sent (id {res.get('id')}) but OBS answered "
-                                       "without x-line-message-gid, so the rest cannot join its group "
-                                       "(the app keeps them queued); nothing more was sent")
+                if not gid or gid == MAC_GROUP_FIRST_GID:
+                    where = "OBS answered without x-line-message-gid" if flows[i] == 1 else \
+                        "the sendMessage response carried no contentMetadata GID"
+                    raise RuntimeError(f"the group's first image was sent (id {res.get('id')}) but {where}, so the "
+                                       "rest cannot join its group (the app keeps them queued, pause reason 4); "
+                                       "nothing more was sent")
                 gids[i] = gid
             if group is not None:
                 res["group"] = group
@@ -1976,7 +2000,11 @@ class NativeMedia:
         return results
 
     def _mac_prepare(self, to: str, data: bytes, name: str, as_file: bool, photo_resolution: str) -> dict:
-        if not to or to[:1] not in ("u", "c", "r"):
+        if to and _mac_is_square(to):
+            raise MediaUnsupported("sending media to a Square chat (m…) is not supported on LINE for Mac "
+                                   "here: the app always uploads Square media with flow 1 (0x101ce785c) and its Square "
+                                   "upload (X-Square-Meta) is not implemented; use the Android login for Square media")
+        if not to or to[:1].lower() not in ("u", "c", "r"):
             raise MediaUnsupported("only user / group / room chats (u… / c… / r…) are supported")
         if not data:
             raise ValueError("file is empty")                 # "[MediaCheck] : file size = 0"
@@ -2000,9 +2028,19 @@ class NativeMedia:
         ct = {"image": CT_IMAGE, "video": CT_VIDEO, "audio": CT_AUDIO}.get(kind, CT_FILE)
         flow = self.mac_media_message_flow(to, ct)
         if kind == "video" and str(self._mac_config_map().get(MAC_TRANSCODE_FLAG) or "").lower() == "y":
-            raise MediaUnsupported("LINE for Mac transcodes videos first when configMap function.video.transcoding "
-                                   "is Y (shouldTranscode 0x100c9c698 → 0x100c9c85c, AVFoundation export); the "
-                                   "transcoded file cannot be produced here; nothing was sent")
+            # shouldTranscode (0x100c9c698) → 0x100c9c85c in flow 1 and 2 (§18.5-3): decide before any upload
+            if not mac_ff("ffmpeg") or not mac_ff("ffprobe"):
+                raise MediaUnsupported("LINE for Mac checks / transcodes videos with AVFoundation when configMap "
+                                       "function.video.transcoding is Y (0x1001f4a0c / 0x1001f4190); doing that "
+                                       + MAC_FF_MISSING + "; nothing was sent")
+            policy = mac_video_policy(self._mac_config_map().get(MAC_VIDEO_POLICY_KEY))
+            probe = mac_video_probe(item["data"], mac_upload_name(item["name"]))
+            tplan = mac_video_transcode_plan(mac_upload_name(item["name"]), probe, policy)
+            why = mac_video_transcode_refusal(probe, tplan) if tplan else None
+            if why:
+                raise MediaUnsupported("LINE for Mac would transcode this video first (configMap "
+                                       f"function.video.transcoding = Y), but {why}; nothing was sent")
+            item["video_transcode"] = {"plan": tplan, "policy": policy, "probe": probe}
         if kind == "video" and flow == 2:
             if not mac_ff("ffmpeg") or not mac_ff("ffprobe"):
                 raise MediaUnsupported("LINE for Mac would send this video with the encrypted media flow (flow 2), "
@@ -2010,11 +2048,16 @@ class NativeMedia:
                                        "making that frame " + MAC_FF_MISSING + "; nothing was sent")
             self._mac_e2ee_ready(to, CT_VIDEO, "video")
         if kind == "audio" and flow == 2:
-            raise MediaUnsupported("LINE for Mac would send this audio file with the encrypted media flow (flow 2): "
-                                   "without transcoding, checkMediaInfo's audio branch (0x100c9ae1c) goes ready "
-                                   "without encryptContent, so the app's sendMessage would carry no OID (a broken "
-                                   "message); with function.video.transcoding = Y the M4A export (0x1001f4190) and "
-                                   "its output name (0x105eb3190 / 0x105eb31b0) are not fully traced; nothing was sent")
+            if str(self._mac_config_map().get(MAC_TRANSCODE_FLAG) or "").lower() != "y":
+                raise MediaUnsupported("LINE for Mac would send this audio file with the encrypted media flow (flow 2) "
+                                       "while configMap function.video.transcoding is not Y: then checkMediaInfo's "
+                                       "audio branch (0x100c9ae1c) goes ready without encryptContent, so the app's "
+                                       "sendMessage would carry no OID (a broken message); nothing was sent")
+            if not mac_ff("ffmpeg") or not mac_ff("ffprobe"):
+                raise MediaUnsupported("LINE for Mac would check / transcode this audio file with AVFoundation before "
+                                       "the encrypted upload (0x1001f4a0c / 0x1001f4190); doing that "
+                                       + MAC_FF_MISSING + "; nothing was sent")
+            self._mac_e2ee_ready(to, CT_AUDIO, "audio")
         return flow
 
     def _mac_send_item(self, to: str, item: dict, flow: int, group: dict | None = None) -> dict:
@@ -2023,11 +2066,16 @@ class NativeMedia:
         fname = mac_upload_name(name)
         if kind == "image":
             if flow == 2:
-                return self._send_mac_image_flow2(to, fname, plan)
+                return self._send_mac_image_flow2(to, fname, plan, group=group)
             return self._send_mac_upload(to, CT_IMAGE, fname, plan["upload_name"], plan["body"], plan,
                                          group=group)
+        tplan = (item.get("video_transcode") or {}).get("plan") if kind == "video" else None
         if kind == "video" and flow == 2:
-            return self._send_mac_video_flow2(to, fname, data, plan)
+            return self._send_mac_video_flow2(to, fname, data, plan, tplan)
+        if tplan:
+            return self._send_mac_video_flow1_transcoded(to, fname, data, plan, tplan)
+        if kind == "audio" and flow == 2:
+            return self._send_mac_audio_flow2(to, fname, data, plan)
         if kind in ("video", "audio"):
             return self._send_mac_upload(to, CT_VIDEO if kind == "video" else CT_AUDIO, fname, fname, data, plan)
         if flow == 2:
@@ -2109,7 +2157,7 @@ class NativeMedia:
             raise RuntimeError("OBS upload answered 201 without x-obs-oid")
         return oid
 
-    def _send_mac_image_flow2(self, to: str, fname: str, plan: dict) -> dict:
+    def _send_mac_image_flow2(self, to: str, fname: str, plan: dict, group: dict | None = None) -> dict:
         """LINE for Mac flow 2 for an image (AUDIT_MAC_MEDIA §7.5, §8, §9):
           key       32 random bytes, base64 (0x100c95a8c / 0x1013b0b90)
           encrypt   the processed copy and the 267×339 (×2) JPEG q95 preview with the same key
@@ -2152,10 +2200,16 @@ class NativeMedia:
             raise MediaUnsupported(f"uploaded (OID {oid}) but this chat does not encrypt images; the app's plain-text "
                                    "media send is not confirmed, so no message was sent")
         meta = mac_image_flow2_metadata(plan, fname, len(plan["body"]), oid)
+        if group is not None:
+            # GSEQ / GTOTAL (createContentMetadata, §8.3), GID in the metadata for flow ≠ 1
+            # (updateMessageGroupId 0x101cf652c): "0" for the first image, then the first
+            # message's GID (§17.2); sendMessage writes the map sorted (std::map), so order is moot
+            meta.update({"GSEQ": group["GSEQ"], "GTOTAL": group["GTOTAL"], "GID": group["GID"]})
         meta["ENC_KM"] = km                                             # E2EE body keyMaterial (0x101d23628)
         meta["FILE_NAME"] = plan.get("file_name") or fname              # E2EE body fileName (contentInfo)
         sent = self.c.send_message(to, None, content_type=CT_IMAGE, metadata=meta, plain_drop=("FILE_NAME",))
-        return {"id": sent.get("id"), "flow": 2, "content_type": CT_IMAGE, "name": fname, "oid": oid,
+        gid = (sent.get("responseContentMetadata") or {}).get("GID") if group is not None else None
+        return {"id": sent.get("id"), "flow": 2, "content_type": CT_IMAGE, "name": fname, "oid": oid, "gid": gid,
                 "contentMetadata": sent.get("contentMetadata"), "upload_name": main_name,
                 "preview_name": prev_name, "animated": plan["animated"], "width": plan["width"],
                 "height": plan["height"],
@@ -2209,7 +2263,31 @@ class NativeMedia:
             out["notes"].append(f"sent as FILE like the app does ({plan['reason']})")
         return out
 
-    def _send_mac_video_flow2(self, to: str, fname: str, data: bytes, plan: dict) -> dict:
+    def _transcode_mac_video(self, data: bytes, fname: str, tplan: dict, local_id: str) -> tuple[bytes, str, dict]:
+        """The export (mac_video_transcode) to "<Caches>/l<UUID>.mp4" ("%1%2.%3", §17.1), then
+        MediaCheck of the result (0x100d031cc → 0x100d03354): it must be a video again."""
+        body = mac_video_transcode(data, fname, tplan)
+        out_name = f"{local_id}.{MAC_VIDEO_EXT}"
+        check = mac_classify(body, out_name)
+        if check.get("kind") != "video":
+            raise MediaUnsupported("the transcoded video did not classify as video again; nothing was sent")
+        return body, out_name, check
+
+    def _send_mac_video_flow1_transcoded(self, to: str, fname: str, data: bytes, plan: dict, tplan: dict) -> dict:
+        """Flow 1 with configMap function.video.transcoding = Y (§18.5-3): checkMediaInfo → shouldTranscode
+        → 0x100c9c85c; the success callback only replaces contentInfo's path (0x100d036a0), so the
+        upload is the output, params name = basename = "l<UUID>.mp4" (no contentInfo fileName,
+        §10.3) and audlen / duration stay the original's (contentInfo +0x18..+0x34 not rewritten)."""
+        import uuid
+        local_id = "l" + str(uuid.uuid4()).upper()                     # the send item's local id (0x1002f4bac)
+        body, out_name, _ = self._transcode_mac_video(data, fname, tplan, local_id)
+        out = self._send_mac_upload(to, CT_VIDEO, out_name, out_name, body, plan)
+        out.update(source_name=fname, transcoded=tplan, size=len(body))
+        out["notes"].append("transcoded first like the app (configMap function.video.transcoding = Y): ffmpeg made "
+                            "a similar H.264 / AAC MP4 to the app's AVAssetWriter settings (bytes differ)")
+        return out
+
+    def _send_mac_video_flow2(self, to: str, fname: str, data: bytes, plan: dict, tplan: dict | None = None) -> dict:
         """LINE for Mac flow 2 for a VIDEO (AUDIT_MAC_MEDIA §15.1, §15.2):
           thumbnail mac_video_thumbnail (VideoThumbnail 0x1001f6a80); failure → refused (the app
                     would send a FILE instead, 0x100d02eac)
@@ -2224,16 +2302,24 @@ class NativeMedia:
           upload 3  POST /r/talk/emv/<OID>__ud-hash: name = file = "<baseName>_<UUID>_hash"
                     (resourceList 0x100c95cf0: main first, then preview, then hash)
           message   sendMessage contentType 2, e2eeVersion / SID emv / DURATION / FILE_SIZE / OID,
-                    E2EE body {"keyMaterial"}."""
+                    E2EE body {"keyMaterial"}.
+        With a transcode plan (§18.5-3): the thumbnail is still made from the original (before
+        shouldTranscode, 0x100d0283c → 0x100d029e8); the main / hash resources are the output
+        "l<UUID>.mp4" (same local id as the thumbnail name), DURATION / FILE_SIZE from its new
+        MediaCheck info."""
         import uuid
         e2ee = self._mac_e2ee_ready(to, CT_VIDEO, "video")
         thumb = mac_video_thumbnail(data, fname, plan.get("seconds", plan["duration_ms"] / 1000.0))
-        km = mac_new_key_material()
-        enc, hashes_ = mac_encrypt_resource(data, km, with_hash=True)
-        enc_thumb, _ = mac_encrypt_resource(thumb, km)
         local_id = "l" + str(uuid.uuid4()).upper()                     # the send item's local id (0x1002f4bac)
-        main_name = mac_encrypted_path_name(fname)
-        hash_name = mac_encrypted_path_name(fname, hash_file=True)
+        body, src_name, duration_ms = data, fname, plan["duration_ms"]
+        if tplan:
+            body, src_name, check = self._transcode_mac_video(data, fname, tplan, local_id)
+            duration_ms = check["duration_ms"]
+        km = mac_new_key_material()
+        enc, hashes_ = mac_encrypt_resource(body, km, with_hash=True)
+        enc_thumb, _ = mac_encrypt_resource(thumb, km)
+        main_name = mac_encrypted_path_name(src_name)
+        hash_name = mac_encrypted_path_name(src_name, hash_file=True)
         prev_name = mac_preview_encrypted_name(local_id, "emv")
         oid = self._mac_obs_post(f"/r/talk/emv/reqid-{str(uuid.uuid4()).upper()}",
                                  mac_encrypted_params_json(main_name), main_name, enc)
@@ -2250,16 +2336,68 @@ class NativeMedia:
         if not info or CT_VIDEO not in (info.get("allowedTypes") or ()):
             raise MediaUnsupported(f"uploaded (OID {oid}) but this chat does not encrypt videos; the app's "
                                    "plain-text media send is not confirmed, so no message was sent")
-        meta = mac_video_flow2_metadata(plan["duration_ms"], len(data), oid)
+        meta = mac_video_flow2_metadata(duration_ms, len(body), oid)
         meta["ENC_KM"] = km                                             # E2EE body keyMaterial only
         sent = self.c.send_message(to, None, content_type=CT_VIDEO, metadata=meta)
-        return {"id": sent.get("id"), "flow": 2, "content_type": CT_VIDEO, "name": fname, "oid": oid,
+        out = {"id": sent.get("id"), "flow": 2, "content_type": CT_VIDEO, "name": fname, "oid": oid,
+               "contentMetadata": sent.get("contentMetadata"), "upload_name": main_name,
+               "preview_name": prev_name, "hash_name": hash_name, "duration_ms": duration_ms,
+               "thumbnail_size": len(thumb),
+               "notes": ["sent like LINE for Mac flow 2: three encrypted uploads (video, thumbnail, hash), then an "
+                         "E2EE sendMessage; the thumbnail frame / size / JPEG layout follow AVFoundation, the "
+                         "pixels are ffmpeg + Pillow's"]}
+        if tplan:
+            out.update(transcoded=tplan, size=len(body))
+            out["notes"].append("transcoded first like the app (configMap function.video.transcoding = Y): ffmpeg "
+                                "made a similar H.264 / AAC MP4 to the app's AVAssetWriter settings (bytes differ); "
+                                "the thumbnail is from the original")
+        return out
+
+    def _send_mac_audio_flow2(self, to: str, fname: str, data: bytes, plan: dict) -> dict:
+        """LINE for Mac flow 2 for an AUDIO file (AUDIT_MAC_MEDIA §15.2, §15.3, §17.1); reached only
+        with configMap function.video.transcoding = Y (otherwise refused in _mac_flow_checked):
+          check     mac_audio_transcode_plan (0x1001f4a0c): a small ".m4a" is kept as is
+                    (0x100c9fb04 → 0x100d03f70); anything else is exported to M4A / AAC mono
+                    ≤ 16 kHz, ≤ 16 kbit/s (0x1001f4190), output "<Caches>/l<UUID>.m4a" ("%1%2.%3"
+                    0x100d018f0: Caches dir + "/", the item's local id, "m4a")
+          recheck   MediaCheck of the result replaces the info (0x100d03238 / 0x100d03354)
+          encrypt   encryptContent(item, 0, kind, path) — audio: no preview, no hash
+          upload    POST /r/talk/ema/reqid-<UUID>: name = file = "<baseName>_<UUID>_encrypted"
+                    (no contentInfo fileName → basename of the encrypted file, §15.2), baseName
+                    "l<UUID>" after a transcode, else the original's
+          message   sendMessage contentType 3, e2eeVersion / SID ema / DURATION / FILE_SIZE / OID,
+                    E2EE body {"keyMaterial"}."""
+        import uuid
+        e2ee = self._mac_e2ee_ready(to, CT_AUDIO, "audio")
+        bitrate, rate = mac_audio_probe(data, fname)
+        tplan = mac_audio_transcode_plan(fname, bitrate, rate)
+        body, src_name, duration_ms = data, fname, plan["duration_ms"]
+        if tplan is not None:
+            local_id = "l" + str(uuid.uuid4()).upper()                 # the send item's local id (0x1002f4bac)
+            body = mac_audio_transcode(data, fname, tplan)
+            src_name = f"{local_id}.{MAC_AUDIO_EXT}"
+            check = mac_classify(body, src_name)
+            if check.get("kind") != "audio":
+                raise MediaUnsupported("the transcoded audio did not classify as audio again; nothing was sent")
+            duration_ms = check["duration_ms"]
+        km = mac_new_key_material()
+        enc, _ = mac_encrypt_resource(body, km)
+        main_name = mac_encrypted_path_name(src_name)
+        oid = self._mac_obs_post(f"/r/talk/ema/reqid-{str(uuid.uuid4()).upper()}",
+                                 mac_encrypted_params_json(main_name), main_name, enc)
+        info = e2ee.negotiate(to)
+        if not info or CT_AUDIO not in (info.get("allowedTypes") or ()):
+            raise MediaUnsupported(f"uploaded (OID {oid}) but this chat does not encrypt audio; the app's "
+                                   "plain-text media send is not confirmed, so no message was sent")
+        meta = mac_audio_flow2_metadata(duration_ms, len(body), oid)
+        meta["ENC_KM"] = km                                             # E2EE body keyMaterial only
+        sent = self.c.send_message(to, None, content_type=CT_AUDIO, metadata=meta)
+        return {"id": sent.get("id"), "flow": 2, "content_type": CT_AUDIO, "name": fname, "oid": oid,
                 "contentMetadata": sent.get("contentMetadata"), "upload_name": main_name,
-                "preview_name": prev_name, "hash_name": hash_name, "duration_ms": plan["duration_ms"],
-                "thumbnail_size": len(thumb),
-                "notes": ["sent like LINE for Mac flow 2: three encrypted uploads (video, thumbnail, hash), then an "
-                          "E2EE sendMessage; the thumbnail frame / size / JPEG layout follow AVFoundation, the "
-                          "pixels are ffmpeg + Pillow's"]}
+                "duration_ms": duration_ms, "transcoded": tplan,
+                "notes": ["sent like LINE for Mac flow 2: one encrypted upload (ema), then an E2EE sendMessage"
+                          + ("; the M4A was made by ffmpeg to AVFoundation's export settings (bytes differ)"
+                             if tplan else "")]}
 
     def _android_upload(self, path: str, params_json: str, content_type: str, body: bytes,
                         meta: list[tuple[str, str]] | None = None) -> httpx.Response:
@@ -3658,6 +3796,290 @@ def mac_video_flow2_metadata(duration_ms: int, size: int, oid: str) -> dict:
     {"keyMaterial"} only (no contentInfo fileName, 0x101d23808)."""
     return {"e2eeVersion": "2", "SID": "emv", "DURATION": str(int(duration_ms)), "FILE_SIZE": str(int(size)),
             "OID": oid}
+
+
+# ── Mac: flow-2 audio (AUDIT_MAC_MEDIA §15.3, §17.1) ──
+MAC_AUDIO_LIMIT = 16000           # no video track: audio bitrate / sample-rate ceiling (0x1001f4d54, 0x1001f4d90)
+MAC_AUDIO_FALLBACK_BPS = 14000    # 16000 - 2000 (0x1001f54c0)
+MAC_AUDIO_EXT = "m4a"             # global QString 0x105eb31b0 = "m4a" (0x1001e184c); video: 0x105eb3190 = "mp4"
+
+
+def mac_audio_transcode_plan(name: str, bitrate: float, sample_rate: int) -> dict | None:
+    """0x1001f4a0c for a file without a video track: None ("[Transcode] not need transcode") when
+    the path ends with ".m4a" (case-sensitive, 0x1001f50ec), the audio track's estimated data
+    rate ≤ 16000 and its sample rate ≤ 16000; else the AVAssetExportSession audio settings
+    (0x1001f54c0..0x1001f557c): AVFormatIDKey 'aac ' (NSNumber 0x105eaae20), 1 channel,
+    sample rate min(16000, source), bit rate = source if 0 < source < 16000 (fcvtzs) else 14000."""
+    if name.endswith(".m4a") and not bitrate > MAC_AUDIO_LIMIT and not sample_rate > MAC_AUDIO_LIMIT:
+        return None
+    br = int(bitrate) if 0 < bitrate < MAC_AUDIO_LIMIT else MAC_AUDIO_FALLBACK_BPS
+    return {"format": "aac", "channels": 1, "sample_rate": min(MAC_AUDIO_LIMIT, int(sample_rate)), "bitrate": br}
+
+
+def mac_audio_probe(data: bytes, name: str) -> tuple[float, int]:
+    """(estimated data rate in bit/s, sample rate) of the first audio track — what 0x1001f6944 /
+    0x1001f6688 read from AVFoundation; ffprobe stands in (stream bit_rate, else the container's)."""
+    ffprobe = mac_ff("ffprobe")
+    if not ffprobe:
+        raise MediaUnsupported("the flow-2 audio check (AVFoundation in the app, 0x1001f4a0c) " + MAC_FF_MISSING
+                               + "; nothing was sent")
+    with _MacTempMedia(data, name) as path:
+        info = _mac_ffprobe_json(ffprobe, path, "-select_streams", "a:0", "-show_entries",
+                                 "stream=bit_rate,sample_rate:format=bit_rate")
+    st = ((info or {}).get("streams") or [None])[0]
+    if not st:
+        raise MediaUnsupported("ffprobe found no audio track; nothing was sent")
+
+    def num(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return 0.0
+    br = num(st.get("bit_rate")) or num(((info or {}).get("format") or {}).get("bit_rate"))
+    return br, int(num(st.get("sample_rate")))
+
+
+def mac_audio_transcode(data: bytes, name: str, plan: dict) -> bytes:
+    """The CustomAssetExportSession M4A (AVFileTypeAppleM4A, shouldOptimizeForNetworkUse, empty
+    metadata) made "similar" with ffmpeg: AAC, plan channels / sample rate / bit rate, no
+    metadata, moov first, M4A brand (-f ipod)."""
+    import tempfile
+    ffmpeg = mac_ff("ffmpeg")
+    if not ffmpeg:
+        raise MediaUnsupported("the flow-2 audio transcode (AVFoundation in the app, 0x1001f4190) " + MAC_FF_MISSING
+                               + "; nothing was sent")
+    with _MacTempMedia(data, name) as path:
+        out = tempfile.mktemp(suffix="." + MAC_AUDIO_EXT)
+        try:
+            code, _, err = _mac_ff_run([ffmpeg, "-nostdin", "-v", "error", "-y", "-i", path, "-map", "0:a:0", "-vn",
+                                        "-c:a", "aac", "-ac", str(plan["channels"]), "-ar", str(plan["sample_rate"]),
+                                        "-b:a", str(plan["bitrate"]), "-map_metadata", "-1", "-movflags",
+                                        "+faststart", "-f", "ipod", out])
+            if code != 0 or not os.path.isfile(out):
+                raise MediaUnsupported("the flow-2 audio transcode failed (" + err.decode("utf-8", "replace")[-300:]
+                                       + "); nothing was sent")
+            with open(out, "rb") as f:
+                return f.read()
+        finally:
+            if os.path.exists(out):
+                os.unlink(out)
+
+
+def mac_audio_flow2_metadata(duration_ms: int, size: int, oid: str) -> dict:
+    """A flow-2 AUDIO message's contentMetadata (§15.2): e2eeVersion 2, then createContentMetadata
+    0x100c964e0: SID "ema", DURATION (info+0x8), FILE_SIZE (info+0xa8) — of the transcoded file
+    when there was one (the new MediaCheck info replaces item+0x268, 0x100d03354); OID from the
+    upload. E2EE body {"keyMaterial"} only."""
+    return {"e2eeVersion": "2", "SID": "ema", "DURATION": str(int(duration_ms)), "FILE_SIZE": str(int(size)),
+            "OID": oid}
+
+
+# ── Mac: video transcoding (configMap function.video.transcoding = Y, AUDIT_MAC_MEDIA §18) ──
+MAC_VIDEO_POLICY_KEY = "function.video.transcoding.policy"         # 0x1001f4988
+MAC_VIDEO_EXT = "mp4"                                              # global QString 0x105eb3190 (0x1001e17a8)
+MAC_VIDEO_POLICY_DEFAULTS = {"width": 960, "height": 540, "bitrate": 1.8, "audio_bitrate": 96.0,
+                             "profile": "baseline"}               # 0x1001f65b4 value(key, default)
+MAC_VIDEO_MIN_BOX = (640, 480)                                     # 0x1001f502c..0x1001f5050
+# policy profile (toLower, case-sensitive compare, 0x1001f4e34..0x1001f4f38) → AVVideoProfileLevelKey;
+# anything else (the default "baseline" included) → @"" (CFString 0x105ea9940)
+MAC_VIDEO_PROFILES = {"base": ("baseline", "3.1"), "main": ("main", "4.1"), "high": ("high", "4.0")}
+_MAC_PROFILE_IDC = {66: "base", 77: "main", 100: "high"}           # 0x1001f561c (88 / 101 → @"")
+_QT_INT = re.compile(r"[+-]?[0-9]+")
+_QT_DOUBLE = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+
+
+def mac_video_policy_map(raw) -> dict:
+    """0x1005eaf00: split on "," then each part on "="; fewer than 2 pieces → skipped; key = piece
+    0, value = piece 1 (more pieces ignored); later keys overwrite; no trimming."""
+    out = {}
+    for part in str(raw or "").split(","):
+        pieces = part.split("=")
+        if len(pieces) >= 2:
+            out[pieces[0]] = pieces[1]
+    return out
+
+
+def _qt_to_int(s: str) -> int:
+    """QVariant(QString).toInt(): a decimal int32 (surrounding whitespace ignored), else 0."""
+    t = s.strip()
+    if not _QT_INT.fullmatch(t):
+        return 0
+    v = int(t)
+    return v if -0x80000000 <= v <= 0x7FFFFFFF else 0
+
+
+def _qt_to_double(s: str) -> float:
+    """QVariant(QString).toDouble(): a decimal number (surrounding whitespace ignored), else 0."""
+    t = s.strip()
+    return float(t) if _QT_DOUBLE.fullmatch(t) else 0.0
+
+
+def mac_video_policy(raw) -> dict:
+    """0x1001f4a0c's policy: width / height (toInt, 960 / 540), bitrate (toDouble, 1.8 → Mbit/s),
+    audio_bitrate (toDouble, 96 → kbit/s), profile (toString().toLower(), "baseline"); a key that
+    is present but not a number reads 0 (not the default). Max box = (width, height) unless
+    width < 640 or height < 480 → 640×480. profile = "base" / "main" / "high" or "" (@"")."""
+    m = mac_video_policy_map(raw)
+    d = MAC_VIDEO_POLICY_DEFAULTS
+    w = _qt_to_int(m["width"]) if "width" in m else d["width"]
+    h = _qt_to_int(m["height"]) if "height" in m else d["height"]
+    br = _qt_to_double(m["bitrate"]) if "bitrate" in m else d["bitrate"]
+    abr = _qt_to_double(m["audio_bitrate"]) if "audio_bitrate" in m else d["audio_bitrate"]
+    prof = (m["profile"] if "profile" in m else d["profile"]).lower()
+    max_w, max_h = MAC_VIDEO_MIN_BOX if w < MAC_VIDEO_MIN_BOX[0] or h < MAC_VIDEO_MIN_BOX[1] else (w, h)
+    return {"width": w, "height": h, "bitrate": br, "audio_bitrate": abr, "profile_name": prof,
+            "profile": prof if prof in MAC_VIDEO_PROFILES else "", "max_width": max_w, "max_height": max_h,
+            "video_limit": int(br * 1000 * 1000), "audio_limit": int(abr * 1000.0)}
+
+
+def _qsize_keep(sw: int, sh: int, tw: int, th: int) -> tuple[int, int]:
+    """QSize(sw, sh).scaled(tw, th, Qt::KeepAspectRatio), Qt's integer math."""
+    if sw <= 0 or sh <= 0:
+        return tw, th
+    rw = th * sw // sh
+    return (rw, th) if rw <= tw else (tw, tw * sh // sw)
+
+
+def mac_video_probe(data: bytes, name: str) -> dict:
+    """What 0x1001f4a0c reads from AVFoundation (§18.2), through ffprobe: the first video track's
+    FourCC (codec_tag_string), avcC profile_idc (extradata byte 1; 66 / 77 / 88 / 100, else 101),
+    coded size (swapped when the display matrix turns ±90°), pixel aspect, estimated data rate;
+    the first audio track's data rate / sample rate / channels; the number of audio tracks."""
+    ffprobe = mac_ff("ffprobe")
+    if not ffprobe:
+        raise MediaUnsupported("the video transcode check (AVFoundation in the app, 0x1001f4a0c) " + MAC_FF_MISSING
+                               + "; nothing was sent")
+    with _MacTempMedia(data, name) as path:
+        info = _mac_ffprobe_json(ffprobe, path, "-show_streams", "-show_data", "-show_format")
+        streams = (info or {}).get("streams") or []
+        vids = [s for s in streams if s.get("codec_type") == "video"
+                and not (s.get("disposition") or {}).get("attached_pic")]
+        auds = [s for s in streams if s.get("codec_type") == "audio"]
+        for s in (vids[:1] + auds[:1]):
+            if not s.get("bit_rate"):                 # estimatedDataRate ≈ track bytes · 8 / duration
+                pk = _mac_ffprobe_json(ffprobe, path, "-select_streams", str(s["index"]), "-show_entries",
+                                       "packet=size:stream=duration")
+                try:
+                    dur = float(((pk or {}).get("streams") or [{}])[0].get("duration") or 0)
+                    total = sum(int(p.get("size") or 0) for p in (pk or {}).get("packets") or ())
+                    s["bit_rate"] = total * 8 / dur if dur > 0 else 0
+                except (TypeError, ValueError):
+                    pass
+    if not vids:
+        raise MediaUnsupported("ffprobe found no video track; nothing was sent")
+    v = vids[0]
+
+    def num(x):
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return 0.0
+    ext = re.findall(r"^[0-9a-f]{8}: ((?:[0-9a-f]{2,4} ?)+)", str(v.get("extradata") or ""), re.M)
+    extradata = bytes.fromhex("".join(e.replace(" ", "") for e in ext)) if ext else b""
+    idc = extradata[1] if len(extradata) >= 2 else 0
+    rot = 0
+    for sd in v.get("side_data_list") or ():
+        if "rotation" in sd:
+            rot = int(num(sd["rotation"]))
+    w, h = int(v.get("width") or 0), int(v.get("height") or 0)
+    if abs(rot) % 360 in (90, 270):
+        w, h = h, w
+    sar = str(v.get("sample_aspect_ratio") or "1:1")
+    a = auds[0] if auds else {}
+    return {"fourcc": str(v.get("codec_tag_string") or ""), "profile_idc": idc if idc in (66, 77, 88, 100) else 101,
+            "width": w, "height": h, "rotation": rot, "square_pixels": sar in ("1:1", "0:1"),
+            "video_bitrate": num(v.get("bit_rate")), "audio_tracks": len(auds),
+            "audio_bitrate": num(a.get("bit_rate")), "sample_rate": int(num(a.get("sample_rate"))),
+            "channels": int(num(a.get("channels")))}
+
+
+def mac_video_transcode_plan(name: str, probe: dict, policy: dict) -> dict | None:
+    """0x1001f4a0c with a video track. None ("not need transcode", §18.3) when the path ends with
+    ".mp4" (case-sensitive), the FourCC contains "avc", video rate ≤ (int)(bitrate·10⁶), the
+    source profile (avcC profile_idc → 0x1001f561c) equals the policy's (@"" == @""), coded
+    width / height ≤ the max box and audio rate ≤ (int)(audio_bitrate·1000) (no audio → 0).
+    Else the export settings (§18.4): coded size, QSize::scaled(KeepAspectRatio) into the box
+    when either side is over; AverageBitRate = rate if rate < limit else limit − 100000;
+    ProfileLevel = the policy's; audio AAC, source channels / sample rate, bit rate r = rate if
+    0 < rate < audio limit else audio limit − 8000, then r > 0 → max(r, 66000)."""
+    vlim, alim = policy["video_limit"], policy["audio_limit"]
+    w, h = probe["width"], probe["height"]
+    src_prof = _MAC_PROFILE_IDC.get(probe["profile_idc"], "")
+    if (name.endswith(".mp4") and "avc" in probe["fourcc"] and not probe["video_bitrate"] > vlim
+            and src_prof == policy["profile"] and w <= policy["max_width"] and h <= policy["max_height"]
+            and not (probe["audio_bitrate"] if probe["audio_tracks"] else 0) > alim):
+        return None
+    if w > policy["max_width"] or h > policy["max_height"]:
+        w, h = _qsize_keep(w, h, policy["max_width"], policy["max_height"])
+    vr = probe["video_bitrate"]
+    vbr = int(vr) if vr < vlim else vlim - 100000
+    plan = {"width": w, "height": h, "video_bitrate": vbr, "profile": policy["profile"], "audio": None}
+    if probe["audio_tracks"]:
+        ar = probe["audio_bitrate"]
+        r = int(ar) if 0 < ar < alim else alim - 8000
+        if r > 0:
+            r = max(r, 66000)
+        plan["audio"] = {"channels": probe["channels"], "sample_rate": probe["sample_rate"], "bitrate": r}
+    return plan
+
+
+def mac_video_transcode_refusal(probe: dict, plan: dict) -> str | None:
+    """Why the app's export cannot be reproduced (None when it can)."""
+    if not plan["profile"]:
+        return ("the transcoding policy's profile maps to @\"\" (the default \"baseline\" and anything but "
+                "base / main / high, 0x1001f4e34): the app hands AVVideoProfileLevelKey = @\"\" to "
+                "AVAssetWriterInput (0x1001f28ac), which throws NSInvalidArgumentException, so the app produces "
+                "no video")
+    if not probe["square_pixels"]:
+        return ("the video has non-square pixels: the app's composition (0x1001f33b0) renders naturalSize into a "
+                "size taken from the coded dimensions, and how AVAssetWriterInput then scales that frame was not "
+                "traced")
+    if probe["audio_tracks"] > 1:
+        return "the video has more than one audio track: the app mixes them (AVAssetReaderAudioMixOutput), not modelled"
+    if plan["video_bitrate"] <= 0 or (plan["audio"] and plan["audio"]["bitrate"] <= 0):
+        return "the policy gives a bit rate ≤ 0, which AVFoundation's behaviour for was not measured"
+    if plan["audio"] and (plan["audio"]["channels"] <= 0 or plan["audio"]["sample_rate"] <= 0):
+        return "ffprobe could not read the audio track's channels / sample rate"
+    return None
+
+
+def mac_video_transcode(data: bytes, name: str, plan: dict) -> bytes:
+    """CustomAssetExportSession (0x1001f24e0) made "similar" with ffmpeg: upright (autorotate, the
+    composition's preferredTransform), scaled to plan width × height, SAR 1, 30 fps (frameDuration
+    1/30, 0x1001f326c), libx264 at the policy profile / level and plan bit rate; AAC with the
+    source channels / sample rate and plan bit rate; no metadata; moov first; MP4.
+    H.264 4:2:0 cannot code an odd width / height (crop units are 2 luma samples; ffmpeg's
+    h264_metadata refuses an odd crop), so an odd side is padded by one black column / row."""
+    import tempfile
+    ffmpeg = mac_ff("ffmpeg")
+    if not ffmpeg:
+        raise MediaUnsupported("the video transcode (AVFoundation in the app, 0x1001f4190) " + MAC_FF_MISSING
+                               + "; nothing was sent")
+    prof, level = MAC_VIDEO_PROFILES[plan["profile"]]
+    vf = (f"scale={plan['width']}:{plan['height']},setsar=1,"
+          "pad=ceil(iw/2)*2:ceil(ih/2)*2,fps=30,format=yuv420p")
+    args = [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", None, "-map", "0:v:0", "-vf", vf,
+            "-c:v", "libx264", "-profile:v", prof, "-level:v", level, "-b:v", str(plan["video_bitrate"])]
+    a = plan.get("audio")
+    if a:
+        args += ["-map", "0:a:0", "-c:a", "aac", "-ac", str(a["channels"]), "-ar", str(a["sample_rate"]),
+                 "-b:a", str(a["bitrate"])]
+    else:
+        args += ["-an"]
+    args += ["-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1", "-movflags", "+faststart", "-f", "mp4"]
+    with _MacTempMedia(data, name) as path:
+        out = tempfile.mktemp(suffix="." + MAC_VIDEO_EXT)
+        args[args.index(None)] = path
+        try:
+            code, _, err = _mac_ff_run(args + [out])
+            if code != 0 or not os.path.isfile(out):
+                raise MediaUnsupported("the video transcode failed (" + err.decode("utf-8", "replace")[-300:]
+                                       + "); nothing was sent")
+            with open(out, "rb") as f:
+                return f.read()
+        finally:
+            if os.path.exists(out):
+                os.unlink(out)
 
 
 def mac_thumb_size(w: int, h: int) -> tuple[int, int]:

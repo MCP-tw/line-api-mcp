@@ -29,6 +29,11 @@ CHAT_MEMBERS_LIMIT = 200
 # SquareService::sendMessage 0x102419574: SquareMessage.fromType 4 (0x1024196e8)
 FROM_TYPE_USER = 4
 TO_TYPE_SQUARE_CHAT = 4
+# A reply's Message fields (0x101d2a84c): relatedMessageServiceCode = 2 when the chat id starts
+# with "m" (QString::startsWith('m', Qt::CaseSensitive) 0x1005f0804 → cinc, e.g. 0x1009c9c2c and
+# 0x100a16de4), else 1; messageRelationType REPLY 3 (0x101d2a8a8).
+REPLY_SERVICE_CODE_SQUARE = 2
+MESSAGE_RELATION_REPLY = 3
 
 
 class SquareUnsupported(NotImplementedError):
@@ -106,6 +111,8 @@ class SquareService:
         self.chats: dict[str, dict] = {}            # squareChatMid → {"chat", "myMember", "status"}
         self.member_names: dict[str, str] = {}      # squareMemberMid → display name (seen in answers)
         self.message_chat: dict[str, str] = {}      # message id → squareChatMid (for unsend)
+        self.sync_tokens: dict[str, str] = {}       # message id → its event's syncToken (paging)
+        self.opened: set[str] = set()               # chats whose events were fetched (flow A)
 
     def _call(self, method: str, request: list):
         return self.c.call(method, [[12, 1, request]], path=SQ_PATH)
@@ -175,6 +182,8 @@ class SquareService:
                 if not m or not m.get("id"):
                     continue
                 m["_syncToken"] = _s(ev.get(4))
+                if m["_syncToken"]:
+                    self.sync_tokens[m["id"]] = m["_syncToken"]
                 m["_eventCreatedTime"] = ev.get(1)
                 name = _s(body.get(name_fid))
                 if name and m.get("from"):
@@ -196,6 +205,7 @@ class SquareService:
         req = [[10, 1, subscription_id], [11, 2, chat_mid], [11, 3, sync_token],
                [8, 4, CHAT_EVENTS_LIMIT], [8, 6, 1], [11, 7, continuation_token]]
         res = self._call("fetchSquareChatEvents", req) or {}
+        self.opened.add(chat_mid)
         return self._events(chat_mid, res), {"syncToken": _s(res.get(3)) or "",
                                              "continuationToken": _s(res.get(4)) or ""}
 
@@ -220,12 +230,10 @@ class SquareService:
         none (0x1024195e4–0x102419694; aborts when that is empty), SquareMessage {1 message
         (0x102e33df0), 3 fromType 4 (0x102e33e98)}, SendMessageRequest {1 reqSeq = the message's
         reqSeqV2 (0x101cf3204, the shared "_lrsv2" counter), 2 squareChatMid = message.to,
-        3 squareMessage}. Response {1 createdSquareMessage} (read 0x102839e9c)."""
+        3 squareMessage}. Response {1 createdSquareMessage} (read 0x102839e9c). A reply carries
+        relatedMessageId / messageRelationType 3 / relatedMessageServiceCode 2 (0x101d2a84c)."""
         if is_square_thread(chat_mid):
             raise SquareUnsupported("sending to Square threads (t…) is not supported")
-        if reply_to:
-            raise SquareUnsupported("Square replies: the relatedMessageServiceCode the app puts on a "
-                                    "Square reply was not traced, so replies are not sent")
         me = self.my_member_mid(chat_mid)
         if not me:
             raise LookupError("not a member of this Square chat (no squareMemberMid from "
@@ -233,6 +241,12 @@ class SquareService:
         msg = {"from": me, "to": chat_mid, "toType": TO_TYPE_SQUARE_CHAT,
                "id": "l" + str(uuid.uuid4()).upper(), "createdTime": int(time.time() * 1000),
                "text": text, "contentType": 0, "contentMetadata": dict(metadata or {})}
+        if reply_to:
+            # 0x101d2a84c sets relatedMessageId (0x102e4001c), relatedMessageServiceCode (0x102e40150,
+            # key "relatedMessageServiceCode") = 2 for an m… chat, messageRelationType 3 (0x102e40080);
+            # no contentMetadata is added for a reply.
+            msg.update({"relatedMessageId": str(reply_to), "messageRelationType": MESSAGE_RELATION_REPLY,
+                        "relatedMessageServiceCode": REPLY_SERVICE_CODE_SQUARE})
         seq = self.c._send_message_seq()
         sq_msg = [[12, 1, self.c._message_fields(msg)], [8, 3, FROM_TYPE_USER]]
         res = self._call("sendMessage", [[8, 1, seq], [11, 2, chat_mid], [12, 3, sq_msg]]) or {}

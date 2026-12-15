@@ -961,7 +961,8 @@ def test_full_sync_order_params_parallel_cache():
         assert a.get_group_members(GROUPS[0])["members"][1]["display_name"] == "維尼"
         r = a.list_recent_chats()
         assert r["chats"][0]["name"] == "暱稱" and r["cache"]["steps"]["1"] == "ok"
-        assert len(fake.calls) == n
+        # only the joined Square chats are fetched (once, on first use of the chat list)
+        assert [x[1] for x in fake.calls[n:]] in ([], ["getJoinedSquareChats"]), fake.calls[n:]
         # a later fullSyncResponse sends the stored configuration revision
         c._full_sync_pending = [1]
         c._run_pending_full_sync()
@@ -1426,6 +1427,58 @@ def test_full_sync_legacy_branch_sends_nothing():
         assert not (set(names) & (RELATION_METHODS | {"getAllChatMids", "getChats", "getBuddyDetail",
                                                        "getAllContactIds", "getContactsV2"}))
         assert data["steps"]["4"]["status"] == "ok"
+
+
+def test_mac_config_int64_like_0x1013a9890():
+    from src.native.backend import mac_config_int64 as f
+    D = 86400000
+    assert f(None, D) == D and f("", D) == D and f("abc!", D) == 0xABC and f("zz", D) == D
+    assert f("3600000", D) == 3600000 and f(" 42ms", D) == 42 and f("1" * 20, D) == D
+    assert f("0x10", D) == 16 and f("-1", D) == 0xFFFFFFFF            # "%x" / "%ull": low 32 bits
+    assert f("9" * 19, D) == (1 << 63) - 1                             # strtoll saturates
+
+
+def test_mac_unsend_time_limit_from_stored_configurations():
+    import time as _t
+    from src.account.account import Account
+    from src.native import sync_cache as SC
+    from src.native.backend import NativeBackend
+    from src.android.backend import AndroidBackend
+    with tempfile.TemporaryDirectory() as d:
+        c, _, _ = make(Path(d))
+        b = NativeBackend(c)
+        assert b.unsend_time_limit_ms(PEER) == 86400000                   # no configMap → default
+        SC.save(c.cache_path(), {"configurations": {"configMap": {
+            "function.chatroom.message.unsend.timelimit": "60000",
+            "function.square.chatroom.message.unsend.timelimit": "120000"}}})
+        assert b.unsend_time_limit_ms(PEER) == 60000 and b.unsend_time_limit_ms(GROUPS[0]) == 60000
+        assert b.unsend_time_limit_ms("m" + "1" * 32) == 120000           # Square key
+        a = object.__new__(AndroidBackend)
+        a.c = c
+        assert a.unsend_time_limit_ms(PEER) == 86400000                   # Android unchanged
+
+        class B:                                                          # Account passes chat_id
+            unsend_limit_per_chat = True
+            history_supported = True
+            mid = ME
+            sent = []
+            def unsend_time_limit_ms(self, chat_id): return 60000
+            def unsend(self, mid): self.sent.append(mid)
+        acc = object.__new__(Account)
+        acc.b, acc._recent = B(), {}
+        import threading
+        acc._lock = threading.RLock()
+        acc.pacer = type("P", (), {"before_unsend": lambda self: None})()
+        now = int(_t.time() * 1000)
+        msgs = {"old": {"id": "old", "from": ME, "createdTime": now - 61000},
+                "new": {"id": "new", "from": ME, "createdTime": now - 1000}}
+        acc.find_message = lambda chat, mid: msgs.get(mid)
+        try:
+            acc.unsend_message(PEER, "old")
+            raise AssertionError("must refuse")
+        except ValueError as e:
+            assert "too late" in str(e) and "1 min" in str(e)
+        assert acc.unsend_message(PEER, "new")["unsent"] and B.sent == ["new"]
 
 
 if __name__ == "__main__":

@@ -1712,8 +1712,9 @@ def test_mac_video_refusals():
     chat = "u" + "7" * 32
     c = SendFlowClient({"function.video.transcoding": "y"}, [])
     http = FakeHTTP([])
-    e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, _mac_mp4(1000), "v.mp4")
-    assert "transcod" in str(e) and not http.reqs and c.acquired == 0
+    with NoFF():                                           # transcoding = Y without ffmpeg: refused
+        e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, _mac_mp4(1000), "v.mp4")
+    assert "transcod" in str(e) and "ffmpeg" in str(e) and not http.reqs and c.acquired == 0
     c = SendFlowClient({"function.media.message.flow.v2.video": "Y"}, [{"flowMap": {2: 2}, "cacheTtlMillis": 9}])
     with NoFF():                                           # flow-2 video without ffmpeg: refused
         e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, _mac_mp4(1000), "v.mp4")
@@ -1832,14 +1833,102 @@ def test_mac_send_images_group_flow1():
     assert not http.reqs
 
 
-def test_mac_send_images_group_flow2_refused():
+class GroupFlow2Client(Flow2Client):
+    def __init__(self, gid="GIDX"):
+        super().__init__()
+        self.gid, self.n = gid, 0
+
+    def send_message(self, to, text=None, *, content_type=0, metadata=None, **kw):
+        self.sent.append((to, text, content_type, dict(metadata)))
+        self.n += 1
+        resp = {"GID": self.gid} if self.gid else {}
+        return {"id": f"MSG{self.n}", "contentMetadata": dict(metadata), "responseContentMetadata": resp}
+
+
+def test_mac_send_images_group_flow2():
     chat = "u" + "9" * 32
-    c = Flow2Client()
+    c = GroupFlow2Client()
     c.cmap["function.chatroom.multiple.image.grouping"] = "Y"
-    http = FakeHTTP([])
-    e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send_images, chat, [_jpeg_bytes()] * 2, True,
+    http = FakeHTTP([FakeResp(201, {"x-obs-oid": f"O{i}"}) for i in range(6)])
+    res = NM.NativeMedia(c, http=http).send_images(chat, [_jpeg_bytes()] * 3, True, ["a.jpg", "b.jpg", "c.jpg"])
+    assert [r["id"] for r in res] == ["MSG1", "MSG2", "MSG3"] and len(http.reqs) == 6
+    metas = [m for _, _, _, m in c.sent]
+    # first image: GID "0"; the rest: the GID of the first sendMessage response (0x101fbe5f8)
+    assert [m["GID"] for m in metas] == ["0", "GIDX", "GIDX"]
+    assert [m["GSEQ"] for m in metas] == ["1", "2", "3"] and {m["GTOTAL"] for m in metas} == {"3"}
+    assert all(m["SID"] == "emi" and m["OID"] for m in metas)
+    # no GID in the first response → stop after the first image (the app stays paused)
+    c = GroupFlow2Client(gid=None)
+    c.cmap["function.chatroom.multiple.image.grouping"] = "Y"
+    http = FakeHTTP([FakeResp(201, {"x-obs-oid": f"O{i}"}) for i in range(4)])
+    e = raises(RuntimeError, NM.NativeMedia(c, http=http).send_images, chat, [_jpeg_bytes()] * 2, True,
                ["a.jpg", "b.jpg"])
-    assert "onChatMessageFetched" in str(e) and not http.reqs and not c.sent
+    assert "no contentMetadata GID" in str(e) and len(c.sent) == 1
+
+
+def test_mac_audio_flow2_pieces():
+    assert NM.mac_audio_transcode_plan("a.m4a", 16000, 16000) is None
+    assert NM.mac_audio_transcode_plan("a.M4A", 12000, 8000) == {"format": "aac", "channels": 1,
+                                                                 "sample_rate": 8000, "bitrate": 12000}
+    assert NM.mac_audio_transcode_plan("a.m4a", 16000.5, 8000)["bitrate"] == 14000
+    assert NM.mac_audio_transcode_plan("a.m4a", 12000, 22050) == {"format": "aac", "channels": 1,
+                                                                  "sample_rate": 16000, "bitrate": 12000}
+    assert NM.mac_audio_transcode_plan("a.mp3", 128000, 44100)["bitrate"] == 14000
+    assert NM.mac_audio_transcode_plan("a.wav", 0, 8000)["bitrate"] == 14000
+    meta = NM.mac_audio_flow2_metadata(1500, 99, "OA")
+    assert list(meta) == ["e2eeVersion", "SID", "DURATION", "FILE_SIZE", "OID"] and meta["SID"] == "ema"
+
+
+def test_mac_send_audio_flow2():
+    if not (NM.mac_ff("ffmpeg") and NM.mac_ff("ffprobe")):
+        print("  (skipped: ffmpeg not installed)")
+        return
+    import subprocess
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    chat = "u" + "6" * 32
+
+    def client(flag="Y"):
+        c = Flow2Client()
+        c.cmap = {"function.media.message.flow.v2.audio": "Y", "function.video.transcoding": flag}
+        c.answers = [{"flowMap": {3: 2}, "cacheTtlMillis": 60000}]
+        return c
+
+    def part(body):
+        return body.split(b"\r\n\r\n", 2)[2].rsplit(b"\r\n--------b122508----", 1)[0]
+
+    src = os.path.join(tmp, "s.mp3")
+    subprocess.run([NM.mac_ff("ffmpeg"), "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    "sine=frequency=440:duration=1.5:sample_rate=44100", "-ac", "2", "-b:a", "128k", src], check=True)
+    data = open(src, "rb").read()
+    # transcoding off → refused (no OID in the app's message)
+    c, http = client("N"), FakeHTTP([])
+    e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, data, "voice.mp3")
+    assert "no OID" in str(e) and not http.reqs
+    # mp3 → M4A AAC mono 16 kHz 14 kbit/s, upload name l<UUID>_<UUID>_encrypted
+    c, http = client(), FakeHTTP([FakeResp(201, {"x-obs-oid": "OIDA"})])
+    res = NM.NativeMedia(c, http=http).send(chat, data, "voice.mp3")
+    assert res["flow"] == 2 and res["content_type"] == 3 and res["transcoded"]["sample_rate"] == 16000
+    (m1, u1, h1, k1), = http.reqs
+    assert u1.startswith("https://obs.line-apps.com/r/talk/ema/reqid-")
+    assert res["upload_name"].startswith("l") and len(res["upload_name"].split("_")[0]) == 37
+    assert ('{"type":"file","ver":"2.0","name":"%s"}' % res["upload_name"]).encode() in k1["content"]
+    _, _, ct, meta = c.sent[0]
+    assert ct == 3 and list(meta) == ["e2eeVersion", "SID", "DURATION", "FILE_SIZE", "OID", "ENC_KM"]
+    m4a = NM.decrypt_media(part(k1["content"]), meta["ENC_KM"])
+    assert meta["FILE_SIZE"] == str(len(m4a)) and m4a[4:12] == b"ftypM4A "
+    assert abs(int(meta["DURATION"]) - 1500) < 100
+    p = os.path.join(tmp, "o.m4a")
+    open(p, "wb").write(m4a)
+    info = json.loads(subprocess.run([NM.mac_ff("ffprobe"), "-v", "error", "-show_entries",
+                                      "stream=codec_name,channels,sample_rate", "-of", "json", p],
+                                     capture_output=True, check=True).stdout)["streams"][0]
+    assert info["codec_name"] == "aac" and info["channels"] == 1 and info["sample_rate"] == "16000"
+    # a small .m4a is sent as is (name from the original)
+    c, http = client(), FakeHTTP([FakeResp(201, {"x-obs-oid": "OIDB"})])
+    res = NM.NativeMedia(c, http=http).send(chat, m4a, "small.m4a")
+    assert res["transcoded"] is None and res["upload_name"].startswith("small_")
+    assert NM.decrypt_media(part(http.reqs[0][3]["content"]), c.sent[0][3]["ENC_KM"]) == m4a
 
 
 def test_mac_no_video_file_preview_download():
@@ -1998,6 +2087,154 @@ def test_mac_send_video_flow2():
     http = FakeHTTP([])
     e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, _mac_mp4(1000), "v.mp4")
     assert "plain-text" in str(e) and not http.reqs
+
+
+# ── Mac video transcoding, function.video.transcoding = Y (AUDIT_MAC_MEDIA §18) ──
+
+def test_mac_video_policy():
+    pm = NM.mac_video_policy_map
+    assert pm("width=1280,height=720,bitrate=2.5,audio_bitrate=128,profile=main") == {
+        "width": "1280", "height": "720", "bitrate": "2.5", "audio_bitrate": "128", "profile": "main"}
+    assert pm("a,b=1=2,,width=1,width=2, height=3") == {"b": "1", "width": "2", " height": "3"}
+    assert pm("") == {} and pm(None) == {} and pm("k=") == {"k": ""}
+    p = NM.mac_video_policy(None)                                   # defaults
+    assert (p["width"], p["height"], p["max_width"], p["max_height"]) == (960, 540, 960, 540)
+    assert p["video_limit"] == 1800000 and p["audio_limit"] == 96000
+    assert p["profile_name"] == "baseline" and p["profile"] == ""   # "baseline" ≠ "base" → @""
+    p = NM.mac_video_policy("width=1280,height=720,bitrate=2.5,audio_bitrate=128,profile=MAIN")
+    assert (p["max_width"], p["max_height"], p["video_limit"], p["audio_limit"], p["profile"]) == \
+        (1280, 720, 2500000, 128000, "main")
+    p = NM.mac_video_policy("width=600,height=2000,profile=high")   # floor 640×480 (either side)
+    assert (p["max_width"], p["max_height"], p["profile"]) == (640, 480, "high")
+    p = NM.mac_video_policy("width=x,bitrate=fast,profile= base")   # present but not a number → 0
+    assert p["width"] == 0 and p["video_limit"] == 0 and (p["max_width"], p["max_height"]) == (640, 480)
+    assert p["profile"] == ""                                       # no trimming
+    assert NM.mac_video_policy("height= 720 ")["height"] == 720 and NM.mac_video_policy("width=1.5")["width"] == 0
+
+
+def _vprobe(**kw):
+    p = {"fourcc": "avc1", "profile_idc": 77, "width": 960, "height": 540, "rotation": 0, "square_pixels": True,
+         "video_bitrate": 1_000_000.0, "audio_tracks": 1, "audio_bitrate": 64000.0, "sample_rate": 44100,
+         "channels": 2}
+    p.update(kw)
+    return p
+
+
+def test_mac_video_transcode_plan():
+    plan = NM.mac_video_transcode_plan
+    main = NM.mac_video_policy("profile=main")
+    assert plan("a.mp4", _vprobe(), main) is None                   # everything fits → keep the original
+    assert plan("a.mp4", _vprobe(video_bitrate=1_800_000.0, audio_bitrate=96000.0, audio_tracks=0), main) is None
+    for name, kw in (("a.MP4", {}), ("a.mov", {}), ("a.mp4", {"fourcc": "hvc1"}),
+                     ("a.mp4", {"video_bitrate": 1_800_001.0}), ("a.mp4", {"profile_idc": 100}),
+                     ("a.mp4", {"width": 961}), ("a.mp4", {"height": 541}), ("a.mp4", {"audio_bitrate": 96001.0})):
+        assert plan(name, _vprobe(**kw), main) is not None, (name, kw)
+    # default policy: profile @"" — only profile_idc 88 / 101 (→ @"") can be kept
+    dflt = NM.mac_video_policy(None)
+    assert plan("a.mp4", _vprobe(profile_idc=88), dflt) is None and plan("a.mp4", _vprobe(), dflt) is not None
+    t = plan("a.mp4", _vprobe(profile_idc=66), dflt)
+    assert t["profile"] == "" and "@\"\"" in NM.mac_video_transcode_refusal(_vprobe(), t)
+    # size: coded (rotation already swapped) → QSize::scaled(KeepAspectRatio) only when over the box
+    t = plan("a.mp4", _vprobe(width=1080, height=1920), main)
+    assert (t["width"], t["height"]) == (303, 540)
+    t = plan("a.mp4", _vprobe(width=1280, height=720), main)
+    assert (t["width"], t["height"]) == (960, 540)
+    t = plan("a.mov", _vprobe(width=320, height=240), main)
+    assert (t["width"], t["height"]) == (320, 240)
+    # video bit rate: source when below the limit, else limit − 100000
+    assert plan("a.mov", _vprobe(video_bitrate=1_234_567.8), main)["video_bitrate"] == 1234567
+    assert plan("a.mp4", _vprobe(video_bitrate=1_800_000.0, fourcc="x"), main)["video_bitrate"] == 1700000
+    assert plan("a.mp4", _vprobe(video_bitrate=5e6), NM.mac_video_policy("bitrate=2.5,profile=main"))[
+        "video_bitrate"] == 2400000
+    # audio: source channels / rate; bit rate source if 0 < r < limit else limit − 8000; then ≥ 66000
+    a = plan("a.mov", _vprobe(audio_bitrate=128000.0, channels=1, sample_rate=48000), main)["audio"]
+    assert a == {"channels": 1, "sample_rate": 48000, "bitrate": 88000}
+    assert plan("a.mov", _vprobe(audio_bitrate=32000.0), main)["audio"]["bitrate"] == 66000
+    assert plan("a.mov", _vprobe(audio_bitrate=80000.5), main)["audio"]["bitrate"] == 80000
+    assert plan("a.mov", _vprobe(audio_bitrate=0.0), main)["audio"]["bitrate"] == 88000
+    assert plan("a.mov", _vprobe(audio_tracks=0), main)["audio"] is None
+    assert NM.mac_video_transcode_refusal(_vprobe(), plan("a.mov", _vprobe(), main)) is None
+    assert "non-square" in NM.mac_video_transcode_refusal(_vprobe(square_pixels=False), plan("a.mov", _vprobe(), main))
+
+
+def test_mac_send_video_transcoded():
+    if not (NM.mac_ff("ffmpeg") and NM.mac_ff("ffprobe")):
+        print("  (skipped: ffmpeg not installed)")
+        return
+    import subprocess
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    chat = "u" + "4" * 32
+    policy = "width=640,height=480,bitrate=0.3,profile=main"
+    src = _mac_ff_make(tmp, "src.mp4", "-f", "lavfi", "-i", "testsrc=size=704x400:rate=10:duration=1", "-f", "lavfi",
+                       "-i", "sine=frequency=440:sample_rate=22050:duration=1", "-c:v", "libx264", "-profile:v", "high",
+                       "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "1", "-b:a", "48k", "-shortest")
+    orig_ms = NM.mac_classify(src, "src.mp4")["duration_ms"]
+
+    def ffinfo(blob):
+        p = os.path.join(tmp, "o.mp4")
+        open(p, "wb").write(blob)
+        return json.loads(subprocess.run([NM.mac_ff("ffprobe"), "-v", "error", "-show_streams", "-of", "json", p],
+                                         capture_output=True, check=True).stdout)["streams"]
+
+    def part(body):
+        return body.split(b"\r\n\r\n", 2)[2].rsplit(b"\r\n--------b122508----", 1)[0]
+
+    # default policy (profile "baseline" → @""): a transcode is needed → refused, nothing sent
+    c, http = SendFlowClient({"function.video.transcoding": "Y"}, []), FakeHTTP([])
+    e = raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, src, "clip.mp4")
+    assert "NSInvalidArgumentException" in str(e) and not http.reqs
+    # everything fits (profile high, default box 960×540) → the original as is
+    c = SendFlowClient({"function.video.transcoding": "Y", "function.video.transcoding.policy": "profile=high"}, [])
+    http = FakeHTTP([FakeResp(201, {"x-obs-oid": "V0"})])
+    res = NM.NativeMedia(c, http=http).send(chat, src, "clip.mp4")
+    assert "transcoded" not in res and src in http.reqs[0][3]["content"] and b'"name":"clip.mp4"' in http.reqs[0][3]["content"]
+    # flow 1: box 640×480 → 704×400 scaled to 640×363 (odd → coded 640×364), main 4.1, 30 fps, AAC mono 22050
+    c = SendFlowClient({"function.video.transcoding": "Y", "function.video.transcoding.policy": policy}, [])
+    http = FakeHTTP([FakeResp(201, {"x-obs-oid": "V1"})])
+    res = NM.NativeMedia(c, http=http).send(chat, src, "clip.mp4")
+    t = res["transcoded"]
+    src_rate = NM.mac_video_probe(src, "clip.mp4")["video_bitrate"]
+    assert (t["width"], t["height"], t["profile"]) == (640, 363, "main")
+    assert t["video_bitrate"] == (int(src_rate) if src_rate < 300000 else 200000)
+    assert t["audio"]["channels"] == 1 and t["audio"]["sample_rate"] == 22050 and t["audio"]["bitrate"] == 66000
+    name = res["name"]
+    assert name.startswith("l") and name.endswith(".mp4") and len(name) == 41
+    body = http.reqs[0][3]["content"]
+    assert ('"name":"%s"' % name).encode() in body and ('filename="%s"' % name).encode() in body
+    assert ('"audlen":"%d","duration":"%d"}' % (orig_ms, orig_ms)).encode() in body       # the original's
+    out = part(body)
+    assert out != src and len(out) == res["size"]
+    v, a = ffinfo(out)
+    assert v["codec_name"] == "h264" and v["profile"] == "Main" and v["level"] == 41
+    assert (v["width"], v["height"], v["r_frame_rate"]) == (640, 364, "30/1")
+    assert a["codec_name"] == "aac" and a["channels"] == 1 and a["sample_rate"] == "22050"
+    # flow 2: thumbnail from the original, main / hash = the output (baseName l<UUID>), DURATION / FILE_SIZE of it
+    c = Flow2Client()
+    c.cmap = {"function.media.message.flow.v2.video": "Y", "function.video.transcoding": "Y",
+              "function.video.transcoding.policy": policy}
+    c.answers = [{"flowMap": {2: 2}, "cacheTtlMillis": 60000}]
+    http = FakeHTTP([FakeResp(201, {"x-obs-oid": "VOID"}), FakeResp(201, {"x-obs-oid": "VOID__ud-preview"}),
+                     FakeResp(201, {"x-obs-oid": "VOID__ud-hash"})])
+    res = NM.NativeMedia(c, http=http).send(chat, src, "/x/clip.mp4")
+    assert res["flow"] == 2 and res["transcoded"]["height"] == 363
+    up, hn = res["upload_name"], res["hash_name"]
+    assert up.startswith("l") and up.split("_")[0] == hn.split("_")[0] and len(up.split("_")[0]) == 37
+    (_, _, _, k1), (_, _, _, k2), _ = http.reqs
+    meta = c.sent[0][3]
+    out = NM.decrypt_media(part(k1["content"]), meta["ENC_KM"], True)
+    assert out != src and meta["FILE_SIZE"] == str(len(out)) == str(res["size"])
+    assert meta["DURATION"] == str(NM.mac_classify(out, "x.mp4")["duration_ms"]) == str(res["duration_ms"])
+    from PIL import Image
+    import io
+    thumb = Image.open(io.BytesIO(NM.decrypt_media(part(k2["content"]), meta["ENC_KM"])))
+    assert thumb.size == NM.mac_thumb_size(704, 400)                       # from the original
+    # ffmpeg missing → refused
+    with NoFF():
+        c = SendFlowClient({"function.video.transcoding": "Y", "function.video.transcoding.policy": policy}, [])
+        http = FakeHTTP([])
+        raises(NM.MediaUnsupported, NM.NativeMedia(c, http=http).send, chat, src, "clip.mp4")
+        assert not http.reqs
 
 
 if __name__ == "__main__":

@@ -50,6 +50,8 @@ _EXT_BY_MIME = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", 
                 "application/pdf": ".pdf"}
 _DEFAULT_EXT = {1: ".jpg", 2: ".mp4", 3: ".m4a", 14: ""}
 _MENTION_TOKEN = re.compile(r"\{@(all|[URC][0-9A-Za-z_\-]{20,})\}", re.I)
+# Square (m…) chats mention members by squareMemberMid (mid type p, LINE for Mac 0x101cd5d00)
+_SQUARE_MENTION_TOKEN = re.compile(r"\{@(all|p[0-9A-Za-z_\-]{20,})\}", re.I)
 
 
 # ── helpers (no account state) ──
@@ -107,10 +109,10 @@ def readers(message_id: str, ranges: dict) -> list[str]:
             if any(int(r.get("startMessageId") or 0) < mid <= int(r.get("endMessageId") or 0) for r in rs or [])]
 
 
-def parse_mentions(text: str) -> list:
-    """Split text at {@<mid>} / {@all} into compose_mentions parts."""
+def parse_mentions(text: str, square: bool = False) -> list:
+    """Split text at {@<mid>} / {@all} into compose_mentions parts (square: p… member mids)."""
     parts, pos = [], 0
-    for m in _MENTION_TOKEN.finditer(text):
+    for m in (_SQUARE_MENTION_TOKEN if square else _MENTION_TOKEN).finditer(text):
         if m.start() > pos:
             parts.append(text[pos:m.start()])
         tok = m.group(1)
@@ -703,16 +705,25 @@ class Account:
         with self._lock:
             if not text.strip():
                 raise ValueError("text is empty")
-            parts = parse_mentions(text)
+            square = chat_kind(chat_id) == "square" and self.b.square_mentions_supported
+            parts = parse_mentions(text, square=square)
             meta = None
+            if square and any(m.group(1).lower() != "all" for m in _MENTION_TOKEN.finditer(text)):
+                raise ValueError("in Square chats mention members by their squareMemberMid "
+                                 "({@p…}, from line_get_group_members), not by a LINE mid")
             if any(not isinstance(x, str) for x in parts):
-                if chat_kind(chat_id) not in ("group", "room"):
-                    raise ValueError("mentions only work in groups")
                 tagged = [x for x in parts if isinstance(x, dict) and "mid" in x]
-                # 3.7.2 labels a mention with the contact's own displayName (not your nickname)
-                contacts = self.b.contacts([x["mid"] for x in tagged]) if tagged else {}
-                for x in tagged:
-                    x["name"] = (contacts.get(x["mid"]) or {}).get("displayName") or "Unknown"
+                if square:
+                    self._square_mention_names(chat_id, parts, tagged)
+                elif chat_kind(chat_id) not in ("group", "room"):
+                    raise ValueError("mentions only work in groups" + (
+                        f" (Square chats: not supported on {self.platform})"
+                        if chat_kind(chat_id) == "square" else ""))
+                else:
+                    # 3.7.2 labels a mention with the contact's own displayName (not your nickname)
+                    contacts = self.b.contacts([x["mid"] for x in tagged]) if tagged else {}
+                    for x in tagged:
+                        x["name"] = (contacts.get(x["mid"]) or {}).get("displayName") or "Unknown"
                 text, meta = self.b.compose_mentions(parts)
             self.pacer.before_send(chat_id, text)
             res = self.b.send_text(chat_id, text, meta, reply_to_message_id) or {}
@@ -726,6 +737,22 @@ class Account:
             return {"sent": True, "message_id": res.get("id"), "time": iso_time(res.get("createdTime")),
                     "encrypted": bool((res.get("contentMetadata") or {}).get("e2eeVersion"))
                     or self.b.is_e2ee_chat(chat_id)}
+
+    def _square_mention_names(self, chat_id: str, parts: list, tagged: list) -> None:
+        """LINE for Mac labels a Square mention with the SquareMember's displayName (0x1009f5074,
+        key "displayName" on line::SquareMemberExt) and puts its squareMemberMid in M; @All in a
+        Square chat depends on the server flag "function.square.chatroom.allmention.enabled"
+        (0x100963874), which this client does not have, so it is refused."""
+        if any(isinstance(x, dict) and x.get("all") for x in parts):
+            raise ValueError("@all in Square chats is not supported: LINE for Mac gates it on a "
+                             "server setting (function.square.chatroom.allmention.enabled) this "
+                             "client does not read")
+        names = {r["mid"]: r.get("display_name") or "" for r in self.b.square_members(chat_id)["members"]}
+        for x in tagged:
+            if x["mid"] not in names:
+                raise LookupError(f"{x['mid']} is not a member of this Square chat "
+                                  "(see line_get_group_members)")
+            x["name"] = names[x["mid"]] or "Unknown"
 
     def send_media(self, chat_id: str, file_path: str, quality: str = "original", as_file: bool = False) -> dict:
         """Send a local image ("original" / "standard") or file (as_file, video, audio, others)."""
@@ -800,7 +827,8 @@ class Account:
                                   "session can be unsent (chat history is not read from the server)")
             if msg.get("from") != self.mid:
                 raise ValueError("only your own messages can be unsent")
-            limit = self.b.unsend_time_limit_ms()
+            limit = (self.b.unsend_time_limit_ms(chat_id) if getattr(self.b, "unsend_limit_per_chat", False)
+                     else self.b.unsend_time_limit_ms())
             if int(time.time() * 1000) > int(msg.get("createdTime") or 0) + limit:
                 raise ValueError(f"too late to unsend (limit {limit // 60000} min after sending)")
             self.pacer.before_unsend()
