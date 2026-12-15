@@ -113,6 +113,9 @@ class SquareService:
         self.message_chat: dict[str, str] = {}      # message id → squareChatMid (for unsend)
         self.sync_tokens: dict[str, str] = {}       # message id → its event's syncToken (paging)
         self.opened: set[str] = set()               # chats whose events were fetched (flow A)
+        # squareChatMid → {sMemberMid: latest read message id}, from notifiedMarkAsRead events
+        # (the app's ChatReadCounter history for Square chats, AUDIT_MAC_SQUARE §12)
+        self.read_marks: dict[str, dict[str, int]] = {}
 
     def _call(self, method: str, request: list):
         return self.c.call(method, [[12, 1, request]], path=SQ_PATH)
@@ -174,6 +177,8 @@ class SquareService:
             if not isinstance(ev, dict) or not isinstance(ev.get(3), dict):
                 continue
             payload = ev[3]
+            if isinstance(payload.get(7), dict):
+                self._mark_read_event(chat_mid, payload[7])
             for fid, name_fid in ((1, 3), (2, 4)):
                 body = payload.get(fid)
                 if not isinstance(body, dict):
@@ -191,6 +196,25 @@ class SquareService:
                 self.message_chat[m["id"]] = chat_mid
                 msgs.append(m)
         return msgs
+
+    def _mark_read_event(self, chat_mid: str, body: dict) -> None:
+        """payload 7 notifiedMarkAsRead (union case 0x10285a438 → read 0x102851308):
+        {1 squareChatMid, 2 sMemberMid, 4 messageId}. SquareMergeTask turns it into a Talk
+        operation 55 {param1 squareChatMid, param2 sMemberMid, param3 messageId} (0x1025a7b88–
+        0x1025a7c20) for ChatServiceImpl's ChatMergeTask, whose op-55 path ends in
+        ChatReadCounter::updateHistoryByRead 0x101d4305c: the member's read position only moves
+        forward (new id > last, else "update history by read failed")."""
+        chat = _s(body.get(1)) or chat_mid
+        member, mid = _s(body.get(2)), _s(body.get(4))
+        try:
+            n = int(mid or "")
+        except ValueError:
+            return
+        if not member or n <= 0:
+            return
+        marks = self.read_marks.setdefault(chat, {})
+        if n > marks.get(member, 0):
+            marks[member] = n
 
     def fetch_chat_events(self, chat_mid: str, sync_token: str = "", continuation_token: str = "",
                           subscription_id: int = 0) -> tuple[list[dict], dict]:

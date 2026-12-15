@@ -379,14 +379,19 @@ class NativeBackend(Backend):
 
     def read_ranges(self, chat_id):
         if is_square_chat(chat_id):
-            # LINE for Mac's read counter does load Square chats (loadReadCounter 0x101d05f0c: mid
-            # type 4 → "[ChatReadCounter] square chat db load", then the same local-DB load), but
-            # which Square request or event fills that history was not traced, and SquareService
-            # has no getMessageReadRange: no read counts for Square chats.
-            raise SquareUnsupported("read status is not available for Square chats: LINE for Mac "
-                                    "keeps their read counts in its local database, and the Square "
-                                    "request that fills it was not traced (there is no Square "
-                                    "getMessageReadRange)")
+            # No Square getMessageReadRange: LINE for Mac's ChatReadCounter history for a Square
+            # chat is filled only by notifiedMarkAsRead events of fetchSquareChatEvents (payload 7
+            # → SquareMergeTask op 55 → updateHistoryByRead 0x101d4305c; AUDIT_MAC_SQUARE §12).
+            # A member's record is {start 0, last = read message id} (0x101d42754) and
+            # getReadCount 0x101cea9e4 counts members with start <= id <= last. Only the events
+            # already fetched are used; a chat not opened this session is opened once (the same
+            # fetchSquareChatEvents the app sends on opening it). The own member is left out.
+            if chat_id not in self.square.opened:
+                self.recent_messages(chat_id)
+            me = self.square.my_member_mid(chat_id)
+            return {member: [{"startMessageId": 0, "endMessageId": last}]
+                    for member, last in (self.square.read_marks.get(chat_id) or {}).items()
+                    if member != me}
         ranges = {}
         for item in self.c.get_message_read_range([chat_id]) or []:
             if (item or {}).get("chatId", chat_id) == chat_id:

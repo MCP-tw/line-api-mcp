@@ -53,6 +53,10 @@ SENDING
     (Message.contentMetadata GID / GSEQ / GTOTAL), the first with GID "0", the rest with the
     x-line-message-gid of the first answer; flow 2 the metadata carries GID / GSEQ / GTOTAL, the
     first GID "0", the rest the GID of the first sendMessage response (§17.2).
+    Square chats (m…, AUDIT_MAC_SQUARE §11): always flow 1 (0x101d730e8, no request), the same
+    upload on /r/g2/m/reqseq with tomid = squareChatMid; a grouped image's meta goes in
+    X-Square-Meta (configMap function.square.chatroom.multiple.image.grouping); the server
+    creates the message (no SquareService sendMessage). Square threads (t…) are refused.
     Flow 2 audio (_send_mac_audio_flow2, §17.1): only with function.video.transcoding = Y; a
     ".m4a" ≤ 16 kbit/s ≤ 16 kHz as is, else ffmpeg M4A (AAC mono ≤ 16 kHz, ≤ 16 kbit/s / 14000)
     as "l<UUID>.m4a"; one upload on ema, metadata e2eeVersion / SID / DURATION / FILE_SIZE / OID.
@@ -89,7 +93,7 @@ DOWNLOAD
     (type 1, embedded config obs.line-apps.com) WITHOUT any query:
         https://obs.line-apps.com/r/{svc}/{sid}/{oid}{suffix}
       flow      mac_media_flow(): 0x101cf2f18, 2 when e2eeVersion or e2eeMark is 2, else 1
-      svc       "talk" (0x10033b694; Square chats use another value and are not supported)
+      svc       "talk"; Square chats (m…) "g2" (0x10033b694, AUDIT_MAC_SQUARE §9)
       sid / oid flow 2: SID / OID (0x101d23a88 / 0x101d239c0); flow 1: "m" / message id
       E2EE      sid in emi / emv / ema / emf (0x102013964, FileTransManager vt+0x318)
       suffix    original (vt+0x328 kind, non-E2EE images only, 0x102023950):
@@ -318,8 +322,9 @@ SEND_DISABLED = {
             "video (flow 1 and 2) and audio (flow 1; flow 2 when the server asks for transcoding) are sent as the "
             "app classifies them (MediaCheck; containers outside MP4 / MOV / M4A, flow-2 video and flow-2 audio "
             "need ffmpeg / ffprobe; so does video when the server asks for transcoding, re-encoded like the app's export). "
+            "Square chats (m…) always use flow 1 (upload on /r/g2/m/reqseq, AUDIT_MAC_SQUARE §11). "
             "Off: flow-2 audio without transcoding (the app's message has no OID), video transcoding with the "
-            "default policy profile (the app's export throws), Square chats and standard quality "
+            "default policy profile (the app's export throws), Square threads (t…) and standard quality "
             "(AUDIT_MAC_MEDIA §10–§18)."),
     "android": ("LINE for Android: images (single or as a group, flow V1 or V2), files (as_file=True, V1 / V2), "
                 "MP4 / M4A audio as voice messages and videos (re-encoded with ffmpeg to the app's "
@@ -1869,9 +1874,11 @@ class NativeMedia:
           (0x101f5f5b4..0x101f5f614). A failed request fails the message (MediaFlowFailed).
         The app keeps the cache in its chat database; here it is kept per process, and the local
         clock stands in for the server clock (SessionManager vt+0x178)."""
+        if _mac_is_square(chat_mid):
+            # checkMediaMessageFlow 0x101d730e8: isSquareChat → 0x101d7314c callback(true, 1), no request
+            return 1
         if chat_mid[:1].lower() not in ("u", "c", "r"):
-            raise MediaUnsupported("only user / group / room chats are supported (Square chats always use "
-                                   "flow 1 in the app, but their upload is not implemented)")
+            raise MediaUnsupported("only user / group / room / Square chats (u… / c… / r… / m…) are supported")
         flag = MAC_FLOW_FLAGS.get(content_type)
         if not flag or str(self._mac_config_map().get(flag) or "").lower() != "y":
             return 1
@@ -1962,7 +1969,9 @@ class NativeMedia:
         prepared = [self._mac_prepare(to, d, n, False, photo_resolution) for d, n in zip(items, names)]
         flows = [self._mac_flow_checked(to, it) for it in prepared]
         groups = []
-        if str(self._mac_config_map().get(MAC_GROUP_FLAG) or "").lower() == "y":
+        # 0x100c90cd4: Square chat types (0x10033caf8) read their own configMap key (0x100305274)
+        group_flag = MAC_SQUARE_GROUP_FLAG if _mac_is_square(to) else MAC_GROUP_FLAG
+        if str(self._mac_config_map().get(group_flag) or "").lower() == "y":
             groups = mac_group_plan([it["plan"]["kind"] == "image" and not it["plan"]["animated"]
                                      for it in prepared])
         member = {}
@@ -2000,12 +2009,11 @@ class NativeMedia:
         return results
 
     def _mac_prepare(self, to: str, data: bytes, name: str, as_file: bool, photo_resolution: str) -> dict:
-        if to and _mac_is_square(to):
-            raise MediaUnsupported("sending media to a Square chat (m…) is not supported on LINE for Mac "
-                                   "here: the app always uploads Square media with flow 1 (0x101ce785c) and its Square "
-                                   "upload (X-Square-Meta) is not implemented; use the Android login for Square media")
-        if not to or to[:1].lower() not in ("u", "c", "r"):
-            raise MediaUnsupported("only user / group / room chats (u… / c… / r…) are supported")
+        # Square chats (m…, isSquareChat 0x101ce785c) go through the same flow-1 upload with svc "g2"
+        # (AUDIT_MAC_SQUARE §11); Square threads (t…) are not sent.
+        if not to or to[:1].lower() not in ("u", "c", "r", "m"):
+            raise MediaUnsupported("only user / group / room / Square chats (u… / c… / r… / m…) are supported "
+                                   "(Square threads are not)")
         if not data:
             raise ValueError("file is empty")                 # "[MediaCheck] : file size = 0"
         if len(data) > MAC_FILE_MAX_BYTES:                   # "[MediaCheck] : FILE SIZE LIMIT" (opts+0x08)
@@ -2086,7 +2094,12 @@ class NativeMedia:
                          plan: dict | None, group: dict | None = None) -> dict:
         """One flow-1 upload (UploadContentTask::uploadContent): POST /r/talk/m/reqseq multipart.
         A grouped image adds X-Talk-Meta (mac_group_talk_meta of GID / GSEQ / GTOTAL) before
-        X-Line-Mid (startUpload 0x1020277ec)."""
+        X-Line-Mid (startUpload 0x1020277ec).
+        Square chat (m…, AUDIT_MAC_SQUARE §11): svc "g2" (0x101d29f5c) → POST /r/g2/m/reqseq, tomid =
+        squareChatMid; the same meta string goes into the X-Square-Meta param instead (0x10201f4ec
+        strcmp svc "g2" → 0x10201f510), so the header is X-Square-Meta (0x10202790c, only when
+        non-empty, i.e. only for a grouped image); everything else is identical."""
+        square = _mac_is_square(to)
         what = {CT_IMAGE: "image", CT_VIDEO: "video", CT_AUDIO: "audio"}.get(content_type, "file")
         seq_of = getattr(self.c, "_send_message_seq", None)
         if seq_of is None:
@@ -2101,27 +2114,29 @@ class NativeMedia:
         body, multipart_type = mac_multipart(params, upload_name, body_bytes)
         headers = {}
         if group:
-            headers["x-talk-meta"] = mac_group_talk_meta(group)
+            headers["x-square-meta" if square else "x-talk-meta"] = mac_group_talk_meta(group)
         headers.update({"x-line-mid": "", "x-line-access": self._obs_token(), "connection": "Keep-Alive",
                         "content-type": multipart_type, **self._identity()})
         lal = self._mac_lal()
         if lal:
             headers["x-lal"] = lal
         headers["accept-encoding"] = "gzip, deflate"
-        r = self.http.request("POST", OBS_BASE + MAC_LEGACY_UPLOAD_PATH, headers=headers, content=body)
+        path = MAC_SQUARE_UPLOAD_PATH if square else MAC_LEGACY_UPLOAD_PATH
+        r = self.http.request("POST", OBS_BASE + path, headers=headers, content=body)
         if r.status_code == 401:
             self._drop_token()
             raise PermissionError("OBS rejected the upload (401); the token was dropped, nothing was retried")
         if r.status_code != 201:                         # onContentUploaded 0x101fcb594: success == 201
-            raise RuntimeError(f"OBS upload failed: HTTP {r.status_code}"
-                               + (f" ({_header_ci(r.headers, 'x-line-obs-talk-exception')})"
-                                  if _header_ci(r.headers, "x-line-obs-talk-exception") else ""))
+            # upload done 0x102025fac reads x-line-obs-talk-exception and x-line-obs-square-exception
+            exc = _header_ci(r.headers, "x-line-obs-talk-exception") or \
+                _header_ci(r.headers, "x-line-obs-square-exception")
+            raise RuntimeError(f"OBS upload failed: HTTP {r.status_code}" + (f" ({exc})" if exc else ""))
         oid = _header_ci(r.headers, "x-obs-oid")
         if not oid:
             raise RuntimeError("OBS upload answered 201 without x-obs-oid (no message id)")
         out = {"id": oid, "flow": 1, "content_type": content_type, "name": fname, "contentMetadata": {},
                "reqseq": seq, "gid": _header_ci(r.headers, "x-line-message-gid"),
-               "notes": ["sent like LINE for Mac flow 1: one multipart POST to /r/talk/m/reqseq; the server "
+               "notes": [f"sent like LINE for Mac flow 1: one multipart POST to {path}; the server "
                          "creates the message (its id is the x-obs-oid answer), no sendMessage"]}
         if plan and content_type == CT_IMAGE:
             out.update(upload_name=upload_name, animated=plan["animated"], width=plan["width"],
@@ -2998,6 +3013,7 @@ class NativeMedia:
 # ── Mac flow 1 file upload: request pieces (AUDIT_MAC_MEDIA §5) ──
 
 MAC_LEGACY_UPLOAD_PATH = "/r/talk/m/reqseq"        # 0x10201273c with svc talk, sid "m", oid "reqseq"
+MAC_SQUARE_UPLOAD_PATH = "/r/g2/m/reqseq"          # uploadContent svc 0x101d29f5c: toType Square (0x101ce7818) → "g2"
 MAC_BOUNDARY = "------b122508--"                   # 0x1059b86ff
 MAC_FILE_MAX_BYTES = 209715200                     # MediaCheck opts +0x08 / +0x20 (200 MB)
 # extension → MIME (0x1005bc4f8, table 0x105d65088, 73 entries; anything else application/octet-stream)
@@ -3460,6 +3476,7 @@ MAC_VIDEO_MAX_MS, MAC_VIDEO_MAX_BYTES = 300_000, 209_715_200      # opts+0x30, o
 MAC_AUDIO_MAX_MS, MAC_AUDIO_MAX_BYTES = 1_800_000, 31_457_280     # opts+0x28, opts+0x18
 MAC_TRANSCODE_FLAG = "function.video.transcoding"                  # 0x100c9c930 (strcasecmp "Y")
 MAC_GROUP_FLAG = "function.chatroom.multiple.image.grouping"       # 0x100305204 (u / c / r chats)
+MAC_SQUARE_GROUP_FLAG = "function.square.chatroom.multiple.image.grouping"  # 0x100305274 (Square, 0x10033caf8)
 MAC_GROUP_MAX = 10                                                 # 0x100c908b8, 0x101ceece4
 MAC_GROUP_FIRST_GID = "0"                                          # 0x1058f5814 (updateMessageGroupId)
 # containers AVFoundation may open whose result (tracks, duration) is not reproduced here

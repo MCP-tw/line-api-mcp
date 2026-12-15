@@ -90,6 +90,7 @@ class Resp:
 class FakeLegy:
     def __init__(self):
         self.calls = []          # (path, name, args, raw body)
+        self.read_events = []    # extra notifiedMarkAsRead (payload 7) events for flow A
 
     def close(self):
         pass
@@ -129,6 +130,10 @@ class FakeLegy:
                [[10, 1, 1700000000005], [8, 2, 1],
                 [12, 3, [[12, 2, [[11, 1, CHAT], [12, 2, sq_message("902", MY_MEMBER, "我的", t=1700000000005)],
                                   [8, 3, 7], [11, 4, "我"]]]]], [11, 4, "SYNC2"]]]
+        for i, (member, msg_id) in enumerate(self.read_events):
+            evs.append([[10, 1, 1700000000010 + i], [8, 2, 6],
+                        [12, 3, [[12, 7, [[11, 1, CHAT], [11, 2, member], [11, 4, msg_id]]]]],
+                        [11, 4, f"SYNCR{i}"]])
         return [[12, 0, [[12, 1, [[10, 1, 5], [10, 2, 60000]]], [15, 2, [12, evs]],
                          [11, 3, "S2"], [11, 4, ""]]]]
 
@@ -248,7 +253,7 @@ def test_account_routes_square_chats():
         assert r["kind"] == "square" and r["chat_name"] == "測試社群"
         texts = [(m["text"], m["is_me"], m["from_name"]) for m in r["messages"]]
         assert texts == [("哈囉", False, "路人"), ("我的", True, "我")], texts
-        assert "read_count" not in r["messages"][1]
+        assert r["messages"][1]["read_count"] == 0   # no notifiedMarkAsRead events fetched
         # the read receipt is SquareService.markAsRead with the newest incoming message
         assert fake.calls[-1][1] == "markAsRead" and fake.calls[-1][2][1][4] == b"901"
         assert not any(x[1] in ("sendChatChecked", "getMessageReadRange") for x in fake.calls)
@@ -338,22 +343,179 @@ def test_square_media_download_uses_g2():
     assert mac_download_target(m)[0] == "/r/talk/m/5"
 
 
-def test_mac_send_media_square_refused_and_case_insensitive():
+def test_mac_send_media_square_prepare_and_case_insensitive():
     from src.native.media import MediaUnsupported
     with tempfile.TemporaryDirectory() as d:
         c, fake = make(Path(d))
         for to in (CHAT, CHAT.upper()):
+            assert c.media._mac_prepare(to, b"x", "a.txt", False, "original")["plan"]["kind"] == "file"
+        for to in ("t" + "1" * 32, SQUARE, MY_MEMBER):          # Square thread / square / member: refused
             try:
-                c.media._mac_prepare(to, b"x", "a.txt", True, "original")
+                c.media._mac_prepare(to, b"x", "a.txt", False, "original")
                 raise AssertionError("must refuse")
             except MediaUnsupported as e:
-                assert "Android" in str(e)
+                assert "m…" in str(e)
         try:
             c.media._mac_prepare(ME.upper(), b"", "a.txt", True, "original")
             raise AssertionError("must fail on the empty file")
         except ValueError as e:
             assert "empty" in str(e)
         assert not fake.calls
+
+
+# ── Square media send on LINE for Mac (AUDIT_MAC_SQUARE §11): flow 1 on /r/g2/m/reqseq ──
+
+class _ObsResp:
+    def __init__(self, status=201, headers=None):
+        self.status_code, self.headers, self.content = status, headers or {}, b""
+
+
+class _ObsHTTP:
+    def __init__(self, responses):
+        self.reqs, self.responses = [], list(responses)
+
+    def request(self, method, url, headers=None, **kw):
+        self.reqs.append((method, url, dict(headers or {}), kw))
+        return self.responses.pop(0)
+
+
+class _SqMediaClient:
+    """Enough of NativeClient for NativeMedia's Mac flow-1 upload; any Thrift call fails."""
+
+    def __init__(self, cmap):
+        import tempfile as _t
+        self.cmap, self._dir, self.seqs, self.flow_asked = cmap, _t.mkdtemp(), iter(range(41, 100)), []
+
+        class _Dev:
+            name = "mac"
+
+            def media_headers(self):
+                return {"user-agent": "UA", "x-line-application": "APP"}
+
+            def headers(self):
+                return {"x-lal": "zh-Hant_TW"}
+        self.device = _Dev()
+
+    def cache_path(self):
+        from src.native import sync_cache
+        p = Path(self._dir) / "cache.json"
+        sync_cache.save(p, {"configurations": {"configMap": self.cmap}})
+        return p
+
+    def acquire_encrypted_access_token(self, ft):
+        assert ft == 2
+        return "3600\x1eENC\x1fTOKEN"
+
+    def _send_message_seq(self):
+        return next(self.seqs)
+
+    def determine_media_message_flow(self, chat):
+        raise AssertionError("Square: checkMediaMessageFlow answers 1 without a request (0x101d730e8)")
+
+    def send_message(self, *a, **kw):
+        raise AssertionError("flow 1: the server creates the message, no sendMessage")
+
+
+ALL_V2 = {f"function.media.message.flow.v2.{k}": "Y" for k in ("image", "video", "audio", "file")}
+
+
+def _params(kw):
+    import json
+    return json.loads(kw["content"].split(b"\r\n\r\n", 1)[1].split(b"\r\n", 1)[0])
+
+
+def test_square_media_flow1_file_and_audio():
+    from src.native import media as NM
+    from test_native_media_offline import _mac_mp4
+    c = _SqMediaClient(dict(ALL_V2))          # v2 flags on: Square still flow 1, nothing asked
+    http = _ObsHTTP([_ObsResp(201, {"x-obs-oid": "SQ1"}), _ObsResp(201, {"x-obs-oid": "SQ2"})])
+    m = NM.NativeMedia(c, http=http)
+    assert m.mac_media_message_flow(CHAT, 1) == 1 and m.mac_media_message_flow(CHAT.upper(), 14) == 1
+    res = m.send(CHAT, b"%PDF-1.4 x", "doc.pdf")
+    assert res["id"] == "SQ1" and res["flow"] == 1 and res["content_type"] == 14 and res["reqseq"] == 41
+    method, url, headers, kw = http.reqs[0]
+    assert method == "POST" and url == "https://obs.line-apps.com/r/g2/m/reqseq"
+    assert list(headers) == ["x-line-mid", "x-line-access", "connection", "content-type", "user-agent",
+                             "x-line-application", "x-lal", "accept-encoding"]       # no X-Square-Meta alone
+    assert _params(kw) == {"type": "file", "ver": "2.0", "name": "doc.pdf", "oid": "reqseq", "reqseq": "41",
+                           "tomid": CHAT}
+    assert "/r/g2/m/reqseq" in res["notes"][0]
+    res = m.send(CHAT, _mac_mp4(5000, video=False), "voice.m4a")
+    assert res["content_type"] == 3 and http.reqs[1][1].endswith("/r/g2/m/reqseq")
+    p = _params(http.reqs[1][3])
+    assert list(p) == ["type", "ver", "name", "oid", "reqseq", "tomid", "audlen", "duration"]
+    assert p["type"] == "audio" and p["tomid"] == CHAT and p["audlen"] == p["duration"] == "5000"
+    # an error answer: the Square exception header is reported
+    http.responses.append(_ObsResp(400, {"x-line-obs-square-exception": '{"errorCode":"X"}'}))
+    try:
+        m.send(CHAT, b"x", "a.txt")
+        raise AssertionError("must fail")
+    except RuntimeError as e:
+        assert "errorCode" in str(e)
+
+
+def test_square_media_image_group_uses_square_meta_and_flag():
+    from src.native import media as NM
+    from test_native_media_offline import _jpeg_bytes, _talk_meta_map
+    j = _jpeg_bytes()
+    # the Talk grouping flag does not group Square images (0x100c90cd4 → 0x100305274)
+    c = _SqMediaClient({NM.MAC_GROUP_FLAG: "Y"})
+    http = _ObsHTTP([_ObsResp(201, {"x-obs-oid": "A"}), _ObsResp(201, {"x-obs-oid": "B"})])
+    NM.NativeMedia(c, http=http).send_images(CHAT, [j, j], True, ["a.jpg", "b.jpg"])
+    assert all("x-square-meta" not in h and "x-talk-meta" not in h for _, _, h, _ in http.reqs)
+    c = _SqMediaClient({NM.MAC_SQUARE_GROUP_FLAG: "y"})
+    http = _ObsHTTP([_ObsResp(201, {"x-obs-oid": "A", "x-line-message-gid": "GG"}),
+                     _ObsResp(201, {"x-obs-oid": "B"})])
+    res = NM.NativeMedia(c, http=http).send_images(CHAT, [j, j], True, ["a.jpg", "b.jpg"])
+    assert [r["id"] for r in res] == ["A", "B"]
+    metas = []
+    for _, url, h, kw in http.reqs:
+        assert url == "https://obs.line-apps.com/r/g2/m/reqseq" and "x-talk-meta" not in h
+        assert list(h)[:3] == ["x-square-meta", "x-line-mid", "x-line-access"]
+        assert _params(kw)["tomid"] == CHAT and _params(kw)["type"] == "image"
+        metas.append(_talk_meta_map(h["x-square-meta"]))
+    assert metas == [{"GID": "0", "GSEQ": "1", "GTOTAL": "2"}, {"GID": "GG", "GSEQ": "2", "GTOTAL": "2"}]
+
+
+def test_square_video_transcode_rules_apply():
+    """§18 applies to Square too (shouldTranscode 0x100c9c698 has no chat check): with
+    function.video.transcoding = Y and no ffmpeg, refused before any upload; without the flag the
+    original goes up as flow 1 (no thumbnail, no metadata)."""
+    from src.native import media as NM
+    from test_native_media_offline import _mac_mp4
+    video = _mac_mp4(12345)
+    orig = NM.mac_ff
+    NM.mac_ff = lambda tool: None
+    try:
+        c = _SqMediaClient({NM.MAC_TRANSCODE_FLAG: "Y"})
+        http = _ObsHTTP([])
+        try:
+            NM.NativeMedia(c, http=http).send(CHAT, video, "v.mp4")
+            raise AssertionError("must refuse")
+        except NM.MediaUnsupported as e:
+            assert "transcod" in str(e) and not http.reqs
+    finally:
+        NM.mac_ff = orig
+    c = _SqMediaClient({})
+    http = _ObsHTTP([_ObsResp(201, {"x-obs-oid": "V"})])
+    res = NM.NativeMedia(c, http=http).send(CHAT, video, "v.mp4")
+    assert res["content_type"] == 2 and res["contentMetadata"] == {} and len(http.reqs) == 1
+    assert http.reqs[0][1].endswith("/r/g2/m/reqseq") and _params(http.reqs[0][3])["type"] == "video"
+
+
+def test_square_media_through_account_and_mac_backend():
+    with tempfile.TemporaryDirectory() as d:
+        acc, b, c, fake = _account(Path(d))
+        assert b.media_send_supported
+        http = _ObsHTTP([_ObsResp(201, {"x-obs-oid": "SQM"})])
+        c.media.http, c.media._obs_token = http, (lambda feature_type=2: "TOK")
+        f = Path(d) / "note.txt"
+        f.write_bytes(b"hello")
+        out = acc.send_media(CHAT, str(f))
+        assert out["sent"] and out["message_id"] == "SQM" and out["sent_as"] == "file"
+        assert http.reqs[0][1] == "https://obs.line-apps.com/r/g2/m/reqseq"
+        assert _params(http.reqs[0][3])["tomid"] == CHAT
+        assert not any(n == "sendMessage" for _, n, _, _ in fake.calls)
 
 
 def test_square_reply_bytes():
@@ -402,13 +564,27 @@ def test_square_mentions_use_member_mid_and_name():
         assert list(json.loads(meta["MENTION"])["MENTIONEES"][0]) == ["M", "S", "E"]   # Mac order
         n = len(fake.calls)
         for text, err in (("hi {@" + "u" + "c" * 32 + "}", ValueError),      # a LINE mid in a Square
-                          ("hi {@all}", ValueError),                          # server-gated @All
+                          ("hi {@all}", ValueError),                          # needs SquareAuthority
                           ("hi {@" + "p" + "c" * 32 + "}", LookupError)):     # not a member
             try:
                 a.send_message(CHAT, text)
                 raise AssertionError("must refuse: " + text)
             except err:
                 pass
+        assert "sendMessage" not in [x[1] for x in fake.calls[n:]]
+
+
+def test_square_all_mention_refused_for_authority():
+    """AUDIT_MAC_SQUARE §14: the configMap flag alone is not enough; LINE for Mac also checks the
+    Square's authority.sendAllMention against my role, which no Square request here returns."""
+    with tempfile.TemporaryDirectory() as d:
+        a, b, c, fake = _account(Path(d))
+        n = len(fake.calls)
+        try:
+            a.send_message(CHAT, "大家 {@all}")
+            raise AssertionError("must refuse")
+        except ValueError as e:
+            assert "sendAllMention" in str(e) and "SquareAuthority" in str(e)
         assert "sendMessage" not in [x[1] for x in fake.calls[n:]]
 
 
@@ -425,16 +601,41 @@ def test_square_mentions_capability_other_backends():
     assert acc.parse_mentions("a " + tok, square=True)[1] == {"mid": "p" + "c" * 32}
 
 
-def test_square_read_status_refused_with_reason():
+def test_square_read_status_from_mark_as_read_events():
+    third = "p" + "c" * 32
     with tempfile.TemporaryDirectory() as d:
         a, b, c, fake = _account(Path(d))
-        a.recent(CHAT)
-        try:
-            a.get_read_status(CHAT)
-            raise AssertionError("must refuse")
-        except SQ.SquareUnsupported as e:
-            assert "local database" in str(e)
-        assert "getMessageReadRange" not in [x[1] for x in fake.calls]
+        # OTHER read up to 902 (an older mark arriving later does not move it back), third only
+        # up to 901, and the own member's mark is not counted
+        fake.read_events = [(OTHER, "902"), (OTHER, "901"), (third, "901"), (MY_MEMBER, "902")]
+        r = a.get_read_status(CHAT)
+        names = [x[1] for x in fake.calls]
+        assert names.count("fetchSquareChatEvents") == 1, names        # no extra request
+        assert "getMessageReadRange" not in names
+        msgs = {m["id"]: m for m in r["messages"]}
+        assert list(msgs) == ["902"], r                                 # own messages only
+        assert msgs["902"]["read_count"] == 1, msgs
+        assert "not_read_by" not in msgs["902"] and r["member_count"] is None   # no member list
+        assert b.square.read_marks[CHAT] == {OTHER: 902, third: 901, MY_MEMBER: 902}
+        ranges = b.read_ranges(CHAT)
+        assert set(ranges) == {OTHER, third}
+        assert names == [x[1] for x in fake.calls][:len(names)] and len(fake.calls) == len(names)
+        # all messages: 901 was read by both others (the sender OTHER is left out by the account)
+        r = a.get_read_status(CHAT, mine_only=False)
+        got = {m["id"]: m["read_count"] for m in r["messages"]}
+        assert got == {"901": 1, "902": 1}, got
+        # get_messages shows the count on own messages
+        out = a.get_messages(CHAT, mark_as_read=False)
+        assert {m["id"]: m.get("read_count") for m in out["messages"] if m["is_me"]} == {"902": 1}
+
+
+def test_square_read_status_opens_chat_once():
+    with tempfile.TemporaryDirectory() as d:
+        a, b, c, fake = _account(Path(d))
+        fake.read_events = [(OTHER, "902")]
+        assert b.read_ranges(CHAT) == {OTHER: [{"startMessageId": 0, "endMessageId": 902}]}
+        b.read_ranges(CHAT)
+        assert [x[1] for x in fake.calls].count("fetchSquareChatEvents") == 1
 
 
 if __name__ == "__main__":

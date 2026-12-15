@@ -41,7 +41,7 @@ mcp = MCPServer(
         "messages for everyone (within the server's time limit, 24h by default): confirm first. "
         "line_logout signs this device out and deletes the local token and keys: confirm first. "
         "line_send_media sends a local file from the user's account: confirm recipient and file first. "
-        "Media to Square chats (m...) can only be sent on the Android login; the Mac login refuses it."
+        "Media to Square chats (m...) can be sent on the Mac and Android logins (the Mac login does not send to Square threads)."
     ),
 )
 
@@ -232,7 +232,9 @@ def line_send_message(chat_id: str, text: str, reply_to_message_id: str | None =
       {@all} for everyone; it becomes "@DisplayName " with LINE mention metadata. Max 20.
     - Square chats (m...) on the Mac login: replies work; mention a member with {@p...} (their
       Square member id from line_get_group_members; labelled with their Square display name).
-      LINE mids ({@U...}) and {@all} are refused in Square chats; other logins refuse Square mentions.
+      LINE mids ({@U...}) and {@all} are refused in Square chats (LINE for Mac allows @All only
+      when the Square's authority.sendAllMention covers your member role, data this client does
+      not receive); other logins refuse Square mentions.
     Encrypted automatically for Letter-Sealing chats. This really sends: confirm the
     recipient and text with the user first. Not idempotent — do not retry blindly.
     """
@@ -298,9 +300,10 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
     the per-member ranges also tell who, for any message. Checks message_ids (anyone's
     messages), or the latest `count` messages — only yours by default, everyone's with
     mine_only=false. The sender and you are left out of the lists. Read data is reused for
-    30 s; refresh=true reloads. Does not mark anything read. Square chats (m...) are refused:
-    LINE for Mac keeps Square read counts in its local database and the Square request that
-    fills it was not traced (there is no Square getMessageReadRange).
+    30 s; refresh=true reloads. Does not mark anything read. Square chats (m..., Mac login):
+    there is no Square getMessageReadRange; like LINE for Mac, counts come from the members'
+    read marks (notifiedMarkAsRead) in the chat's fetched events, so only reads that appear in
+    the latest events count, and there is no not_read_by list.
     """
     return _call(Account.get_read_status, chat_id, message_ids, count, mine_only, refresh)
 
@@ -308,10 +311,11 @@ def line_get_read_status(chat_id: str, message_ids: list[str] | None = None, cou
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=False, open_world_hint=True))
 def line_send_media(chat_id: str, file_path: str, quality: str = "original", as_file: bool = False) -> dict:
-    """Send a local image or file to a user (U...), group (C...) or Square chat (m..., Android login only), like attaching it in LINE.
+    """Send a local image or file to a user (U...), group (C...) or Square chat (m..., Mac/Android logins), like attaching it in LINE.
 
-    Square chats (m...): only on the LINE for Android login. The LINE for Mac login refuses them
-    (the Mac app's Square upload is not implemented) and nothing is sent.
+    Square chats (m...): on the LINE for Mac login they always use the legacy upload (to the
+    Square media service), like the Mac app; image groups there follow the server's Square
+    grouping setting; the Mac login does not send to Square threads.
 
     On the LINE for Mac login the file is classified and sent the way the Mac app does it: photos,
     video and audio, and other files, through the legacy or the encrypted upload as the server
@@ -356,7 +360,7 @@ def line_send_images(chat_id: str, file_paths: list[str], quality: str = "origin
     2..10 consecutive still images; GIFs and other files in the list go as their own messages. On
     the encrypted upload the group id comes from the first image's sendMessage reply; without one
     only the first image is sent and an error is raised. Square
-    chats (m...) are refused on the Mac login (Android only). Other logins return an error; send
+    chats (m...) work on both logins (Mac: legacy upload, the server's Square grouping setting). Other logins return an error; send
     the images one by one with line_send_media instead.
 
     - quality "original" (EXIF date / GPS cleared) or "standard" (max 1280x1280, JPEG).

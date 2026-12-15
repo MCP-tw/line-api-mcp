@@ -610,6 +610,8 @@ class Account:
                 members = [m for m in self._member_mids(self._group(chat_id)) if m != self.mid]
             elif is_user(chat_id):
                 members = [chat_id]
+            elif chat_kind(chat_id) == "square":
+                members = []        # Square: only members seen reading are known (no member list)
             else:
                 members = [m for m in ranges if m != self.mid]
             names = self.names(members + list(ranges))
@@ -740,13 +742,16 @@ class Account:
 
     def _square_mention_names(self, chat_id: str, parts: list, tagged: list) -> None:
         """LINE for Mac labels a Square mention with the SquareMember's displayName (0x1009f5074,
-        key "displayName" on line::SquareMemberExt) and puts its squareMemberMid in M; @All in a
-        Square chat depends on the server flag "function.square.chatroom.allmention.enabled"
-        (0x100963874), which this client does not have, so it is refused."""
+        key "displayName" on line::SquareMemberExt) and puts its squareMemberMid in M. @All in a
+        Square chat (0x100963638, AUDIT_MAC_SQUARE §14) needs configMap
+        "function.square.chatroom.allmention.enabled" == "Y" (which we have) AND SquareUtil's
+        checkAuthority(chat, 12) (0x100500680): my SquareMember role <= the Square's
+        authority.sendAllMention (0x102e33838). SquareAuthority comes with the Square record,
+        which none of our Square requests returns, so it is refused."""
         if any(isinstance(x, dict) and x.get("all") for x in parts):
-            raise ValueError("@all in Square chats is not supported: LINE for Mac gates it on a "
-                             "server setting (function.square.chatroom.allmention.enabled) this "
-                             "client does not read")
+            raise ValueError("@all in Square chats is not supported: LINE for Mac also requires "
+                             "the Square's authority.sendAllMention to allow your member role "
+                             "(SquareAuthority), which this client's Square requests do not return")
         names = {r["mid"]: r.get("display_name") or "" for r in self.b.square_members(chat_id)["members"]}
         for x in tagged:
             if x["mid"] not in names:
