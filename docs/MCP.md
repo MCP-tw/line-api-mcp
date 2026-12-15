@@ -7,6 +7,33 @@ every platform. `LINE_PLATFORM` picks the platform: `chrome` (default, [CHROME.m
 [ANDROID.md](ANDROID.md); its login signs a LINE for iPad / Android tablet out). Status per platform:
 [API_STATUS.md](API_STATUS.md).
 
+## Tools per platform
+
+✅ done · ⚠️ partly (see note) · ❌ not available / refused with a reason. Chrome is mostly tested
+live; Mac and Android are checked against the app binary / APK and offline tests only. Details per
+call: [API_STATUS.md](API_STATUS.md).
+
+| Tool | Chrome | Mac | Android (tablet) |
+|---|---|---|---|
+| `line_login` / `line_login_status` / `line_logout` | ✅ | ✅ | ✅ |
+| `line_whoami` | ✅ | ✅ | ✅ stored profile |
+| `line_search_contacts` | ✅ | ✅ | ✅ after the full sync's contact category |
+| `line_search_groups` | ✅ | ✅ incl. Square chats | ✅ after the full sync's group category |
+| `line_list_recent_chats` / `line_list_unread` | ✅ | ✅ incl. Square | ✅ |
+| `line_get_messages` / `line_search_messages` | ✅ | ✅ incl. Square, paging | ✅ local history (push + full sync) |
+| `line_send_message` text / reply | ✅ | ✅ incl. Square reply | ✅ |
+| `line_send_message` mentions | ✅ groups | ✅ groups, Square (`{@p…}`); ⚠️ Square `{@all}` refused | ✅ groups |
+| `line_unsend_message` | ✅ | ✅ limit from configMap | ✅ |
+| `line_get_group_members` | ✅ | ✅ incl. Square | ✅ stored groups |
+| `line_get_read_status` | ✅ | ✅; ⚠️ Square: `read_by` only | ✅ |
+| `line_send_media` image / file | ✅ | ✅ | ✅ |
+| `line_send_media` video | ⚠️ sent as a file | ✅; ⚠️ a few cases refused (default transcoding profile, non-square pixels, several audio tracks) | ✅; ⚠️ encrypted chats need `LINE_ANDROID_DENSITY_DPI` |
+| `line_send_media` audio | ⚠️ sent as a file | ✅ (encrypted chats only with server transcoding on) | ✅ voice (MP4 / M4A) |
+| `line_send_images` (image groups) | ❌ | ✅ | ✅ |
+| `line_get_media` | ✅ | ✅; ⚠️ video needs `original=true` (no poster frame) | ✅ |
+| Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
+| Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
+
 ## Register
 
 Once, from any directory:
