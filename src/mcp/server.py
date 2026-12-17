@@ -96,10 +96,19 @@ def _err(e: Exception) -> dict:
     return {"error": str(e)}
 
 
+def _ready() -> Account:
+    """The account, refused while Android's first full sync after a login is running."""
+    acct = account()
+    check = getattr(acct.b, "check_ready", None)
+    if callable(check):
+        check()
+    return acct
+
+
 def _call(fn, *args, **kw) -> dict:
     with _lock:
         try:
-            return fn(account(), *args, **kw)
+            return fn(account() if fn is Account.whoami else _ready(), *args, **kw)
         except Exception as e:
             return _err(e)
 
@@ -186,7 +195,8 @@ def line_login_status(include_qr: bool = False, theme: str = "dark") -> dict:
     include_qr=true adds the current QR as text (terminal mode) — show it again whenever
     qr_attempt changes, because the previous one has expired.
     Android login: `sync` shows the background push stream and full sync (started by the first tool
-    call, e.g. line_whoami); friends, groups and messages are readable once full_sync is "done"."""
+    call, e.g. line_whoami). During the first sync after a login every other tool, sending included,
+    asks you to wait until full_sync is "done"."""
     status = getattr(_account.b, "events_status", None) if _account else None
     sync = status() if callable(status) else None
     if not _login:
@@ -419,7 +429,7 @@ _watcher: W.Watcher | None = None
 _send_channel = None
 
 
-def _watch(fn) -> dict:
+def _watch(fn, fn_needs_sync: bool = False) -> dict:
     global _watcher
     if PLATFORM.name != "android":
         return {"error": WATCH_OFF.format(PLATFORM.label)}
@@ -428,6 +438,9 @@ def _watch(fn) -> dict:
             if _watcher is None:
                 _watcher = W.Watcher(account, _lock, name=os.environ.get("LINE_MCP_NAME", mcp.name))
             _watcher.send_channel = _send_channel
+        if fn_needs_sync:
+            with _lock:
+                _ready()
         return fn(_watcher)
     except W.WatchError as e:
         return {"error": str(e)}
@@ -453,7 +466,7 @@ def line_subscribe(chat_id: str, from_mids: list[str] | None = None, only_mentio
     ends. Notifications mark nothing read; an auto-reply does. Every event uses tokens: avoid busy groups.
     """
     return _watch(lambda w: w.subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions,
-                                        max_replies_per_hour))
+                                        max_replies_per_hour), fn_needs_sync=True)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,

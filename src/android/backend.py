@@ -78,6 +78,14 @@ class AndroidBackend(NativeBackend):
         """Another process logged out or in again: this client's login is gone."""
         return self.c.saved_state() == "other"
 
+    def check_ready(self) -> None:
+        """MCP tools that need friends, groups or chats: refused while the first full sync runs."""
+        if self._events is not None and self._events.first_sync_running():
+            left = self._events.status().get("remaining")
+            raise LineError("the first sync after login is still running (usually 1-2 minutes"
+                            + (f"; left: {', '.join(left)}" if left else "") + "). Nothing was sent or changed: "
+                            "wait until line_login_status shows sync.full_sync = \"done\", then call this again")
+
     def stop_events(self) -> None:
         if self._events is not None:
             self._events.stop()

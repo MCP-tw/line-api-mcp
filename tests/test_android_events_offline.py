@@ -133,6 +133,59 @@ def test_status():
     assert a.status()["full_sync"] == "done"
 
 
+def test_tools_wait_for_the_first_sync():
+    from src.account import Account
+    from src.android.backend import AndroidBackend
+    from src.mcp import server as S
+    a, _ = make()
+    db = a.client.local_db
+    a.client.local = SimpleNamespace(section=lambda n: {"contact": 150})
+    db.pending = {"categories": ["contact", "message"], "next_local_revision": 9, "requested_at": 100}
+    a.state = "running"
+    b = AndroidBackend.__new__(AndroidBackend)
+    b._events = a
+    sent = []
+    acct = SimpleNamespace(b=b, translate=lambda e: e)
+    real, S.account, old_acct, S._account = S.account, lambda: acct, S._account, acct
+    real_send, real_who = Account.send_message, Account.whoami
+    Account.send_message = lambda self, *x: sent.append(x) or {"sent": True}
+    Account.whoami = lambda self: {"mid": "u1"}
+    try:
+        r = S.line_send_message("u2", "hi")
+        assert "still running" in r["error"] and "left: message" in r["error"] and not sent, r
+        assert "login_required" not in r
+        assert S.line_whoami() == {"mid": "u1"}
+        a.state = "failed"                                 # no sync is running: not blocked for ever
+        assert S.line_send_message("u2", "hi") == {"sent": True}
+        a.state = "running in another process"
+        assert "error" in S.line_send_message("u2", "hi")
+        a._waiting_since -= events.FIRST_SYNC_WAIT_SECONDS + 1
+        assert S.line_send_message("u2", "hi") == {"sent": True}
+        a._waiting_since, db.rev = 0.0, 5                  # a later full sync: sending goes on
+        assert S.line_send_message("u2", "hi") == {"sent": True} and len(sent) == 3
+    finally:
+        S.account, S._account = real, old_acct
+        Account.send_message, Account.whoami = real_send, real_who
+
+
+def test_send_while_syncing_keeps_order():
+    """The server's box was read before the send; the chat keeps the time of the sent message."""
+    import os
+    from src.android.local_db import AndroidLocalDB
+    db = AndroidLocalDB(Path(os.environ["HOME"]) / "order.db", "u1")
+
+    def m(i, frm, t):
+        return {"id": str(i), "from": frm, "to": "u2", "text": "x", "contentType": 0, "createdTime": t}
+    db.add_message("u2", m(10, "u2", 1000), count_unread=False)
+    db.add_message("u2", m(20, "u1", 5000), count_unread=False)    # sent here during the sync
+    db.add_message("u2", m(20, "u1", 5000), count_unread=False)    # and fetched again
+    db.write_synced_chat("u2", 1, 10, 1000, False)
+    db.write_synced_chat("u3", 1, 0, 3000, False)
+    rows = db.chats()
+    assert [r["chat_id"] for r in rows] == ["u2", "u3"] and rows[0]["last_created_time"] == 5000
+    assert rows[0]["last_message_id"] == "20" and rows[0]["message_count"] == 2
+
+
 def test_cache_note():
     from src.android.backend import AndroidBackend
     b = AndroidBackend.__new__(AndroidBackend)

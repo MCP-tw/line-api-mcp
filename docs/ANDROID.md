@@ -137,10 +137,17 @@ The first tool call after login (e.g. `line_whoami`) starts the push stream and 
 background (`src/android/events.py`); `line_login_status` shows the progress in `sync`. One process
 per computer holds the stream (`~/.line-client/android_push.lock`), the other MCP servers read the
 same `android_local.db` and take over when it ends. It stops on logout or when the saved login
-changes. The login is shared the same way: one process refreshes the token
+changes.
+
+During the first full sync after a login (1–2 minutes) every tool that needs the local data, sending
+included, answers that it must wait; nothing is sent. `line_whoami`, `line_login_status` and
+`line_logout` work. This ends after 10 minutes at the latest, or when the stream has failed. Later syncs
+block nothing: messages can be sent while they run.
+
+The login is shared the same way: one process refreshes the token
 (`~/.line-client/android_refresh.lock`), the others take the new one from `android_tokens.json` before
 their next call. A process left with an older login is refused by LINE but no longer deletes the shared
-one; its next tool call opens the saved login. Friends, groups and messages are empty or refused until `full_sync` is `done`.
+one; its next tool call opens the saved login. 
 
 `line_subscribe` (`src/mcp/watch.py`) reads new rows of `android_local.db` about once a second and wakes
 Claude; it makes no LINE request of its own. While there are subscriptions it also keeps the stream

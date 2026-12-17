@@ -19,6 +19,7 @@ import threading
 import time
 
 RESTART_SECONDS = 10
+FIRST_SYNC_WAIT_SECONDS = 600         # after that the tools answer with what there is
 
 
 class Stopped(BaseException):
@@ -34,6 +35,7 @@ class EventsThread:
         self._ended_at = 0.0
         self._checked_at = 0.0
         self._foreign = 0
+        self._waiting_since = 0.0
         self.state = "not started"
         self.error: str | None = None
         self.fatal = False
@@ -94,6 +96,18 @@ class EventsThread:
         finally:
             self._ended_at = time.monotonic()
             lock.close()                                  # releases the flock
+
+    def first_sync_running(self) -> bool:
+        """The first full sync after a login has not finished (and something is running it). Later
+        syncs do not count: the local data is complete then. Gives up after 10 minutes, so a sync
+        that never ends does not block the tools."""
+        if self.state not in ("running", "running in another process") or \
+                self.client.local_db.sync_state()["local_revision"] > 0:
+            self._waiting_since = 0.0
+            return False
+        now = time.monotonic()
+        self._waiting_since = self._waiting_since or now
+        return now - self._waiting_since < FIRST_SYNC_WAIT_SECONDS
 
     def status(self) -> dict:
         db = self.client.local_db

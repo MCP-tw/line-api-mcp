@@ -359,12 +359,16 @@ class AndroidLocalDB:
             unread = c.execute("SELECT COUNT(*) FROM chat_history WHERE mid = ? AND chat_id = ? AND "
                                "(from_mid IS NULL OR from_mid != ?) AND CAST(server_id AS INTEGER) > ?",
                                (self.mid, chat_id, self.mid, int(last_seen_id or 0))).fetchone()[0]
-            last = c.execute("SELECT server_id, from_mid, message FROM chat_history WHERE mid = ? AND chat_id = ? "
-                             "ORDER BY created_time DESC, server_id DESC LIMIT 1", (self.mid, chat_id)).fetchone()
+            last = c.execute("SELECT server_id, from_mid, message, created_time FROM chat_history WHERE mid = ? "
+                             "AND chat_id = ? ORDER BY created_time DESC, server_id DESC LIMIT 1",
+                             (self.mid, chat_id)).fetchone()
+            # ours: a message sent while the sync ran is newer than the server's box, and its op 25 is a
+            # duplicate afterwards, so the older time would stay
+            when = max(int(delivered_time or 0), int(last["created_time"] or 0) if last is not None else 0) or None
             c.execute("UPDATE chat SET type = ?, message_count = ?, read_message_count = ?, read_up = ?, "
                       "is_archived = ?, last_created_time = COALESCE(?, last_created_time) WHERE mid = ? AND chat_id = ?",
                       (chat_type, total, total - unread, str(last_seen_id or 0), int(bool(hidden)),
-                       delivered_time, self.mid, chat_id))
+                       when, self.mid, chat_id))
             if last is not None:
                 m = _dec(json.loads(last["message"]))
                 c.execute("UPDATE chat SET last_from_mid = ?, last_message = ?, last_message_id = ? "
