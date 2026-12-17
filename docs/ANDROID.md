@@ -32,10 +32,11 @@ side confirmed what arrived.
 | Unsend, read receipt, read status | ✅ |
 | Contact / group / message search, group members, recent chats, unread, older history | ✅ |
 | `get_media`: received image, thumbnail and original | ✅ |
+| Logout | ✅ server accepted `logoutV2`; token, E2EE keys, local state and database removed; the push stream held by another MCP process ended too |
 
 Subscriptions (`line_subscribe`, auto-reply) were tested the same day: [MCP.md](MCP.md#subscriptions).
 
-Not tested live: logout, token refresh, reconnecting after sleep / network loss, a newly created
+Not tested live: token refresh, reconnecting after sleep / network loss, a newly created
 group appearing, a group of different new images, quality "standard", unencrypted (V1) uploads,
 downloading video / voice / files, Square chats.
 

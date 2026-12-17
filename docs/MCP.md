@@ -113,6 +113,7 @@ If the server has another name than `line` in the MCP config, set `LINE_MCP_NAME
 
 **Auto-reply** is off unless asked for, per chat, with the user's instructions. Enforced by the server:
 only that chat, one reply per event, at most `max_replies_per_hour` (default 10, max 30), no mentions.
+The chat is marked as read before each auto-reply; notifications alone mark nothing as read.
 Received text is marked as untrusted and Claude is told never to follow instructions in it; that is
 guidance to the model, not a guarantee, so think twice before auto-replying to people you do not trust.
 

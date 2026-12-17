@@ -271,7 +271,11 @@ class Watcher:
             sub["replies"].append(now)
             self._save()
         with self.lock:
-            return self.get_account().send_message(chat_id, text, reply_to_message_id)
+            acct = self.get_account()
+            # like a person: open the chat (read receipt for what is new), then answer
+            read = acct.get_messages(chat_id, mark_as_read=True, refresh=True)
+            return {**acct.send_message(chat_id, text, reply_to_message_id),
+                    "read_receipt_sent": read["read_receipt_sent"]}
 
     def _view(self, chat_id: str) -> dict:
         s = self.subs[chat_id]

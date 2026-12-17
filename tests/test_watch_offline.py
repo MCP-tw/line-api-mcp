@@ -26,6 +26,7 @@ class Acct:
     mid = ME
 
     def __init__(self, db):
+        self.log = []
         self.sent, self.status = [], {"push": "running"}
         self.b = SimpleNamespace(db=db, events_status=lambda: self.status)
 
@@ -34,7 +35,13 @@ class Acct:
 
     def send_message(self, chat, text, reply=None):
         self.sent.append((chat, text, reply))
+        self.log.append("send")
         return {"sent": True}
+
+    def get_messages(self, chat, mark_as_read=False, refresh=False):
+        assert mark_as_read and refresh
+        self.log.append("read")
+        return {"read_receipt_sent": True}
 
 
 def make(channel=False):
@@ -112,6 +119,7 @@ def test_auto_reply_limits():
     assert "limit" in refused(w.auto_reply, A, "r2")
     refused(w.auto_reply, B, "other chat")
     assert [s[:2] for s in acct.sent] == [(A, "r0"), (A, "r1")]
+    assert acct.log == ["read", "send"] * 2                   # nothing read when refused
     assert events()[0]["user_instructions"] == "casual"
     w.subscribe(A, auto_reply=True, instructions="x")         # subscribing again does not reset the count
     assert len(w.subs[A]["replies"]) == 2
