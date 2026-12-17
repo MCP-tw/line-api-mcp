@@ -1,5 +1,10 @@
 # Chrome client (LINE Chrome extension 3.7.2)
 
+> **LINE for Chrome ends on 2027-01-26 (Tue).** LINE announced it on 2026-11-24 ([Bangkok Post](https://www.bangkokpost.com/life/tech/3371621/line-to-end-chrome-whale-browser-extensions-in-jan-2027)).
+> From 00:00 that day, Taiwan time, every request of this client is refused before it is sent
+> (`src/chrome/eol.py`); logging out still deletes the local files. The announcement as reported gives no
+> hour. Use `LINE_PLATFORM=android` or `mac` instead.
+
 `src/chrome/` talks to LINE's JSON gateway exactly as the LINE Chrome extension (**3.7.2**) does.
 It is the client behind the MCP server ([MCP.md](MCP.md)).
 

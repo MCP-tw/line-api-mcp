@@ -22,6 +22,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from typing import Callable
+from . import eol
 from .hmac import HmacSigner
 from . import browser
 
@@ -81,7 +82,7 @@ class LineChromeClient:
         self.on_token_refresh = on_token_refresh
         self._refresh_lock = threading.Lock()
         self._msg_seq = int(time.time())
-        self._session = requests.Session()
+        self._session = eol.Session()
         # Gateway cookies (e.g. `lct`): the extension's browser sends them with every gateway
         # request (axios withCredentials) and they authenticate its SSE stream.
         from ..common.token_store import load_cookies_into

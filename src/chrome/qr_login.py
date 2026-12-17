@@ -25,6 +25,7 @@ from pathlib import Path
 BASE = "https://line-chrome-gw.line-apps.com"
 CACHE_DIR = Path.home() / ".line-client"
 
+from . import eol
 from . import browser as _browser
 
 # Same headers as the extension's gateway calls (no access token before login)
@@ -49,7 +50,7 @@ class QRLogin:
         self.signer = signer
         # One session for the whole flow, like the browser: the gateway may set cookies
         # (e.g. `lct`, used by the extension's SSE and sent with every gateway call).
-        self.session = requests.Session()
+        self.session = eol.Session()
         self.cookie_log: list[tuple[str, list[str]]] = []   # (step, cookie names set)
         _browser.prepare_session(self.session)
 

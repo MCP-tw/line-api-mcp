@@ -230,6 +230,43 @@ def test_chrome_adapter_and_platforms():
         pass
 
 
+def test_chrome_end_of_service():
+    from datetime import datetime, timedelta, timezone
+    from src.chrome import eol
+    from src.chrome.client import LineChromeClient as C
+    from src.chrome.qr_login import QRLogin
+    import requests
+    real, sent = eol.now, []
+    real_send = requests.Session.send
+    requests.Session.send = lambda self, req, **k: sent.append(req.url)
+    tw = timezone(timedelta(hours=8))
+    p = get_platform("chrome")
+
+    def refused(f):
+        try:
+            f()
+        except eol.ServiceEnded as e:
+            assert "LINE_PLATFORM=android" in str(e)
+            return True
+        return False
+    try:
+        c = C.__new__(C)
+        c._session = eol.Session()
+        login = QRLogin(None)
+        eol.now = lambda: datetime(2027, 1, 25, 23, 59, 59, tzinfo=tw)
+        assert not refused(p.check) and "2027-01-26" in p.notice()
+        c._session.get("https://example.invalid/")
+        assert len(sent) == 1
+        eol.now = lambda: datetime(2027, 1, 26, tzinfo=tw)
+        for f in (p.check, p.open, p.login_flow, lambda: c._session.get("https://example.invalid/"),
+                  lambda: login.session.post("https://example.invalid/")):
+            assert refused(f)
+        assert len(sent) == 1 and p.notice() is None
+        get_platform("android").check(), get_platform("mac").check()         # not affected
+    finally:
+        eol.now, requests.Session.send = real, real_send
+
+
 def test_mcp_send_images_mac_passes_file_names():
     """line_send_images → Account.send_images → NativeBackend.send_image_group → media.send_images:
     on Mac the file names go along (the app uses them in the upload params and copy suffix); the

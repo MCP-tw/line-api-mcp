@@ -7,6 +7,9 @@ every platform. `LINE_PLATFORM` picks the platform: `chrome` (default, [CHROME.m
 [ANDROID.md](ANDROID.md); its login signs a LINE for iPad / Android tablet out). Status per platform:
 [API_STATUS.md](API_STATUS.md).
 
+> `chrome` (still the default) ends with LINE for Chrome on 2027-01-26: from that day every tool except
+> `line_logout` and `line_login_status` answers with an error. Set `LINE_PLATFORM=android` or `mac`.
+
 ## Tools per platform
 
 ✅ done · ⚠️ partly (see note) · ❌ not available / refused with a reason. Chrome is mostly tested

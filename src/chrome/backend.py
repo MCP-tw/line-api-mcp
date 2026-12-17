@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from ..account.backend import Backend, LineError, NotLoggedIn, Platform
+from . import eol
 from .client import APIError, LineChromeClient
 from .hmac import HmacSigner
 
@@ -134,7 +135,14 @@ class ChromePlatform(Platform):
     def translate(self, e):
         return ChromeBackend.translate(e)
 
+    def check(self) -> None:
+        eol.check()
+
+    def notice(self) -> str | None:
+        return eol.notice()
+
     def open(self) -> ChromeBackend:
+        eol.check()
         if not TOKENS_FILE.exists():
             raise NotLoggedIn("Not logged in")
         from ..common.token_store import is_legacy, load, save_cookies, save_token_v3
@@ -156,6 +164,7 @@ class ChromePlatform(Platform):
         return ChromeBackend(c)
 
     def login_flow(self):
+        eol.check()
         from .qr_login import QRLogin
         return lambda on_qr, on_pin, on_status: QRLogin(signer()).run(on_qr=on_qr, on_pin=on_pin,
                                                                       on_status=on_status)

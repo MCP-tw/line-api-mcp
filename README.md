@@ -26,10 +26,14 @@ A platform only supplies the low-level calls.
 
 | Platform | Acts as | Login slot | Status |
 |---|---|---|---|
-| `chrome` (`src/chrome/`) | LINE Chrome extension 3.7.2: JSON gateway, `X-Hmac`, E2EE in the extension's WASM | the Chrome extension's own | tested live; MCP default |
+| `chrome` (`src/chrome/`) | LINE Chrome extension 3.7.2: JSON gateway, `X-Hmac`, E2EE in the extension's WASM | the Chrome extension's own | tested live; MCP default. **Ends on 2027-01-26**, refused from then on |
 | `mac` (`src/native/`) | LINE for Mac 26.5.0: Thrift Compact over HTTP/2, pure-Python E2EE | **desktop, shared with LINE for Mac / Windows** (logging in signs the desktop app out) | checked against the app binary and offline tests; live login not tested yet |
 | `android` (`src/android/`) | LINE for Android 26.19.0 in tablet mode (`ANDROIDSECONDARY`): the native client with the Android app's headers and calls | **tablet, shared with LINE for iPad** | checked against the app (APK); main functions tested live 2026-12-17 ([docs/ANDROID.md](docs/ANDROID.md)) |
 | `ipad` | — | tablet | planned |
+
+> **LINE for Chrome ends on 2027-01-26 (Tue).** LINE announced it on 2026-11-24 ([Bangkok Post](https://www.bangkokpost.com/life/tech/3371621/line-to-end-chrome-whale-browser-extensions-in-jan-2027)).
+> From that day (Taiwan time) the `chrome` platform refuses to log in or send anything; use `android` or
+> `mac`.
 
 Per-method status on every platform: [docs/API_STATUS.md](docs/API_STATUS.md).
 `chrome/` and `native/` never import each other; both build on `src/common/`.

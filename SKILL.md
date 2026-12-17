@@ -38,6 +38,7 @@ Rules:
   `mode="terminal"` returns `qr_text` — show it verbatim in a code block), then poll
   `line_login_status` (`include_qr=true` in terminal mode). Relay a PIN to the user immediately
   (≈60 s); they type it **on the phone**. There is no password.
+- The Chrome login ends on 2027-01-26 and is refused from then on: suggest `LINE_PLATFORM=android` or `mac`.
 - MIDs are opaque tokens — pass them exactly as returned.
 - Media from `line_get_media` is saved under `~/Downloads/LINE/<chat>/`.
 

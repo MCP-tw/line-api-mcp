@@ -34,7 +34,8 @@ mcp = MCPServer(
     name="line",
     instructions=(
         f"Access the user's personal LINE account (as {PLATFORM.label}). "
-        "If a tool says the user is not logged in or the token expired, call line_login, give the "
+        + (f"{PLATFORM.notice()} Tell the user when they log in. " if PLATFORM.notice() else "")
+        + "If a tool says the user is not logged in or the token expired, call line_login, give the "
         "user the returned URL, then poll line_login_status every few seconds; relay the PIN to the "
         "user immediately if one appears (it is only valid for about a minute). "
         "Use line_search_contacts / line_search_groups / line_list_recent_chats to find a chat id "
@@ -70,6 +71,7 @@ def _reset_session() -> None:
 
 def account() -> Account:
     global _account
+    PLATFORM.check()
     if _account is None:
         if _login and _login.active:
             raise NotLoggedIn("Login in progress: check line_login_status")
@@ -135,6 +137,8 @@ def line_login(mode: str = "web", theme: str = "dark", open_browser: bool = True
             _login = LoginSession(PLATFORM.login_flow(), on_success=on_success)
             url = _login.start(open_browser=open_browser and mode != "terminal")
             out = {"url": url, "state": _login.state}
+            if PLATFORM.notice():
+                out["notice"] = PLATFORM.notice()
             if mode == "web":
                 out["instructions"] = ("Open the URL, scan the QR code with the LINE app on your phone, "
                                        "and enter the PIN on the phone if one is shown.")
@@ -185,6 +189,12 @@ def line_login_status(include_qr: bool = False, theme: str = "dark") -> dict:
     if not _login:
         out = {"state": "idle", "logged_in": PLATFORM.has_saved_login(),
                "message": "No login started. Call line_login to log in."}
+        try:
+            PLATFORM.check()
+        except Exception as e:
+            return {**out, "error": str(e)}
+        if PLATFORM.notice():
+            out["notice"] = PLATFORM.notice()
         return {**out, "sync": sync} if sync else out
     out = _login.status()
     if sync:

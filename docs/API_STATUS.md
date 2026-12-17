@@ -28,6 +28,7 @@ slice); Android = `jp.naver.line.android` 26.19.0 (versionCode 261900178), jadx 
 | | Chrome | Mac | Android | iPad |
 |---|---|---|---|---|
 | Acts as | LINE Chrome extension 3.7.2 | LINE for Mac 26.5.0 (build 3975) | LINE for Android 26.19.0, tablet mode | LINE for iPad |
+| End of service | **2027-01-26**, refused from then on (`src/chrome/eol.py`) | — | — | — |
 | Code | `src/chrome` | `src/native` | `src/android` (on `src/native`) | — |
 | `open_account(...)` | `"chrome"` (default) | `"mac"` | `"android"` | `"ipad"` (planned) |
 | Login slot | Chrome extension's own | desktop (shared with LINE for Mac / Windows) | tablet (`ANDROIDSECONDARY`, shared with LINE for iPad) | tablet |

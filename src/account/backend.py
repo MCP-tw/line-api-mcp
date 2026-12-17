@@ -168,6 +168,13 @@ class Platform:
     name = "?"            # "chrome", "mac", ...
     label = "?"           # human-readable, e.g. "LINE Chrome extension 3.7.2"
 
+    def check(self) -> None:
+        """Raises when this platform can no longer be used at all."""
+
+    def notice(self) -> str | None:
+        """Something the user should know at login (e.g. an announced end of service)."""
+        return None
+
     def has_saved_login(self) -> bool:
         raise NotImplementedError
 
