@@ -685,6 +685,8 @@ class Account:
             if not ext:
                 ext = (_sniff_ext(data) or _EXT_BY_MIME.get((res.get("mime") or "").split(";")[0])
                        or _DEFAULT_EXT.get(ct, ""))
+                if ct == 3 and ext == ".mp4":                # same container, but sound only
+                    ext = ".m4a"
             filename = _safe(Path(name).stem if name else message_id) + ext
             if name:
                 info["file_name"] = name

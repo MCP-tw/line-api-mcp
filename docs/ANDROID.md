@@ -31,14 +31,14 @@ side confirmed what arrived.
 | Video (encrypted upload, `LINE_ANDROID_DENSITY_DPI=320`) | ✅ plays. 320 is an assumed value, not read from an SM-X710 |
 | Unsend, read receipt, read status | ✅ |
 | Contact / group / message search, group members, recent chats, unread, older history | ✅ |
-| `get_media`: received image, thumbnail and original | ✅ |
-| Logout | ✅ server accepted `logoutV2`; token, E2EE keys, local state and database removed; the push stream held by another MCP process ended too |
+| `get_media`: image (thumbnail, original), video (+ preview), voice, file | ✅ the file is identical to the one sent; voice has the same sound (its index is moved to the front before sending) |
+| Logout, then logging in again | ✅ server accepted `logoutV2`; token, E2EE keys, local state and database removed; the push stream held by another MCP process ended too |
 
 Subscriptions (`line_subscribe`, auto-reply) were tested the same day: [MCP.md](MCP.md#subscriptions).
 
 Not tested live: token refresh, reconnecting after sleep / network loss, a newly created
-group appearing, a group of different new images, quality "standard", unencrypted (V1) uploads,
-downloading video / voice / files, Square chats.
+group appearing, a group of different new images, quality "standard", unencrypted (V1) uploads and downloads,
+Square chats.
 
 Files are sent only when their extension is in the server's `function.file.extension.whitelist`
 (no `exe`, `sh`, `py`, `js`, `html`, `apk`, `yaml`, … at the time of the test); others are refused as
@@ -172,7 +172,7 @@ running, and after a failure waits 1, 2, 4 … up to 10 minutes between attempts
 | E2EE state | in memory, per process | stored (`lh8.h0`): a chat is negotiated once (or on 82/84/86/88/90); a TalkException during negotiation is not stored (`h0.s` / `h0.l` do not catch it); NOT_FOUND → one group key registration (`h0.b()`); negative caches for unresolvable keys (in memory, as the app); no `getLastE2EEPublicKeys` after unwrapping a group key |
 | Sending text | `sendMessage` on `/S4` | plain text `/CA5`, encrypted text / location `/ECA5` (compact format, `x-lai: <seq>`); replies, mentions, other types `sendMessage` on `/S4` |
 | seq | sendMessage persistent from 2; unsend per process; sendChatChecked 538 | sendMessage / CA5 / ECA5: local message id; unsend / sendChatChecked: `wk8.n0` (+ 1000 per process) |
-| When to encrypt | always (E2EE chat) | 🔺 only when getSettings `e2eeEnable` and getConfigurations `function.e2ee == "Y"` (`lh8.c.b()`, both default false); otherwise plain text, as the app |
+| When to encrypt | always (E2EE chat) | (✅ encrypted chats; 🔺 the plain-text case) only when getSettings `e2eeEnable` and getConfigurations `function.e2ee == "Y"` (`lh8.c.b()`, both default false); otherwise plain text, as the app |
 | E2EE errors | ≤ 5 sends; 88 / 90 → plaintext | `lh8.k.c` for plain and encrypted sends: 82/84/86/88/90 → renegotiate (82 with E2EE off turns it on); 87 / 89 switch E2EE off for the account; 98 / 100 → chat plain; 99 → one group key registration (its TalkException handled again); resent each time, ≤ 3 sends (the app has no limit); 83 and others fail |
 | Own E2EE key | — | a tablet never registers a new own key (`h0.c()` is null on SECONDARY): 83, 82 without our key and 99 with our key not current drop the current key for the process (no resend, later sends plain); a REGISTER_E2EE_PUBLICKEY operation wipes the local data (forced logout, AUDIT_FULLSYNC_PUSH §22) |
 | Encrypted metadata | `contentType`, `e2eeVersion`, `e2eeMark` | `e2eeVersion` only |
