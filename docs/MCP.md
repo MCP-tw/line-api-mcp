@@ -14,6 +14,11 @@ live. Android: the main functions were tested live on 2026-12-17 ([what exactly]
 Mac is checked against the app binary and offline tests only. Details per
 call: [API_STATUS.md](API_STATUS.md).
 
+Mac: the first tool that needs friends, groups or the chat list runs the session's first sync, and the
+full sync when the server asks for one; the result is cached. The MCP server does not keep listening
+afterwards (only Android does), so later changes to friends, groups and unread counts are not picked up
+by themselves.
+
 | Tool | Chrome | Mac | Android (tablet) |
 |---|---|---|---|
 | `line_login` / `line_login_status` / `line_logout` | ✅ | ✅ | ✅ |
@@ -113,6 +118,17 @@ guidance to the model, not a guarantee, so think twice before auto-replying to p
 
 Subscriptions end with the Claude Code process and survive an `/mcp` reconnect. Events (message text)
 are kept in `~/.line-client/watch/` (mode 600) until then. Every event uses tokens.
+
+**Tested live** (2026-12-17, one 1:1 chat): wake-up through the Monitor tool, text and sticker events,
+auto-reply, and the monitor ending after unsubscribing. Not tested live: the channel, groups and their
+filters, the hourly limit, a monitor restarted after 30 minutes, an `/mcp` reconnect with active
+subscriptions.
+
+Known limits:
+
+- stickers arrive as ids only (`[sticker <package>/<id>]`); Claude does not see the picture;
+- several messages sent in quick succession can arrive as several events, each of which may get its own
+  auto-reply and counts toward the hourly limit.
 
 ## Behaviour
 

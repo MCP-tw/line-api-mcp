@@ -56,6 +56,10 @@ required by the Chrome client.
 claude mcp add -s user line -- /path/to/line-api-mcp/.venv/bin/python /path/to/line-api-mcp/scripts/mcp_server.py
 ```
 
+Add `-e LINE_PLATFORM=android` (or `mac`) before `--` for another platform. On Android, Claude can also be
+woken by new messages and answer them if you ask for it: "subscribe to Amy"
+([Subscriptions](docs/MCP.md#subscriptions)).
+
 Tools, behaviour and settings: [docs/MCP.md](docs/MCP.md).
 
 **From the command line:**
@@ -89,9 +93,12 @@ src/
     device.py               per-app identity / paths / state files (Mac, Android tablet)
   android/                  LINE for Android tablet-mode platform on top of native/ (docs/ANDROID.md)
     config.py               ANDROIDSECONDARY identity read from the 26.19.0 APK
-    client.py, backend.py   RelationService contacts, latest page via getPreviousMessagesV2WithRequest
+    client.py, backend.py   calls and AndroidBackend / AndroidPlatform for Account
+    push.py, events.py      push stream + full sync, run in the background by the MCP server
+    local_db.py             android_local.db: chats, messages, sync state
   mcp/
     server.py               MCP server: the Account methods as tools (LINE_PLATFORM picks the platform)
+    watch.py                subscriptions: wake Claude on new messages (Android)
   common/                   shared by every platform
     thrift/                 Thrift Compact / Binary codec
     login_web.py            local QR login page for any platform's login flow
@@ -102,6 +109,7 @@ src/
 
 scripts/
   mcp_server.py             MCP entry point
+  line_watch.py             prints subscription events for Claude's Monitor tool
   qr_login_standalone.py    Chrome client login on the command line
   native_qr_login.py        native client login on the command line
 examples/chrome_basic.py    minimal Chrome client script

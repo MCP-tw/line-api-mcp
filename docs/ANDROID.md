@@ -33,6 +33,8 @@ side confirmed what arrived.
 | Contact / group / message search, group members, recent chats, unread, older history | ✅ |
 | `get_media`: received image, thumbnail and original | ✅ |
 
+Subscriptions (`line_subscribe`, auto-reply) were tested the same day: [MCP.md](MCP.md#subscriptions).
+
 Not tested live: logout, token refresh, reconnecting after sleep / network loss, a newly created
 group appearing, a group of different new images, quality "standard", unencrypted (V1) uploads,
 downloading video / voice / files, Square chats.
@@ -46,7 +48,7 @@ in the app, which does not zip them: zip such a file first.
 The Android client covers exactly what `src/mcp/server.py` exposes: login / login_status / logout,
 whoami, search_contacts, search_groups, get_group_members, list_recent_chats, list_unread,
 get_messages, search_messages, get_read_status, send_message, send_media, send_images,
-unsend_message, get_media. For that it keeps the QR login, the core post-login calls, E2EE, the
+unsend_message, get_media, and the subscriptions (local reads only). For that it keeps the QR login, the core post-login calls, E2EE, the
 push stream with the full sync (which fill the local tables) and the operations that keep messages,
 chats, contacts, groups, the own profile and read state current, and media.
 
@@ -135,6 +137,10 @@ background (`src/android/events.py`); `line_login_status` shows the progress in 
 per computer holds the stream (`~/.line-client/android_push.lock`), the other MCP servers read the
 same `android_local.db` and take over when it ends. It stops on logout or when the saved login
 changes. Friends, groups and messages are empty or refused until `full_sync` is `done`.
+
+`line_subscribe` (`src/mcp/watch.py`) reads new rows of `android_local.db` about once a second and wakes
+Claude; it makes no LINE request of its own. While there are subscriptions it also keeps the stream
+running, and after a failure waits 1, 2, 4 … up to 10 minutes between attempts.
 
 ## Settings (environment)
 
