@@ -109,7 +109,8 @@ def test_group_filters():
 def test_auto_reply_limits():
     w, acct, _, _ = make()
     refused(w.subscribe, A, auto_reply=True)
-    w.subscribe(A, auto_reply=True, instructions="casual", max_replies_per_hour=2)
+    w.subscribe(A, auto_reply=True, instructions="casual")
+    os.environ["LINE_AUTO_REPLY_PER_HOUR"] = "2"
     refused(w.auto_reply, A, "nothing to answer")
     for i in range(3):
         msg(acct, A, A, f"m{i}"); w.tick()
@@ -123,6 +124,13 @@ def test_auto_reply_limits():
     assert events()[0]["user_instructions"] == "casual"
     w.subscribe(A, auto_reply=True, instructions="x")         # subscribing again does not reset the count
     assert len(w.subs[A]["replies"]) == 2
+    os.environ["LINE_AUTO_REPLY_PER_HOUR"] = "many"
+    assert "whole number" in refused(w.subscribe, A, auto_reply=True, instructions="x")
+    del os.environ["LINE_AUTO_REPLY_PER_HOUR"]
+    for i in range(40):                                       # no limit by default
+        msg(acct, A, A, f"n{i}"); w.tick()
+        assert w.auto_reply(A, "ok")["sent"]
+    assert w.list()["subscriptions"][0]["replies_per_hour"] == "no limit"
 
 
 def test_channel_only_after_confirmation():

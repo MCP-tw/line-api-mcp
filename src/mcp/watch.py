@@ -40,13 +40,20 @@ ENSURE_SECONDS = 15                 # keep / take over the push stream
 BACKOFF_SECONDS = (60, 600)         # after the stream failed: first wait, longest wait
 MAX_MESSAGES = 20                   # per event and chat
 MAX_TEXT = 1000                     # characters per message
-MAX_REPLIES_PER_HOUR = 30           # upper bound of max_replies_per_hour
 CLOCK_SLACK_MS = 60_000
 SCRIPT = Path(__file__).resolve().parent.parent.parent / "scripts" / "line_watch.py"
 
 
 class WatchError(Exception):
     pass
+
+
+def replies_per_hour() -> int:
+    """LINE_AUTO_REPLY_PER_HOUR: auto-replies per chat and hour; 0 (default) = no limit."""
+    raw = os.environ.get("LINE_AUTO_REPLY_PER_HOUR", "").strip() or "0"
+    if not raw.isdecimal():
+        raise WatchError(f"LINE_AUTO_REPLY_PER_HOUR must be a whole number, 0 for no limit (is {raw!r})")
+    return int(raw)
 
 
 # ── Claude Code process ──
@@ -191,13 +198,13 @@ class Watcher:
     # ── tools ──
 
     def subscribe(self, chat_id: str, from_mids=None, only_mentions=False, auto_reply=False,
-                  instructions="", max_replies_per_hour=10) -> dict:
+                  instructions="") -> dict:
         if not (is_user(chat_id) or is_group(chat_id)):
             raise WatchError("only 1:1 chats (U...) and groups (C...) can be subscribed")
         if auto_reply and not instructions.strip():
             raise WatchError("auto_reply needs instructions: how the user wants the replies to be")
-        if not 1 <= int(max_replies_per_hour) <= MAX_REPLIES_PER_HOUR:
-            raise WatchError(f"max_replies_per_hour must be 1..{MAX_REPLIES_PER_HOUR}")
+        if auto_reply:
+            replies_per_hour()                          # a bad setting is reported now
         if is_user(chat_id) and (from_mids or only_mentions):
             raise WatchError("from_mids and only_mentions are for groups")
         with self.lock:
@@ -215,7 +222,6 @@ class Watcher:
                 "name": name, "since": old.get("since") or int(time.time() * 1000),
                 "from_mids": list(from_mids or []), "only_mentions": bool(only_mentions),
                 "auto_reply": bool(auto_reply), "instructions": instructions.strip(),
-                "max_replies_per_hour": int(max_replies_per_hour),
                 "replies": old.get("replies", []), "unanswered": False}
             self._save()
             self._start()
@@ -254,8 +260,8 @@ class Watcher:
 
     def auto_reply(self, chat_id: str, text: str, reply_to_message_id=None) -> dict:
         """The only send that needs no confirmation: fixed to a subscribed chat, one per incoming
-        event, limited per hour."""
-        now = time.time()
+        event, and limited per hour when LINE_AUTO_REPLY_PER_HOUR is set."""
+        now, limit = time.time(), replies_per_hour()
         with self._mutex:
             sub = self.subs.get(chat_id)
             if not sub or not sub["auto_reply"]:
@@ -265,8 +271,8 @@ class Watcher:
             if "{@" in text:
                 raise WatchError("auto-replies do not mention anyone")
             sub["replies"] = [t for t in sub["replies"] if now - t < 3600]
-            if len(sub["replies"]) >= sub["max_replies_per_hour"]:
-                raise WatchError(f"limit reached ({sub['max_replies_per_hour']} auto-replies per hour): tell the user")
+            if 0 < limit <= len(sub["replies"]):
+                raise WatchError(f"limit reached (LINE_AUTO_REPLY_PER_HOUR={limit}): tell the user")
             sub["unanswered"] = False                   # counted before sending: a failure is not retried
             sub["replies"].append(now)
             self._save()
@@ -284,7 +290,7 @@ class Watcher:
             if s[k]:
                 out[k] = s[k]
         if s["auto_reply"]:
-            out["max_replies_per_hour"] = s["max_replies_per_hour"]
+            out["replies_per_hour"] = replies_per_hour() or "no limit"
         return out
 
     # ── background ──

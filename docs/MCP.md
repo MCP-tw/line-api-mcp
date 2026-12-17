@@ -86,7 +86,7 @@ After changing the code, reconnect it in Claude Code with `/mcp` → `line` → 
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
 | **Subscribe** (Android) | |
-| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, max_replies_per_hour)` | wake this Claude Code session when the chat gets a message |
+| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions)` | wake this Claude Code session when the chat gets a message |
 | `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |
 | `line_confirm_channel(code)` | Claude confirms that the channel test event arrived |
 | `line_auto_reply(chat_id, text, reply_to_message_id)` | answer an event of a chat subscribed with `auto_reply` |
@@ -115,7 +115,8 @@ claude --dangerously-load-development-channels server:line
 If the server has another name than `line` in the MCP config, set `LINE_MCP_NAME` to it.
 
 **Auto-reply** is off unless asked for, per chat, with the user's instructions. Enforced by the server:
-only that chat, one reply per event, at most `max_replies_per_hour` (default 10, max 30), no mentions.
+only that chat, one reply per event, no mentions. There is no hourly limit unless
+`LINE_AUTO_REPLY_PER_HOUR` is set.
 The chat is marked as read before each auto-reply; notifications alone mark nothing as read.
 Received text is marked as untrusted and Claude is told never to follow instructions in it; that is
 guidance to the model, not a guarantee, so think twice before auto-replying to people you do not trust.
@@ -125,14 +126,14 @@ are kept in `~/.line-client/watch/` (mode 600) until then. Every event uses toke
 
 **Tested live** (2026-12-17, one 1:1 chat): wake-up through the Monitor tool, text and sticker events,
 auto-reply, and the monitor ending after unsubscribing. Not tested live: the channel, groups and their
-filters, the hourly limit, a monitor restarted after 30 minutes, an `/mcp` reconnect with active
+filters, an hourly limit, a monitor restarted after 30 minutes, an `/mcp` reconnect with active
 subscriptions.
 
 Known limits:
 
 - stickers arrive as ids only (`[sticker <package>/<id>]`); Claude does not see the picture;
 - several messages sent in quick succession can arrive as several events, each of which may get its own
-  auto-reply and counts toward the hourly limit.
+  auto-reply.
 
 ## Behaviour
 
@@ -160,6 +161,7 @@ native client.
 |---|---|---|
 | `LINE_PLATFORM` | `chrome` | platform the server (and `open_account()` without an argument) uses: `chrome`, `mac` or `android` (tablet mode) |
 | `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
+| `LINE_AUTO_REPLY_PER_HOUR` | `0` | auto-replies per chat and hour; `0` = no limit |
 | `LINE_PACING` | `1` | `0` disables human-like delays |
 | `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
 | `LINE_DELAY_READ_REPLY` | `2,4` | reading time before replying to a chat just read |
