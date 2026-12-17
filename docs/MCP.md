@@ -86,7 +86,7 @@ After changing the code, reconnect it in Claude Code with `/mcp` → `line` → 
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
 | **Subscribe** (Android) | |
-| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions)` | wake this Claude Code session when the chat gets a message |
+| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords, include_official)` | wake this Claude Code session when the chat gets a message |
 | `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |
 | `line_confirm_channel(code)` | Claude confirms that the channel test event arrived |
 | `line_auto_reply(chat_id, text, reply_to_message_id)` | answer an event of a chat subscribed with `auto_reply` |
@@ -99,6 +99,13 @@ Just say it: "subscribe to Amy", "subscribe to Amy and answer casually for me", 
 mentions me in that group", "stop the subscription". Android only: its push stream already delivers
 messages as they arrive, and the watcher reads the local database, so subscribing sends nothing to
 LINE. On Chrome and Mac it is refused.
+
+**Who.** `chat_id` takes one chat, a list, or `"all"` (every 1:1 chat and group; official accounts only
+with `include_official`). A chat's own subscription comes before `"all"`. `keywords` and `only_mentions`
+narrow it down before Claude is woken, so what does not match costs no tokens. `"all"` cannot auto-reply.
+
+Messages in quick succession become one event: it is sent 4 seconds after the last one, 20 seconds
+after the first at the latest.
 
 **Delivery.** The server cannot see whether a Claude Code channel is active (events are dropped
 silently), so it sends a test event and uses the channel only after Claude has returned its code.
@@ -125,15 +132,14 @@ Subscriptions end with the Claude Code process and survive an `/mcp` reconnect. 
 are kept in `~/.line-client/watch/` (mode 600) until then. Every event uses tokens.
 
 **Tested live** (2026-12-17, one 1:1 chat): wake-up through the Monitor tool, text and sticker events,
-auto-reply, and the monitor ending after unsubscribing. Not tested live: the channel, groups and their
+auto-reply, and the monitor ending after unsubscribing. Not tested live: the channel, `"all"`,
+keywords, grouping of quick messages, groups and their
 filters, an hourly limit, a monitor restarted after 30 minutes, an `/mcp` reconnect with active
 subscriptions.
 
 Known limits:
 
-- stickers arrive as ids only (`[sticker <package>/<id>]`); Claude does not see the picture;
-- several messages sent in quick succession can arrive as several events, each of which may get its own
-  auto-reply.
+- stickers arrive as ids only (`[sticker <package>/<id>]`); Claude does not see the picture.
 
 ## Behaviour
 

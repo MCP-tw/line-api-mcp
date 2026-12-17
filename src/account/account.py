@@ -297,6 +297,9 @@ class Account:
         contacts = self.b.contacts(users) if users else {}
         return {m for m in users if is_official(contacts.get(m))}
 
+    def official_chats(self, chat_ids: list[str]) -> set[str]:
+        return self._official_set(chat_ids)
+
     def _box_time(self, box: dict) -> int:
         t = max((msg_time(m) for m in box.get("lastMessages") or []), default=0)
         if not t:                       # boxes without last messages (Android): newest delivery time

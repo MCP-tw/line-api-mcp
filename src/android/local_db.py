@@ -675,16 +675,16 @@ class AndroidLocalDB:
     def last_rowid(self) -> int:
         return self._run(lambda c: c.execute("SELECT COALESCE(MAX(rowid), 0) FROM chat_history").fetchone()[0])
 
-    def new_messages(self, after_rowid: int, chat_ids: list[str]) -> tuple[int, list[tuple[str, dict]]]:
-        """(last rowid, [(chat_id, message)]) of rows added after `after_rowid` in these chats, in the
+    def new_messages(self, after_rowid: int, chat_ids: list[str] | None) -> tuple[int, list[tuple[str, dict]]]:
+        """(last rowid, [(chat_id, message)]) of rows added after `after_rowid` in these chats (None: all), in the
         order they were stored (ours, for src/mcp/watch.py)."""
         def step(c):
             last = c.execute("SELECT COALESCE(MAX(rowid), 0) FROM chat_history").fetchone()[0]
-            if last <= after_rowid or not chat_ids:
+            if last <= after_rowid or chat_ids == []:
                 return last, []
             rows = c.execute("SELECT chat_id, message FROM chat_history WHERE rowid > ? AND rowid <= ? AND mid = ? "
-                             f"AND chat_id IN ({','.join('?' * len(chat_ids))}) ORDER BY rowid",
-                             (after_rowid, last, self.mid, *chat_ids)).fetchall()
+                             + ("" if chat_ids is None else f"AND chat_id IN ({','.join('?' * len(chat_ids))}) ")
+                             + "ORDER BY rowid", (after_rowid, last, self.mid, *(chat_ids or ()))).fetchall()
             return last, [(r["chat_id"], _dec(json.loads(r["message"]))) for r in rows]
         return self._run(step)
 

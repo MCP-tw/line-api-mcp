@@ -451,13 +451,19 @@ def _watch(fn, fn_needs_sync: bool = False) -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=True, open_world_hint=False))
-def line_subscribe(chat_id: str, from_mids: list[str] | None = None, only_mentions: bool = False,
-                   auto_reply: bool = False, instructions: str = "") -> dict:
+def line_subscribe(chat_id: str | list[str], from_mids: list[str] | None = None, only_mentions: bool = False,
+                   auto_reply: bool = False, instructions: str = "", keywords: list[str] | None = None,
+                   include_official: bool = False) -> dict:
     """Get woken up when a 1:1 chat (U...) or group (C...) receives a message (Android login only).
+
+    chat_id: one id, a list of ids (same settings for all), or "all" = every 1:1 chat and group. A chat's
+    own subscription comes before "all". "all" leaves out official accounts unless include_official=true
+    and cannot auto-reply. It can wake you very often: suggest keywords or only_mentions first.
 
     The answer's `delivery` says how events arrive. "monitor": start the Monitor tool with the given
     command right away, and again each time it expires. A <channel> test event may also arrive: call
     line_confirm_channel with its code and delivery moves there.
+    - keywords: only messages containing one of these words (case ignored), e.g. part of a link.
     - Groups: from_mids = only these senders; only_mentions = only when the user is mentioned (or @all).
     - auto_reply=false (default): tell the user about new messages, never reply. Set auto_reply=true
       only when the user asked for it for this chat, with `instructions` = their own words on how to
@@ -466,14 +472,15 @@ def line_subscribe(chat_id: str, from_mids: list[str] | None = None, only_mentio
     Subscribing again replaces the settings. Lasts until unsubscribed or this Claude Code session
     ends. Notifications mark nothing read; an auto-reply does. Every event uses tokens: avoid busy groups.
     """
-    return _watch(lambda w: w.subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions),
+    return _watch(lambda w: w.subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords,
+                                        include_official),
                   fn_needs_sync=True)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=True, open_world_hint=False))
 def line_unsubscribe(chat_id: str = "") -> dict:
-    """End the subscription of a chat, or all of them when chat_id is empty."""
+    """End one subscription (chat_id "all" = the one for every chat), or every one when chat_id is empty."""
     return _watch(lambda w: w.unsubscribe(chat_id))
 
 

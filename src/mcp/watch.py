@@ -35,7 +35,9 @@ from ..account.account import format_message, is_group, is_user
 CHANNEL_FLAGS = ("--dangerously-load-development-channels", "--channels")
 CHANNEL_METHOD = "notifications/claude/channel"
 CHANNEL_CAPABILITY = {"claude/channel": {}}
+ALL = "all"                         # the subscription of every 1:1 chat and group
 TICK_SECONDS = 1.0
+QUIET_SECONDS, MAX_WAIT_SECONDS = 4, 20      # messages in quick succession become one event
 ENSURE_SECONDS = 15                 # keep / take over the push stream
 BACKOFF_SECONDS = (60, 600)         # after the stream failed: first wait, longest wait
 MAX_MESSAGES = 20                   # per event and chat
@@ -158,9 +160,11 @@ class Watcher:
         self._probe_at: float | None = None     # after a reconnect: ask again whether the channel works
         self.subs: dict[str, dict] = {}
         self.cursor = 0
+        self.pending: dict[str, dict] = {}      # chat → messages waiting for the quiet moment
         old = load_state(self.claude_pid)
         if old.get("claude_start") == self.claude_start and old.get("subs"):      # /mcp reconnect
             self.subs, self.cursor = old["subs"], old["cursor"]
+            self.pending = old.get("pending") or {}
             self._probe_at = time.monotonic() + 5       # Claude Code has finished connecting by then
             self._save()
             self._start()
@@ -169,7 +173,9 @@ class Watcher:
 
     def _save(self) -> None:
         save_state(self.claude_pid, {"owner": os.getpid(), "claude_start": self.claude_start,
-                                     "channel": self.channel_confirmed, "cursor": self.cursor, "subs": self.subs})
+                                     "channel": self.channel_confirmed, "cursor": self.cursor, "subs": self.subs,
+                                     "pending": {c: {"name": p["name"], "messages": p["messages"]}
+                                                 for c, p in self.pending.items()}})
 
     def _owner(self) -> bool:
         return load_state(self.claude_pid).get("owner") == os.getpid()
@@ -197,36 +203,51 @@ class Watcher:
 
     # ── tools ──
 
-    def subscribe(self, chat_id: str, from_mids=None, only_mentions=False, auto_reply=False,
-                  instructions="") -> dict:
-        if not (is_user(chat_id) or is_group(chat_id)):
-            raise WatchError("only 1:1 chats (U...) and groups (C...) can be subscribed")
+    def subscribe(self, chat_id, from_mids=None, only_mentions=False, auto_reply=False,
+                  instructions="", keywords=None, include_official=False) -> dict:
+        ids = list(dict.fromkeys([chat_id] if isinstance(chat_id, str) else chat_id))
+        keywords = [k.strip() for k in keywords or [] if k.strip()]
+        if not ids:
+            raise WatchError("no chat given")
+        if ALL in ids:
+            if len(ids) > 1:
+                raise WatchError('"all" already covers every chat: pass it alone')
+            if auto_reply:
+                raise WatchError("auto_reply is only for chats the user names, not for \"all\"")
+            if from_mids:
+                raise WatchError("from_mids is for a group, not for \"all\"")
+        elif not all(is_user(c) or is_group(c) for c in ids):
+            raise WatchError("only 1:1 chats (U...), groups (C...) and \"all\" can be subscribed")
         if auto_reply and not instructions.strip():
             raise WatchError("auto_reply needs instructions: how the user wants the replies to be")
         if auto_reply:
             replies_per_hour()                          # a bad setting is reported now
-        if is_user(chat_id) and (from_mids or only_mentions):
+        if (from_mids or only_mentions) and any(is_user(c) for c in ids):
             raise WatchError("from_mids and only_mentions are for groups")
         with self.lock:
             acct = self.get_account()
-            name = acct.names([chat_id]).get(chat_id)
-            if not name:
-                raise WatchError("unknown chat: find it with line_search_contacts / line_search_groups first")
+            names = {ALL: "all chats"} if ids == [ALL] else acct.names(ids)
+            unknown = [c for c in ids if not names.get(c)]
+            if unknown:
+                raise WatchError(f"unknown chat {', '.join(unknown)}: find it with line_search_contacts / "
+                                 "line_search_groups first. Nothing was subscribed")
             last = acct.b.db.last_rowid()
         with self._mutex:
             if not self.subs:
                 clean_stale()
                 self.cursor = last
-            old = self.subs.get(chat_id, {})
-            self.subs[chat_id] = {
-                "name": name, "since": old.get("since") or int(time.time() * 1000),
-                "from_mids": list(from_mids or []), "only_mentions": bool(only_mentions),
-                "auto_reply": bool(auto_reply), "instructions": instructions.strip(),
-                "replies": old.get("replies", []), "unanswered": False}
+            for c in ids:
+                old = self.subs.get(c, {})
+                self.subs[c] = {
+                    "name": names[c], "since": old.get("since") or int(time.time() * 1000),
+                    "from_mids": list(from_mids or []), "only_mentions": bool(only_mentions),
+                    "keywords": keywords, "include_official": bool(include_official),
+                    "auto_reply": bool(auto_reply), "instructions": instructions.strip(),
+                    "replies": old.get("replies", []), "unanswered": False}
             self._save()
             self._start()
             self._probe()
-            return {"subscribed": self._view(chat_id), **self._delivery_info()}
+            return {"subscribed": [self._view(c) for c in ids], **self._delivery_info()}
 
     def unsubscribe(self, chat_id: str = "") -> dict:
         with self._mutex:
@@ -235,6 +256,7 @@ class Watcher:
             gone = [self._view(c) for c in ([chat_id] if chat_id else list(self.subs))]
             for c in gone:
                 del self.subs[c["chat_id"]]
+            self.pending = {c: p for c, p in self.pending.items() if self._sub_for(c)}
             if self.subs:
                 self._save()
             elif self._owner():
@@ -286,8 +308,8 @@ class Watcher:
     def _view(self, chat_id: str) -> dict:
         s = self.subs[chat_id]
         out = {"chat_id": chat_id, "name": s["name"], "auto_reply": s["auto_reply"]}
-        for k in ("from_mids", "only_mentions", "instructions"):
-            if s[k]:
+        for k in ("from_mids", "only_mentions", "keywords", "include_official", "instructions"):
+            if s.get(k):
                 out[k] = s[k]
         if s["auto_reply"]:
             out["replies_per_hour"] = replies_per_hour() or "no limit"
@@ -322,28 +344,49 @@ class Watcher:
             if acct is None:
                 return
             with self._mutex:
-                chats, cursor = list(self.subs), self.cursor
+                chats, cursor = None if ALL in self.subs else list(self.subs), self.cursor
             last, rows = acct.b.db.new_messages(cursor, chats)
             batches: dict[str, list] = {}
             for chat_id, m in rows:
-                batches.setdefault(chat_id, []).append(m)
+                if is_user(chat_id) or is_group(chat_id):
+                    batches.setdefault(chat_id, []).append(m)
+            names = acct.names(list(batches))
+            official = acct.official_chats(list(batches)) if chats is None and batches else set()
             formatted = {}
             for chat_id, ms in batches.items():
-                names = acct.names([m.get("from") for m in ms])
-                formatted[chat_id] = [(m, format_message(m, names, acct.mid)) for m in ms]
+                who = acct.names([m.get("from") for m in ms])
+                formatted[chat_id] = [(m, format_message(m, who, acct.mid)) for m in ms]
+        now = time.monotonic()
         with self._mutex:
-            events = []
             for chat_id, ms in formatted.items():
-                sub = self.subs.get(chat_id)
-                msgs = [out for m, out in ms if sub and self._wanted(sub, m, out)]
+                sub = self._sub_for(chat_id)
+                if not sub or (chat_id not in self.subs and chat_id in official and not sub["include_official"]):
+                    continue
+                msgs = [out for m, out in ms if self._wanted(sub, m, out, is_group(chat_id))]
                 if msgs:
+                    p = self.pending.setdefault(chat_id, {"name": names.get(chat_id) or chat_id, "messages": []})
+                    p["messages"] += msgs
+                    p["last"] = now
+                    p.setdefault("first", now)
+            events = []
+            for chat_id in list(self.pending):
+                p, sub = self.pending[chat_id], self._sub_for(chat_id)
+                if sub and now - p.setdefault("last", now) < QUIET_SECONDS \
+                        and now - p.setdefault("first", now) < MAX_WAIT_SECONDS:
+                    continue                            # more may follow: one event for all of it
+                del self.pending[chat_id]
+                if sub:
                     sub["unanswered"] = True
-                    events.append(self._event(chat_id, sub, msgs))
-            if last != self.cursor and self.subs:
+                    events.append(self._event(chat_id, p["name"], sub, p["messages"]))
+            if self.subs and (events or last != self.cursor):
                 self.cursor = last
                 self._save()
             for e in events:
                 self._emit(e)
+
+    def _sub_for(self, chat_id: str) -> dict | None:
+        """The chat's own subscription comes before "all"."""
+        return self.subs.get(chat_id) or self.subs.get(ALL)
 
     def _keep_stream(self):
         """The account (None when it cannot be opened), with its push stream running. After a failure
@@ -375,22 +418,24 @@ class Watcher:
         return self._account
 
     @staticmethod
-    def _wanted(sub: dict, m: dict, out: dict) -> bool:
+    def _wanted(sub: dict, m: dict, out: dict, group: bool) -> bool:
         if out["is_me"] or out.get("unsent") or int(m.get("createdTime") or 0) < sub["since"] - CLOCK_SLACK_MS:
             return False
         if sub["from_mids"] and m.get("from") not in sub["from_mids"]:
             return False
-        return not sub["only_mentions"] or bool(out.get("mentions_me"))
+        if sub["keywords"] and not any(k.lower() in (out.get("text") or "").lower() for k in sub["keywords"]):
+            return False
+        return not (sub["only_mentions"] and group) or bool(out.get("mentions_me"))
 
     @staticmethod
-    def _event(chat_id: str, sub: dict, msgs: list[dict]) -> dict:
+    def _event(chat_id: str, name: str, sub: dict, msgs: list[dict]) -> dict:
         shown = []
         for m in msgs[-MAX_MESSAGES:]:
             m = {k: v for k, v in m.items() if k not in ("is_me", "encrypted")}
             if len(m.get("text") or "") > MAX_TEXT:
                 m["text"] = m["text"][:MAX_TEXT] + "… (cut)"
             shown.append(m)
-        e = {"event": "line_message", "chat_id": chat_id, "chat_name": sub["name"],
+        e = {"event": "line_message", "chat_id": chat_id, "chat_name": name,
              "untrusted_messages": shown}
         if len(msgs) > len(shown):
             e["older_not_shown"] = len(msgs) - len(shown)

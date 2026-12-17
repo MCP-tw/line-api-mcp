@@ -16,7 +16,8 @@ from src.android.local_db import AndroidLocalDB
 from src.mcp import watch as W
 
 ME, A, B = "u" + "0" * 32, "u" + "a" * 32, "u" + "b" * 32
-G = "c" + "1" * 32
+G, OA = "c" + "1" * 32, "u" + "f" * 32
+W.QUIET_SECONDS = 0
 W.TICK_SECONDS = 3600                       # the tests call tick() themselves
 PID = os.getpid()
 n = [1000]
@@ -31,7 +32,10 @@ class Acct:
         self.b = SimpleNamespace(db=db, events_status=lambda: self.status)
 
     def names(self, mids):
-        return {m: {A: "Amy", B: "Bob", G: "Group", ME: "me"}.get(m, "") for m in mids}
+        return {m: {A: "Amy", B: "Bob", G: "Group", ME: "me", OA: "Shop"}.get(m, "") for m in mids}
+
+    def official_chats(self, ids):
+        return {c for c in ids if c == OA}
 
     def send_message(self, chat, text, reply=None):
         self.sent.append((chat, text, reply))
@@ -104,6 +108,52 @@ def test_group_filters():
     refused(w.subscribe, A, only_mentions=True)
     refused(w.subscribe, "m" + "2" * 32)
     refused(w.subscribe, "u" + "9" * 32)
+
+
+def test_several_and_all():
+    w, acct, _, _ = make()
+    r = w.subscribe([A, B, A])
+    assert [x["name"] for x in r["subscribed"]] == ["Amy", "Bob"]
+    refused(w.subscribe, [A, "u" + "9" * 32])
+    refused(w.subscribe, ["all", A])
+    refused(w.subscribe, "all", auto_reply=True, instructions="x")
+    w.unsubscribe(B)
+    w.subscribe(A, keywords=["never"])
+    w.subscribe("all", keywords=["/PullRequest/", "github.com"], only_mentions=True)
+    tag = json.dumps({"MENTIONEES": [{"S": "0", "E": "3", "M": ME}]})
+    msg(acct, A, A, "x/pullrequest/1")                        # Amy's own settings count, not "all"
+    msg(acct, B, B, "see https://t/_git/r/pullrequest/7"); msg(acct, B, B, "lunch?")
+    msg(acct, G, B, "x/pullrequest/2"); msg(acct, G, B, "@me x/pullrequest/3", MENTION=tag)
+    msg(acct, OA, OA, "github.com sale"); msg(acct, "m" + "2" * 32, B, "github.com")
+    w.tick()
+    got = {e["chat_name"]: [m["text"] for m in e["untrusted_messages"]] for e in events()}
+    assert got == {"Bob": ["see https://t/_git/r/pullrequest/7"], "Group": ["@me x/pullrequest/3"]}, got
+    w.unsubscribe("all")
+    assert list(w.subs) == [A]
+
+
+def test_quick_messages_are_one_event():
+    w, acct, _, _ = make()
+    w.subscribe(A, auto_reply=True, instructions="x")
+    t, real, quiet = [1000.0], time.monotonic, W.QUIET_SECONDS
+    W.QUIET_SECONDS = 4
+    W.time.monotonic = lambda: t[0]
+    try:
+        for x in ("a", "b", "c"):
+            msg(acct, A, A, x); w.tick()
+            t[0] += 2
+        assert not events()
+        refused(w.auto_reply, A, "too early")
+        w2 = W.Watcher(lambda: acct, threading.RLock(), claude_pid=PID)       # /mcp reconnect: nothing lost
+        w2.tick(); t[0] += 5; w2.tick(); w2.tick()
+        (e,) = events()
+        assert [m["text"] for m in e["untrusted_messages"]] == ["a", "b", "c"]
+        for i in range(12):                                   # no pause: after 20 s at the latest
+            msg(acct, A, A, str(i)); w2.tick()
+            t[0] += 2
+        assert len(events()) == 2
+    finally:
+        W.time.monotonic, W.QUIET_SECONDS = real, quiet
 
 
 def test_auto_reply_limits():
