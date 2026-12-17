@@ -254,7 +254,11 @@ class DuplexStream:
         self.conn, self.sid, self.status = conn, sid, status
 
     def send(self, data: bytes) -> None:
-        self.conn.send(self.sid, data)
+        from h2.exceptions import ProtocolError
+        try:
+            self.conn.send(self.sid, data)
+        except ProtocolError as e:      # e.g. StreamClosedError: the server ended the stream (an
+            raise H2Error(f"push stream closed ({type(e).__name__})") from e    # IOException in OkHttp)
 
     def recv(self, timeout: float | None) -> bytes | None:
         try:

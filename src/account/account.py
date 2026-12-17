@@ -738,7 +738,7 @@ class Account:
                 self._remember_sent(chat_id, sent)
             return {"sent": True, "message_id": res.get("id"), "time": iso_time(res.get("createdTime")),
                     "encrypted": bool((res.get("contentMetadata") or {}).get("e2eeVersion"))
-                    or self.b.is_e2ee_chat(chat_id)}
+                    or (not getattr(self.b, "send_reports_e2ee", False) and self.b.is_e2ee_chat(chat_id))}
 
     def _square_mention_names(self, chat_id: str, parts: list, tagged: list) -> None:
         """LINE for Mac labels a Square mention with the SquareMember's displayName (0x1009f5074,

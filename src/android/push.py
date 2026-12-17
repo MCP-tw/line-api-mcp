@@ -1663,8 +1663,9 @@ OperationProcessor.HANDLERS = {
 
 class PushListener:
     def __init__(self, client, db: AndroidLocalDB, connect=None, *, sleep=time.sleep, clock=time.monotonic,
-                 ping_cycle: int = P.PING_CYCLE_DEFAULT, recv_slice: float = 1.0):
+                 ping_cycle: int = P.PING_CYCLE_DEFAULT, recv_slice: float = 1.0, check=None):
         self.client, self.db = client, db
+        self.check = check or (lambda: None)         # events.py: raises to end the stream
         self.connect = connect or self._shared_connect
         self.sleep, self.clock = sleep, clock
         self.ping_cycle, self.recv_slice = ping_cycle, recv_slice
@@ -1756,6 +1757,7 @@ class PushListener:
             self.sent_syncs += 1
             reader = P.FrameReader()
             while True:
+                self.check()
                 data = conn.recv(self.recv_slice)
                 now = self.clock()
                 if data == b"":
@@ -1790,8 +1792,9 @@ class PushListener:
     def run(self, on_event, max_reconnects: int = 3) -> None:
         """Reconnects as the app (module doc), but at most max_reconnects times in a row after a
         failure (ours: the app keeps trying every 1.5 s)."""
-        failures = 0
+        failures, cause = 0, None
         while True:
+            self.check()
             try:
                 delay = self.run_session(on_event)
                 failures = 0
@@ -1801,12 +1804,14 @@ class PushListener:
                     delay, failures = 0.0, failures + 1
                 else:
                     raise
-            except FullSyncFailed:
+            except FullSyncFailed as e:
+                cause = e
                 delay, failures = P.SESSION_ERROR_DELAY_MS / 1000, failures + 1
-            except (PushError, OSError):
+            except (PushError, OSError) as e:
+                cause = e
                 delay, failures = P.CONNECT_RETRY_MS / 1000, failures + 1
             if failures > max_reconnects:
-                raise PushError(f"push stream: gave up after {max_reconnects} reconnects", io=True)
+                raise PushError(f"push stream: gave up after {max_reconnects} reconnects ({cause})", io=True) from cause
             if delay:
                 self.sleep(delay)
 

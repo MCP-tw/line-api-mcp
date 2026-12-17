@@ -1,0 +1,169 @@
+"""Offline tests: the MCP server's background push stream on Android (src/android/events.py)."""
+import _isolate  # noqa: F401
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.android import config, events, push as PU
+from src.common import token_store
+
+F = config.ANDROID_TABLET.tokens_file
+
+
+class FakeDB:
+    pending, rev = None, 0
+
+    def full_sync(self):
+        return self.pending
+
+    def sync_state(self):
+        return {"local_revision": self.rev}
+
+
+def make(listen=None, token="tok"):
+    started = []
+
+    def default(check):
+        started.append(1)
+        while True:
+            check()
+            time.sleep(0.01)
+    c = SimpleNamespace(device=config.ANDROID_TABLET, access_token=token, local_db=FakeDB(),
+                        listen=lambda check: (listen or default)(check))
+    return events.EventsThread(c), started
+
+
+def wait(cond, s=5):
+    end = time.monotonic() + s
+    while not cond():
+        assert time.monotonic() < end, "timeout"
+        time.sleep(0.01)
+
+
+def test_one_stream_and_takeover():
+    token_store.save({"auth_token": "tok", "mid": "u1"}, F)
+    a, sa = make()
+    b, sb = make()
+    a.ensure(); a.ensure()
+    wait(lambda: sa)
+    b.ensure()
+    assert b.state == "running in another process" and not sb and len(sa) == 1
+    a.stop()
+    assert a.state == "stopped"
+    b.ensure()                                             # the other process takes over
+    wait(lambda: sb)
+    b.stop()
+    a.ensure()                                             # a stopped one stays stopped
+    assert len(sa) == 1
+
+
+def test_stops_when_login_changes():
+    token_store.save({"auth_token": "tok", "mid": "u1"}, F)
+    a, sa = make()
+    a.ensure()
+    wait(lambda: sa)
+    token_store.save({"auth_token": "other", "mid": "u1"}, F)
+    wait(lambda: a.state == "stopped")
+    assert a.fatal
+
+
+def test_errors():
+    def boom(exc):
+        def f(check):
+            raise exc
+        return f
+    gave_up = PU.PushError("gave up", io=True)
+    gave_up.__cause__ = PU.PushError("HTTP 403", status=403)
+    net = PU.PushError("gave up", io=True)
+    net.__cause__ = OSError("down")
+    for exc, fatal in ((gave_up, True), (net, False), (PU.FullSyncFailed({}), False),
+                       (PU.FullSyncRequired({"categories": ["x"]}), True), (PU.ForcedLogout("x"), True)):
+        a, _ = make(boom(exc))
+        a.ensure()
+        wait(lambda: a.state == "failed")
+        assert a.fatal is fatal, exc
+        assert a.status()["error"]
+        t = a._thread
+        a.ensure()                                         # not before RESTART_SECONDS
+        assert a._thread is t
+
+
+def test_listener_check_ends_stream():
+    class Conn:
+        status, closed = 200, False
+        def send(self, b): pass
+        def recv(self, s): return None
+        def close(self): self.closed = True
+    conn, n = Conn(), []
+
+    def check():
+        n.append(1)
+        if len(n) > 5:
+            raise events.Stopped()
+    lst = PU.PushListener.__new__(PU.PushListener)
+    lst.client, lst.check, lst.connect = None, check, lambda u, h: conn
+    lst.clock, lst.sleep, lst.ping_cycle, lst.recv_slice, lst.sent_syncs = time.monotonic, None, 200, 0.01, 0
+    lst.sync_payload = lambda: b""
+    old = PU.push_url, PU.push_headers
+    PU.push_url = PU.push_headers = lambda c: ""
+    try:
+        lst.run(lambda e: None)
+        raise AssertionError("not stopped")
+    except events.Stopped:
+        pass
+    finally:
+        PU.push_url, PU.push_headers = old
+    assert conn.closed
+
+
+def test_status():
+    a, _ = make()
+    db, done = a.client.local_db, {}
+    a.client.local = SimpleNamespace(section=lambda n: done)
+    assert a.status()["full_sync"] == "not started"
+    db.pending = {"categories": ["contact", "message"], "next_local_revision": 9, "requested_at": 100}
+    done.update(contact=150, message=50)                   # message: from an earlier full sync
+    assert a.status()["remaining"] == ["message"]
+    db.rev = 9                                             # finished; refused categories stay stored
+    assert a.status()["full_sync"] == "done"
+
+
+def test_server_closed_stream_is_a_lost_connection():
+    from h2.exceptions import StreamClosedError
+    from src.android.h2pool import DuplexStream
+
+    class Conn:
+        def send(self, sid, data): raise StreamClosedError(sid)
+    try:
+        DuplexStream(Conn(), 1, 200).send(b"x")
+        raise AssertionError("no error")
+    except OSError as e:                                   # PushListener.run reconnects on OSError
+        assert "StreamClosedError" in str(e)
+
+
+def test_mcp_wiring():
+    from src.mcp import server as S
+    log = []
+    backend = SimpleNamespace(ensure_events=lambda: log.append("ensure"), stop_events=lambda: log.append("stop"),
+                              events_status=lambda: {"push": "running", "full_sync": "done"})
+    S._account = SimpleNamespace(b=backend)
+    S.account(); S.account()
+    assert log == ["ensure", "ensure"]
+    assert S.line_login_status()["sync"]["full_sync"] == "done"
+    S._reset_session()
+    assert log[-1] == "stop" and S._account is None
+    S._account = SimpleNamespace(b=SimpleNamespace())      # Chrome / Mac: nothing
+    S.account(); S._reset_session()
+    assert "sync" not in S.line_login_status()
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("✓", name)
+    print("all android events offline tests passed")

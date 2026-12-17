@@ -17,10 +17,11 @@ from .compact import CompactError
 from .transport import AndroidTransport
 
 GROUPS_OFF = ("group data is not available yet on LINE for Android: the app reads groups from its local "
-              "database, filled by its full sync and the push stream's group operations; run listen() "
-              "until the full sync's group category has completed (getChats is never asked for a read)")
+              "database, filled by its full sync and the push stream's group operations. The MCP server runs both in the "
+              "background (SDK: listen()); try again when line_login_status shows sync.full_sync done")
 CONTACTS_OFF = ("the friend list is not available yet on LINE for Android: the app reads it from its local "
-                "contact table, filled by the full sync's contact category (run listen() until it completed)")
+                "contact table, filled by the full sync's contact category. The MCP server runs it in the background (SDK: "
+                "listen()); try again when line_login_status shows sync.full_sync done")
 
 
 # string 0x7f154978 (gi8 / jg8.r: a mention of a mid with no local contact) per resource config of
@@ -57,10 +58,28 @@ class AndroidBackend(NativeBackend):
     # the chat screen reads chat_history (AUDIT_USER_ACTIONS §0.1); no server history call
     history_supported = True
     read_ranges_once = True
+    # send_text's contentMetadata has e2eeVersion exactly when the message went out encrypted
+    send_reports_e2ee = True
 
     def __init__(self, client):
         super().__init__(client)
         self.local = client.local
+        self._events = None
+
+    # ── push stream + full sync in the background (MCP server; events.py) ──
+
+    def ensure_events(self) -> None:
+        if self._events is None:
+            from .events import EventsThread
+            self._events = EventsThread(self.c)
+        self._events.ensure()
+
+    def stop_events(self) -> None:
+        if self._events is not None:
+            self._events.stop()
+
+    def events_status(self) -> dict | None:
+        return self._events.status() if self._events is not None else None
 
     @property
     def db(self):

@@ -1035,7 +1035,12 @@ class AndroidClient(NativeClient):
                     continue
                 raise NativeError("sendMessage", code, "FAILED_SEND_MESSAGE (op 54): the server failed this "
                                   "message; the app marks it FAILED", declared=True)
-            return {**msg, **sent}
+            res = {**msg, **sent}
+            # the compact reply has only id / createdTime: keep what this attempt really sent
+            version = (out.get("contentMetadata") or {}).get("e2eeVersion") if out is not msg else None
+            if version:
+                res["contentMetadata"] = {**(res.get("contentMetadata") or {}), "e2eeVersion": version}
+            return res
         raise AssertionError("unreachable")
 
     # ── Square chats (m… base chat, t… thread): SquareService on /SQ1 ──

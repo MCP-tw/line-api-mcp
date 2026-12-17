@@ -102,6 +102,14 @@ message's field 27 go to the `reactions` table (`get_messages` shows them). Oper
 feed features no MCP tool reads are not handled (see "Scope"). globalEvents / individualEvents are
 stored in `uen_job` with their revisions (so the sync request carries them); no job runs.
 
+## In the MCP server
+
+The first tool call after login (e.g. `line_whoami`) starts the push stream and its full sync in the
+background (`src/android/events.py`); `line_login_status` shows the progress in `sync`. One process
+per computer holds the stream (`~/.line-client/android_push.lock`), the other MCP servers read the
+same `android_local.db` and take over when it ends. It stops on logout or when the saved login
+changes. Friends, groups and messages are empty or refused until `full_sync` is `done`.
+
 ## Settings (environment)
 
 | Variable | Default | |

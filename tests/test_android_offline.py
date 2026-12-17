@@ -789,6 +789,7 @@ def test_e2ee_compact_and_policy():
             b"\x04" + b"\x22" * 4 + b"\x0c" + b"\x33" * 12 + bytes.fromhex("0e12")
         # 87 E2EE_SENDER_DISABLED: generalkv E2EE_ENABLE false (lh8.k), resend in plain text
         assert c.e2ee.actions == [("negotiate", TO)] and sent["id"] == "6003"
+        assert "e2eeVersion" not in (sent.get("contentMetadata") or {})     # went out plain in the end
         assert c.state.e2ee_enable is False and not c.e2ee_send_enabled()
         # three failures → stop after the third attempt
         fake2 = FakeSend(compact_errors=[82, 84, 86, 82])
@@ -1122,8 +1123,10 @@ def test_e2ee_switch():
         c.send_message(TO, "hi")
         assert [x[0] for x in fake.calls] == ["/CA5"] * 3
         c.state.set_e2ee_enable(True)
-        c.send_message(TO, "hi")
+        sent = c.send_message(TO, "hi")
         assert fake.calls[-1][0] == "/ECA5"
+        # the compact reply has no metadata: the result still says it was encrypted, text readable
+        assert sent["contentMetadata"]["e2eeVersion"] == "2" and sent["text"] == "hi"
         # e2ee keys missing: plain whatever the switches say
         c.e2ee = None
         c.send_message(TO, "hi")

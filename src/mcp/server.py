@@ -53,6 +53,9 @@ _account: Account | None = None
 def _reset_session() -> None:
     """Forget the account and every cache (after re-login or token expiry)."""
     global _account
+    stop = getattr(_account.b, "stop_events", None) if _account else None
+    if callable(stop):
+        stop()
     _account = None
 
 
@@ -62,6 +65,9 @@ def account() -> Account:
         if _login and _login.active:
             raise NotLoggedIn("Login in progress: check line_login_status")
         _account = Account(PLATFORM.open())
+    ensure = getattr(_account.b, "ensure_events", None)      # Android: push stream + full sync
+    if callable(ensure):
+        ensure()
     return _account
 
 
@@ -147,6 +153,9 @@ def line_logout(forget_certificate: bool = False) -> dict:
     with _lock:
         if _account:
             _account.pacer.before_action()
+            stop = getattr(_account.b, "stop_events", None)
+            if callable(stop):
+                stop()
         result = PLATFORM.logout(_account.b if _account else None, forget_certificate)
         _reset_session()
         return result
@@ -157,11 +166,18 @@ def line_login_status(include_qr: bool = False, theme: str = "dark") -> dict:
     """Progress of line_login: state starting | waiting_scan (qr_attempt) | waiting_pin (with pin) |
     logging_in | done (with mid, e2ee_keys) | failed. Relay a PIN to the user right away.
     include_qr=true adds the current QR as text (terminal mode) — show it again whenever
-    qr_attempt changes, because the previous one has expired."""
+    qr_attempt changes, because the previous one has expired.
+    Android login: `sync` shows the background push stream and full sync (started by the first tool
+    call, e.g. line_whoami); friends, groups and messages are readable once full_sync is "done"."""
+    status = getattr(_account.b, "events_status", None) if _account else None
+    sync = status() if callable(status) else None
     if not _login:
-        return {"state": "idle", "logged_in": PLATFORM.has_saved_login(),
-                "message": "No login started. Call line_login to log in."}
+        out = {"state": "idle", "logged_in": PLATFORM.has_saved_login(),
+               "message": "No login started. Call line_login to log in."}
+        return {**out, "sync": sync} if sync else out
     out = _login.status()
+    if sync:
+        out["sync"] = sync
     if include_qr and out["state"] == "waiting_scan":
         out["qr_text"] = _login.qr_text(theme)
     return out
