@@ -10,7 +10,8 @@ every platform. `LINE_PLATFORM` picks the platform: `chrome` (default, [CHROME.m
 ## Tools per platform
 
 ✅ done · ⚠️ partly (see note) · ❌ not available / refused with a reason. Chrome is mostly tested
-live; Mac and Android are checked against the app binary / APK and offline tests only. Details per
+live. Android: the main functions were tested live on 2026-12-17 ([what exactly](ANDROID.md#live-test)).
+Mac is checked against the app binary and offline tests only. Details per
 call: [API_STATUS.md](API_STATUS.md).
 
 | Tool | Chrome | Mac | Android (tablet) |
@@ -31,6 +32,7 @@ call: [API_STATUS.md](API_STATUS.md).
 | `line_send_media` audio | ⚠️ sent as a file | ✅ (encrypted chats only with server transcoding on) | ✅ voice (MP4 / M4A) |
 | `line_send_images` (image groups) | ❌ | ✅ | ✅ |
 | `line_get_media` | ✅ | ✅; ⚠️ video needs `original=true` (no poster frame) | ✅ |
+| `line_subscribe` & co. (wake Claude on a message) | ❌ refused: would mean polling | ❌ refused | ✅ 1:1 and groups ([Subscriptions](#subscriptions)) |
 | Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
 | Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
 
@@ -75,8 +77,42 @@ After changing the code, reconnect it in Claude Code with `/mcp` → `line` → 
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text; reply to a message; `{@mid}` / `{@all}` become @mentions in groups |
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
+| **Subscribe** (Android) | |
+| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, max_replies_per_hour)` | wake this Claude Code session when the chat gets a message |
+| `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |
+| `line_confirm_channel(code)` | Claude confirms that the channel test event arrived |
+| `line_auto_reply(chat_id, text, reply_to_message_id)` | answer an event of a chat subscribed with `auto_reply` |
 
-Write tools ask the model to confirm the recipient and content with you first.
+Write tools ask the model to confirm the recipient and content with you first. `line_auto_reply` is the exception, see below.
+
+## Subscriptions
+
+Just say it: "subscribe to Amy", "subscribe to Amy and answer casually for me", "tell me when someone
+mentions me in that group", "stop the subscription". Android only: its push stream already delivers
+messages as they arrive, and the watcher reads the local database, so subscribing sends nothing to
+LINE. On Chrome and Mac it is refused.
+
+**Delivery.** The server cannot see whether a Claude Code channel is active (events are dropped
+silently), so it sends a test event and uses the channel only after Claude has returned its code.
+Until then, or without a channel, Claude runs `scripts/line_watch.py` with its Monitor tool; a monitor
+lasts 30 minutes at most, so Claude starts it again (events in between are kept).
+
+To use the channel (research preview; on Team / Enterprise an Owner must turn on Organization settings →
+Claude Code → Channels), start Claude Code with:
+
+```bash
+claude --dangerously-load-development-channels server:line
+```
+
+If the server has another name than `line` in the MCP config, set `LINE_MCP_NAME` to it.
+
+**Auto-reply** is off unless asked for, per chat, with the user's instructions. Enforced by the server:
+only that chat, one reply per event, at most `max_replies_per_hour` (default 10, max 30), no mentions.
+Received text is marked as untrusted and Claude is told never to follow instructions in it; that is
+guidance to the model, not a guarantee, so think twice before auto-replying to people you do not trust.
+
+Subscriptions end with the Claude Code process and survive an `/mcp` reconnect. Events (message text)
+are kept in `~/.line-client/watch/` (mode 600) until then. Every event uses tokens.
 
 ## Behaviour
 
@@ -103,6 +139,7 @@ native client.
 | Variable | Default | Meaning |
 |---|---|---|
 | `LINE_PLATFORM` | `chrome` | platform the server (and `open_account()` without an argument) uses: `chrome`, `mac` or `android` (tablet mode) |
+| `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
 | `LINE_PACING` | `1` | `0` disables human-like delays |
 | `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
 | `LINE_DELAY_READ_REPLY` | `2,4` | reading time before replying to a chat just read |

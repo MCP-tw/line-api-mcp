@@ -668,6 +668,22 @@ class AndroidLocalDB:
             return out
         return self._run(step)
 
+    def last_rowid(self) -> int:
+        return self._run(lambda c: c.execute("SELECT COALESCE(MAX(rowid), 0) FROM chat_history").fetchone()[0])
+
+    def new_messages(self, after_rowid: int, chat_ids: list[str]) -> tuple[int, list[tuple[str, dict]]]:
+        """(last rowid, [(chat_id, message)]) of rows added after `after_rowid` in these chats, in the
+        order they were stored (ours, for src/mcp/watch.py)."""
+        def step(c):
+            last = c.execute("SELECT COALESCE(MAX(rowid), 0) FROM chat_history").fetchone()[0]
+            if last <= after_rowid or not chat_ids:
+                return last, []
+            rows = c.execute("SELECT chat_id, message FROM chat_history WHERE rowid > ? AND rowid <= ? AND mid = ? "
+                             f"AND chat_id IN ({','.join('?' * len(chat_ids))}) ORDER BY rowid",
+                             (after_rowid, last, self.mid, *chat_ids)).fetchall()
+            return last, [(r["chat_id"], _dec(json.loads(r["message"]))) for r in rows]
+        return self._run(step)
+
     def set_parameter(self, server_id: str, key: str, value: str) -> bool:
         """Merge one key into the row's local parameter map only (the message JSON keeps the server
         contentMetadata), e.g. kk8.s2's video_thumbnail_server_operation_revision."""

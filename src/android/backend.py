@@ -46,7 +46,7 @@ class AndroidBackend(NativeBackend):
     no friend / group list from the server (those calls only run in the app's FULL_SYNC / repair).
     The chat list, unread counts and chat history come from the local database android_local.db
     (local_db.py), as the app's chat list and chat screen read theirs; it is filled by the push
-    stream (push.py, switched off) and by the messages sent here. The own profile, contacts and
+    stream (push.py; events.py runs it in the MCP server) and by the messages sent here. The own profile, contacts and
     groups come from android_local.json only; read ranges (1:1 chats) and group members' contacts
     are requested once when missing there, as the app's chat / member-list screens do."""
 
@@ -144,11 +144,11 @@ class AndroidBackend(NativeBackend):
 
     def cache_info(self) -> dict | None:
         st = self.db.sync_state()
-        out = {"source": "local database android_local.db (push stream operations and messages sent here; "
-                         "the push stream is switched off)", "local_revision": st["local_revision"]}
-        fs = self.db.full_sync()
-        if fs:
-            out["full_sync_requested"] = fs
+        out = {"source": "local database android_local.db (full sync, push stream and messages sent here)",
+               "local_revision": st["local_revision"]}
+        sync = self.events_status()                  # None: the SDK user runs listen() themselves
+        if sync:
+            out["sync"] = sync
         return out
 
     def _local_contacts(self, mids, sync_reason):

@@ -136,6 +136,10 @@ def format_message(m: dict, names: dict[str, str], me: str) -> dict:
         "type": CONTENT_TYPES.get(ct, str(ct)),
         "encrypted": bool((m.get("contentMetadata") or {}).get("e2eeVersion")),
     }
+    if m.get("_unsent"):                     # retracted: no content (and no encryption mark) is left
+        del out["encrypted"]
+        out["unsent"] = True
+        return out
     if m.get("_e2eeError"):
         out["error"] = f"decrypt failed: {m['_e2eeError']}"
     if m.get("_reactions"):                  # Android: the local reactions table (ops 139 / 140)
@@ -614,7 +618,7 @@ class Account:
                 members = []        # Square: only members seen reading are known (no member list)
             else:
                 members = [m for m in ranges if m != self.mid]
-            names = self.names(members + list(ranges))
+            names = self.names(members + list(ranges) + [self.mid])
             out = []
             for m in sorted(msgs, key=msg_time):
                 sender = m.get("from")

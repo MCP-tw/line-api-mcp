@@ -274,6 +274,15 @@ def test_mcp_send_images_mac_passes_file_names():
         assert set(out) == {"error"} and "refused here" in out["error"], out
         assert "send" not in a.b.c.calls
 
+def test_unsent_message_is_marked():
+    from src.account.account import format_message
+    m = {"id": "5", "contentType": 1, "from": "ume", "createdTime": 1, "contentMetadata": {}, "_unsent": "UNSENT"}
+    out = format_message(m, {"ume": "Me"}, "ume")
+    assert out["unsent"] is True and out["type"] == "image" and out["from_name"] == "Me"
+    assert "media" not in out and "encrypted" not in out
+    assert "unsent" not in format_message({**m, "_unsent": None}, {}, "ume")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

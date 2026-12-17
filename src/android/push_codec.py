@@ -1,8 +1,7 @@
 """
 LINE for Android 26.19.0 push stream (POST /PUSH/1/subs) — codecs only, no I/O.
 
-The session, the sync loop and the operation handling are in push.py (switched off there: push.ENABLED,
-push.OFF_REASON); the local state in local_db.py. What is here was read line by line from the APK and
+The session, the sync loop and the operation handling are in push.py; the local state in local_db.py. What is here was read line by line from the APK and
 is covered by tests/test_android_push_offline.py.
 
 Request (classes4 com.linecorp.legy.streaming.h$e)
@@ -70,14 +69,7 @@ xk8.d — LINE's compact protocol 0x92 (classes14), reader side as the app runs 
             list / set: (size << 4) | elem (size 15 → varint), map: varint size [+ (k << 4) | v].
             Element type codes as TCompact. A writer leaves i64 fields equal to 0 out entirely.
 
-Missing (why push.ENABLED stays False; details in AUDIT_FULLSYNC_PUSH.md)
-  * full sync: a fullSyncResponse makes the app run sh2.e.d(), 18 categories in order (sh2.e.j)
-    with their own calls; only its frame (sh2.e / sh2.s / th2.c0) and the chat-list step of the
-    message category (am3.b.e / am3.i) are traced. push.py stores the request (full_sync table)
-    and stops. initial_full_sync_prepared is set by y95.d.T() (registration bridge), no caller
-    on the tablet login path was found; other_full_sync_requested by za5.a.
-  * the HTTP/2 duplex stream: push.H2PushConnection (h2 package); its SETTINGS / header order
-    are not compared with OkHttp's.
+Not traced (details in AUDIT_FULLSYNC_PUSH.md)
   * failover after failover_threshold (default 3) connection failures: j.c() / g.e() not traced.
   * how long the server holds a sync and what an empty answer looks like.
   * Square (3), LiveTalk (9), OA bot (10) payloads (m=932 announces them).

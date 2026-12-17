@@ -1286,7 +1286,7 @@ class AndroidClient(NativeClient):
         self.call("sendChatChecked", [[8, 1, self._req_seq()], [11, 2, chat_mid], [11, 3, last_message_id],
                                       [3, 4, 0]])
 
-    # ── events: the push stream (push.py, switched off: push.ENABLED / push.OFF_REASON) ──
+    # ── events: the push stream (push.py; the MCP server runs it through events.py) ──
 
     @property
     def local_db(self):

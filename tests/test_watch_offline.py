@@ -1,0 +1,251 @@
+"""Offline tests: subscriptions (src/mcp/watch.py, scripts/line_watch.py, the MCP tools)."""
+import _isolate  # noqa: F401
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.android.local_db import AndroidLocalDB
+from src.mcp import watch as W
+
+ME, A, B = "u" + "0" * 32, "u" + "a" * 32, "u" + "b" * 32
+G = "c" + "1" * 32
+W.TICK_SECONDS = 3600                       # the tests call tick() themselves
+PID = os.getpid()
+n = [1000]
+
+
+class Acct:
+    mid = ME
+
+    def __init__(self, db):
+        self.sent, self.status = [], {"push": "running"}
+        self.b = SimpleNamespace(db=db, events_status=lambda: self.status)
+
+    def names(self, mids):
+        return {m: {A: "Amy", B: "Bob", G: "Group", ME: "me"}.get(m, "") for m in mids}
+
+    def send_message(self, chat, text, reply=None):
+        self.sent.append((chat, text, reply))
+        return {"sent": True}
+
+
+def make(channel=False):
+    W.forget_files(PID)
+    db = AndroidLocalDB(Path(os.environ["HOME"]) / f"w{n[0]}.db", ME)
+    acct = Acct(db)
+    calls = []
+    w = W.Watcher(lambda: calls.append(1) or acct, threading.RLock(), claude_pid=PID)
+    w.channel_possible = channel
+    out = []
+    w.send_channel = out.append
+    return w, acct, calls, out
+
+
+def msg(acct, chat, frm, text, age=0, **meta):
+    n[0] += 1
+    acct.b.db.add_message(chat, {"id": str(n[0]), "from": frm, "to": chat, "contentType": 0, "text": text,
+                                 "createdTime": int(time.time() * 1000) - age, "contentMetadata": meta},
+                          count_unread=False)
+
+
+def events():
+    p = W.events_file(PID)
+    return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+
+def refused(f, *a, **k):
+    try:
+        f(*a, **k)
+    except W.WatchError as e:
+        return str(e)
+    raise AssertionError("not refused")
+
+
+def test_notify_only_new_wanted_messages():
+    w, acct, _, _ = make()
+    msg(acct, A, A, "before")
+    r = w.subscribe(A)
+    assert r["delivery"] == "monitor" and "line_watch.py" in r["monitor"]["command"]
+    msg(acct, A, A, "hello"); msg(acct, A, ME, "mine"); msg(acct, B, B, "other chat")
+    msg(acct, A, A, "old history", age=3_600_000)
+    w.tick(); w.tick()
+    (e,) = events()
+    assert [m["text"] for m in e["untrusted_messages"]] == ["hello"]
+    assert e["chat_name"] == "Amy" and "do not reply" in e["action"]
+    assert W.events_file(PID).stat().st_mode & 0o777 == 0o600
+    assert "auto-reply" in refused(w.auto_reply, A, "hi") and not acct.sent
+    w.unsubscribe(A)
+    assert not W.load_state(PID)
+
+
+def test_group_filters():
+    w, acct, _, _ = make()
+    w.subscribe(G, from_mids=[A], only_mentions=True)
+    tag = json.dumps({"MENTIONEES": [{"S": "0", "E": "3", "M": ME}]})
+    msg(acct, G, A, "no tag"); msg(acct, G, B, "@me", MENTION=tag); msg(acct, G, A, "@me yes", MENTION=tag)
+    w.tick()
+    (e,) = events()
+    assert [m["text"] for m in e["untrusted_messages"]] == ["@me yes"]
+    refused(w.subscribe, A, only_mentions=True)
+    refused(w.subscribe, "m" + "2" * 32)
+    refused(w.subscribe, "u" + "9" * 32)
+
+
+def test_auto_reply_limits():
+    w, acct, _, _ = make()
+    refused(w.subscribe, A, auto_reply=True)
+    w.subscribe(A, auto_reply=True, instructions="casual", max_replies_per_hour=2)
+    refused(w.auto_reply, A, "nothing to answer")
+    for i in range(3):
+        msg(acct, A, A, f"m{i}"); w.tick()
+        if i < 2:
+            assert w.auto_reply(A, f"r{i}")["sent"]
+            refused(w.auto_reply, A, "twice")
+    assert "limit" in refused(w.auto_reply, A, "r2")
+    refused(w.auto_reply, B, "other chat")
+    assert [s[:2] for s in acct.sent] == [(A, "r0"), (A, "r1")]
+    assert events()[0]["user_instructions"] == "casual"
+    w.subscribe(A, auto_reply=True, instructions="x")         # subscribing again does not reset the count
+    assert len(w.subs[A]["replies"]) == 2
+
+
+def test_channel_only_after_confirmation():
+    w, acct, _, out = make(channel=True)
+    r = w.subscribe(A)
+    assert r["delivery"] == "monitor" and len(out) == 1       # both until Claude has seen the test
+    msg(acct, A, A, "one"); w.tick()
+    assert len(events()) == 1 and len(out) == 1
+    refused(w.confirm_channel, "nope")
+    w.confirm_channel(json.loads(out[0]["content"])["code"])
+    msg(acct, A, A, "two"); w.tick()
+    assert len(events()) == 1 and "two" in out[1]["content"] and out[1]["meta"]["chat_id"] == A
+    assert W.load_state(PID)["channel"] is True
+
+    def broken(_):
+        raise OSError
+    w.send_channel = broken                                   # connection lost: back to the monitor
+    msg(acct, A, A, "three"); w.tick()
+    assert "three" in json.dumps(events()[-1]) and w.delivery == "monitor"
+
+
+def test_channel_flag_detection():
+    f = W.channel_requested
+    assert f("claude --dangerously-load-development-channels server:line --resume x".split())
+    assert f("claude --channels plugin:a@b server:line".split())
+    assert f("claude --channels=server:line".split())
+    assert not f("claude --resume server:line".split())
+    assert not f("claude --channels server:other --model server:line".split())
+
+
+def test_reconnect_keeps_subscriptions():
+    w, acct, _, _ = make()
+    w.subscribe(A)
+    msg(acct, A, A, "during reconnect")
+    w2 = W.Watcher(lambda: acct, threading.RLock(), claude_pid=PID)
+    assert list(w2.subs) == [A]
+    w2.tick()
+    assert len(events()) == 1
+    out = []
+    w2.channel_possible, w2.send_channel, w2._probe_at = True, out.append, 0
+    w2.tick(); w2.tick()
+    assert len(out) == 1 and "line_channel_test" in out[0]["content"]      # asked again, once
+
+
+def test_failure_backs_off():
+    w, acct, calls, _ = make()
+    w.subscribe(A); calls.clear()
+    t, real = [1000.0], time.monotonic
+    W.time.monotonic = lambda: t[0]
+    try:
+        w._next_ensure = 0
+        w.tick()
+        acct.status = {"push": "failed", "error": "offline"}
+        calls.clear()
+        for _ in range(3600):                                 # an hour without network
+            t[0] += 1
+            w.tick()
+        assert len(calls) <= 9, len(calls)
+        assert [e["ok"] for e in events()] == [False]
+        acct.status = {"push": "running"}
+        for _ in range(700):
+            t[0] += 1
+            w.tick()
+        assert [e["ok"] for e in events()] == [False, True]
+    finally:
+        W.time.monotonic = real
+
+
+def test_monitor_script():
+    w, acct, _, _ = make()
+    w.subscribe(A)
+    msg(acct, A, A, "嗨"); w.tick()
+    cmd = [sys.executable, str(W.SCRIPT), str(PID)]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
+    assert "嗨" in p.stdout.readline()
+    assert "already running" in subprocess.run(cmd, capture_output=True, text=True).stdout
+    p.kill(); p.wait()
+    msg(acct, A, A, "while away"); w.tick()
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
+    line = p.stdout.readline()
+    assert "while away" in line and "嗨" not in line           # continues where it stopped
+    w.unsubscribe()
+    assert "no subscriptions left" in p.communicate(timeout=10)[0] and p.returncode == 0
+
+
+def rpc(platform, *claude_args, first=None):
+    """The real server under a stand-in for Claude Code with these arguments."""
+    parent = ("import subprocess,sys; sys.exit(subprocess.call([sys.executable, %r]))"
+              % str(ROOT / "scripts" / "mcp_server.py"))
+    p = subprocess.Popen([sys.executable, "-c", parent, *claude_args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                         text=True, env={**os.environ, "LINE_PLATFORM": platform})
+
+    def ask(i, method, params):
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n")
+        p.stdin.flush()
+        while True:
+            m = json.loads(p.stdout.readline())
+            if m.get("id") == i:
+                return m
+    pre = ask(0, *first) if first else None
+    init = ask(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                 "clientInfo": {"name": "t", "version": "1"}})
+    p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+    sub = ask(2, "tools/call", {"name": "line_subscribe", "arguments": {"chat_id": A}})
+    p.stdin.close()
+    p.wait(timeout=15)
+    return pre, init["result"], sub["result"]
+
+
+def test_server_channel_mode():
+    modern = ("tools/list", {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                                       "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "1"},
+                                       "io.modelcontextprotocol/clientCapabilities": {}}})
+    pre, init, sub = rpc("android", "--dangerously-load-development-channels", "server:line", first=modern)
+    assert "error" in pre                                     # the newer revision is not offered
+    assert init["capabilities"]["experimental"] == {"claude/channel": {}}
+    assert "line_login" in json.dumps(sub)
+    _, init, _ = rpc("android")
+    assert not (init["capabilities"].get("experimental") or {})
+
+
+def test_refused_on_other_platforms():
+    for p in ("chrome", "mac"):
+        _, _, sub = rpc(p, "--dangerously-load-development-channels", "server:line")
+        assert "LINE_PLATFORM=android" in json.dumps(sub), sub
+    assert not W.state_dir().exists() or not [f for f in W.state_dir().iterdir() if not f.name.startswith(str(PID))]
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f()
+            print("ok", k)
+    print("all watch offline tests passed")

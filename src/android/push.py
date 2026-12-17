@@ -3,8 +3,8 @@ LINE for Android 26.19.0: the push stream session, the Talk sync loop inside it 
 does with the answers (evidence: line-api-research/scratchpad/android/AUDIT_FULLSYNC_PUSH.md).
 Codecs live in push_codec.py, the local state in local_db.py.
 
-SWITCHED OFF (ENABLED = False, AndroidClient.listen raises OFF_REASON): see OFF_REASON. Everything
-below runs offline in tests/test_android_push_offline.py against a fake connection.
+On (ENABLED); it opens only in AndroidClient.listen() / iter_messages(), which the MCP server runs in
+the background (events.py). Offline tests: tests/test_android_push_offline.py (fake connection).
 
 Session (streaming.h$e / j / k, cb0.*):
   connect   POST https://<legy>/PUSH/1/subs?m=932, HTTP/2 duplex, response headers within 3 s,
@@ -17,7 +17,7 @@ Session (streaming.h$e / j / k, cb0.*):
 
 Talk sync loop (gk8.g.f / g / d):
   1. a stored, unfinished full sync (sh2.e.b: pending categories and local < next_local_revision)
-     runs before any sync → we cannot run it: FullSyncRequired.
+     runs before any sync (fullsync.py).
   2. sync(SyncRequest{1 local revision (gk8.a.b()), 2 100, 3 globalRevision, 4 individualRevision,
      5 INITIALIZATION / OTHER only when a sh2.b flag is set, 6 last_result map}); last_result is
      cleared after the call.

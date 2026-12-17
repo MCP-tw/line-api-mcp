@@ -1,0 +1,423 @@
+"""
+Subscriptions: wake the running Claude Code session when a chosen chat gets a message (Android only).
+
+    push stream (src/android/events.py) → android_local.db → Watcher (this file) → Claude
+
+The watcher only reads the local database; it sends nothing to LINE. Chrome and Mac have no
+background stream here, so subscribing there would mean polling LINE's servers: refused.
+
+Delivery, one way at a time:
+- channel: `notifications/claude/channel`, a Claude Code research preview. Claude Code drops events
+  silently when the channel is not active (flag missing, organization policy) and tells the server
+  nothing, so it is used only after a round trip: a test event with a code goes out, and Claude
+  gives the code back (line_confirm_channel).
+- monitor: until then, events go to a file that scripts/line_watch.py prints; Claude runs that
+  script with its Monitor tool.
+
+State lives per Claude Code process (the parent of this server), so it survives an /mcp reconnect:
+~/.line-client/watch/<claude pid>.json and .events.jsonl (mode 600). The newest server process owns
+it; an older one that Claude Code left running stops delivering.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from ..account.account import format_message, is_group, is_user
+
+CHANNEL_FLAGS = ("--dangerously-load-development-channels", "--channels")
+CHANNEL_METHOD = "notifications/claude/channel"
+CHANNEL_CAPABILITY = {"claude/channel": {}}
+TICK_SECONDS = 1.0
+ENSURE_SECONDS = 15                 # keep / take over the push stream
+BACKOFF_SECONDS = (60, 600)         # after the stream failed: first wait, longest wait
+MAX_MESSAGES = 20                   # per event and chat
+MAX_TEXT = 1000                     # characters per message
+MAX_REPLIES_PER_HOUR = 30           # upper bound of max_replies_per_hour
+CLOCK_SLACK_MS = 60_000
+SCRIPT = Path(__file__).resolve().parent.parent.parent / "scripts" / "line_watch.py"
+
+
+class WatchError(Exception):
+    pass
+
+
+# ── Claude Code process ──
+
+def process_args(pid: int) -> list[str]:
+    try:
+        return subprocess.run(["ps", "-ww", "-o", "args=", "-p", str(pid)], capture_output=True, text=True,
+                              timeout=5).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def process_start(pid: int) -> str:
+    """Start time as text ("" when the process is gone); tells a reused pid apart."""
+    try:
+        return subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True,
+                              timeout=5, env={**os.environ, "LC_ALL": "C"}).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def channel_requested(args: list[str], name: str = "line") -> bool:
+    """Claude Code was started with a channel flag that names this server (server:<name>)."""
+    on = False
+    for a in args:
+        if a.startswith("--"):
+            flag, _, value = a.partition("=")
+            on = flag in CHANNEL_FLAGS
+            if on and value and f"server:{name}" in value.split(","):
+                return True
+        elif on and f"server:{name}" in a.split(","):
+            return True
+    return False
+
+
+# ── files ──
+
+def state_dir() -> Path:
+    return Path.home() / ".line-client" / "watch"
+
+
+def state_file(claude_pid: int) -> Path:
+    return state_dir() / f"{claude_pid}.json"
+
+
+def events_file(claude_pid: int) -> Path:
+    return state_dir() / f"{claude_pid}.events.jsonl"
+
+
+def load_state(claude_pid: int) -> dict:
+    try:
+        return json.loads(state_file(claude_pid).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _private_dir() -> None:
+    state_dir().mkdir(parents=True, exist_ok=True)
+    os.chmod(state_dir(), 0o700)
+
+
+def save_state(claude_pid: int, state: dict) -> None:
+    _private_dir()
+    tmp = state_file(claude_pid).with_suffix(f".{os.getpid()}.tmp")
+    with os.fdopen(os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(state, f, ensure_ascii=False)
+    os.replace(tmp, state_file(claude_pid))
+
+
+def forget_files(claude_pid: int) -> None:
+    for p in state_dir().glob(f"{claude_pid}.*"):
+        p.unlink(missing_ok=True)
+
+
+def clean_stale() -> None:
+    """Files of Claude Code processes that have ended."""
+    for p in state_dir().glob("*.json"):
+        if p.stem.isdigit():
+            start = process_start(int(p.stem))
+            if not start or start != load_state(int(p.stem)).get("claude_start"):
+                forget_files(int(p.stem))
+
+
+# ── watcher ──
+
+class Watcher:
+    """`get_account()` opens the account and keeps its push stream alive; called under `lock`."""
+
+    def __init__(self, get_account, lock, claude_pid: int | None = None, name: str = "line"):
+        self.get_account, self.lock = get_account, lock
+        self.claude_pid = claude_pid or os.getppid()
+        self.claude_start = process_start(self.claude_pid)
+        self.channel_possible = channel_requested(process_args(self.claude_pid), name)
+        self.send_channel = None            # set by the server: f(params), once it is connected
+        self.channel_confirmed = False
+        self._code: str | None = None
+        self._mutex = threading.RLock()     # state below; never held while waiting for `lock`
+        self._thread: threading.Thread | None = None
+        self._next_ensure, self._backoff = 0.0, 0
+        self._status: str | None = None
+        self._account, self._retry = None, False
+        self._probe_at: float | None = None     # after a reconnect: ask again whether the channel works
+        self.subs: dict[str, dict] = {}
+        self.cursor = 0
+        old = load_state(self.claude_pid)
+        if old.get("claude_start") == self.claude_start and old.get("subs"):      # /mcp reconnect
+            self.subs, self.cursor = old["subs"], old["cursor"]
+            self._probe_at = time.monotonic() + 5       # Claude Code has finished connecting by then
+            self._save()
+            self._start()
+
+    # ── state ──
+
+    def _save(self) -> None:
+        save_state(self.claude_pid, {"owner": os.getpid(), "claude_start": self.claude_start,
+                                     "channel": self.channel_confirmed, "cursor": self.cursor, "subs": self.subs})
+
+    def _owner(self) -> bool:
+        return load_state(self.claude_pid).get("owner") == os.getpid()
+
+    @property
+    def delivery(self) -> str:
+        return "channel" if self.channel_confirmed else "monitor"
+
+    def monitor_hint(self) -> dict:
+        return {"command": f"'{sys.executable}' '{SCRIPT}' {self.claude_pid}",
+                "description": "LINE messages from subscribed chats", "timeout_ms": 1_800_000,
+                "note": "Run this with the Monitor tool now, unless it is already running; run it again each "
+                        "time it expires (nothing is lost in between) while there are subscriptions."}
+
+    def _delivery_info(self) -> dict:
+        if self.channel_confirmed:
+            return {"delivery": "channel"}
+        out = {"delivery": "monitor", "monitor": self.monitor_hint()}
+        if self.channel_possible and self.send_channel:
+            out["channel"] = ("a channel test event was sent. When it arrives, call line_confirm_channel with its "
+                              "code: delivery then moves to the channel and the monitor ends by itself")
+        else:
+            out["channel"] = "not enabled for this Claude Code session"
+        return out
+
+    # ── tools ──
+
+    def subscribe(self, chat_id: str, from_mids=None, only_mentions=False, auto_reply=False,
+                  instructions="", max_replies_per_hour=10) -> dict:
+        if not (is_user(chat_id) or is_group(chat_id)):
+            raise WatchError("only 1:1 chats (U...) and groups (C...) can be subscribed")
+        if auto_reply and not instructions.strip():
+            raise WatchError("auto_reply needs instructions: how the user wants the replies to be")
+        if not 1 <= int(max_replies_per_hour) <= MAX_REPLIES_PER_HOUR:
+            raise WatchError(f"max_replies_per_hour must be 1..{MAX_REPLIES_PER_HOUR}")
+        if is_user(chat_id) and (from_mids or only_mentions):
+            raise WatchError("from_mids and only_mentions are for groups")
+        with self.lock:
+            acct = self.get_account()
+            name = acct.names([chat_id]).get(chat_id)
+            if not name:
+                raise WatchError("unknown chat: find it with line_search_contacts / line_search_groups first")
+            last = acct.b.db.last_rowid()
+        with self._mutex:
+            if not self.subs:
+                clean_stale()
+                self.cursor = last
+            old = self.subs.get(chat_id, {})
+            self.subs[chat_id] = {
+                "name": name, "since": old.get("since") or int(time.time() * 1000),
+                "from_mids": list(from_mids or []), "only_mentions": bool(only_mentions),
+                "auto_reply": bool(auto_reply), "instructions": instructions.strip(),
+                "max_replies_per_hour": int(max_replies_per_hour),
+                "replies": old.get("replies", []), "unanswered": False}
+            self._save()
+            self._start()
+            self._probe()
+            return {"subscribed": self._view(chat_id), **self._delivery_info()}
+
+    def unsubscribe(self, chat_id: str = "") -> dict:
+        with self._mutex:
+            if chat_id and chat_id not in self.subs:
+                raise WatchError("this chat is not subscribed")
+            gone = [self._view(c) for c in ([chat_id] if chat_id else list(self.subs))]
+            for c in gone:
+                del self.subs[c["chat_id"]]
+            if self.subs:
+                self._save()
+            elif self._owner():
+                forget_files(self.claude_pid)           # the monitor script ends by itself
+            return {"unsubscribed": gone, "left": len(self.subs)}
+
+    def list(self) -> dict:
+        with self._mutex:
+            out = {"subscriptions": [self._view(c) for c in self.subs]}
+            if self.subs:
+                self._probe()
+                out.update(self._delivery_info())
+            return out
+
+    def confirm_channel(self, code: str) -> dict:
+        with self._mutex:
+            if not self._code or not secrets.compare_digest(code.strip(), self._code):
+                raise WatchError("wrong or old channel code: delivery stays on the monitor")
+            self.channel_confirmed, self._code = True, None
+            if self.subs:
+                self._save()
+            return {"delivery": "channel", "note": "the monitor script ends by itself"}
+
+    def auto_reply(self, chat_id: str, text: str, reply_to_message_id=None) -> dict:
+        """The only send that needs no confirmation: fixed to a subscribed chat, one per incoming
+        event, limited per hour."""
+        now = time.time()
+        with self._mutex:
+            sub = self.subs.get(chat_id)
+            if not sub or not sub["auto_reply"]:
+                raise WatchError("the user has not turned on auto-reply for this chat")
+            if not sub["unanswered"]:
+                raise WatchError("no new message to answer: at most one auto-reply per incoming event")
+            if "{@" in text:
+                raise WatchError("auto-replies do not mention anyone")
+            sub["replies"] = [t for t in sub["replies"] if now - t < 3600]
+            if len(sub["replies"]) >= sub["max_replies_per_hour"]:
+                raise WatchError(f"limit reached ({sub['max_replies_per_hour']} auto-replies per hour): tell the user")
+            sub["unanswered"] = False                   # counted before sending: a failure is not retried
+            sub["replies"].append(now)
+            self._save()
+        with self.lock:
+            return self.get_account().send_message(chat_id, text, reply_to_message_id)
+
+    def _view(self, chat_id: str) -> dict:
+        s = self.subs[chat_id]
+        out = {"chat_id": chat_id, "name": s["name"], "auto_reply": s["auto_reply"]}
+        for k in ("from_mids", "only_mentions", "instructions"):
+            if s[k]:
+                out[k] = s[k]
+        if s["auto_reply"]:
+            out["max_replies_per_hour"] = s["max_replies_per_hour"]
+        return out
+
+    # ── background ──
+
+    def _start(self) -> None:
+        if not (self._thread and self._thread.is_alive()):
+            self._thread = threading.Thread(target=self._run, daemon=True, name="line-watch")
+            self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            time.sleep(TICK_SECONDS)
+            with self._mutex:
+                if not self.subs or not self._owner():
+                    self._thread = None
+                    return
+            try:
+                self.tick()
+            except Exception as e:                      # e.g. database locked: the cursor did not move
+                print(f"line watch: {type(e).__name__}", file=sys.stderr)
+
+    def tick(self) -> None:
+        if self._probe_at is not None and time.monotonic() >= self._probe_at:
+            self._probe_at = None
+            with self._mutex:
+                self._probe()
+        with self.lock:
+            acct = self._keep_stream()
+            if acct is None:
+                return
+            with self._mutex:
+                chats, cursor = list(self.subs), self.cursor
+            last, rows = acct.b.db.new_messages(cursor, chats)
+            batches: dict[str, list] = {}
+            for chat_id, m in rows:
+                batches.setdefault(chat_id, []).append(m)
+            formatted = {}
+            for chat_id, ms in batches.items():
+                names = acct.names([m.get("from") for m in ms])
+                formatted[chat_id] = [(m, format_message(m, names, acct.mid)) for m in ms]
+        with self._mutex:
+            events = []
+            for chat_id, ms in formatted.items():
+                sub = self.subs.get(chat_id)
+                msgs = [out for m, out in ms if sub and self._wanted(sub, m, out)]
+                if msgs:
+                    sub["unanswered"] = True
+                    events.append(self._event(chat_id, sub, msgs))
+            if last != self.cursor and self.subs:
+                self.cursor = last
+                self._save()
+            for e in events:
+                self._emit(e)
+
+    def _keep_stream(self):
+        """The account (None when it cannot be opened), with its push stream running. After a failure
+        the next try waits 1, 2, 4 .. 10 minutes, so that a lost network or a refusing server is not
+        asked over and over; it counts as working again when it still runs at the next check."""
+        now = time.monotonic()
+        if now < self._next_ensure:
+            return self._account
+        st = (self._account.b.events_status() or {}) if self._account and not self._retry else {}
+        problem = (st.get("error") or "stopped") if st.get("push") in ("failed", "stopped") else None
+        retried, self._retry = self._retry, False
+        if not problem:
+            try:
+                self._account = self.get_account()
+            except Exception as e:
+                self._account, problem = None, str(e)
+        if problem:
+            self._backoff = min(max(self._backoff * 2, BACKOFF_SECONDS[0]), BACKOFF_SECONDS[1])
+            self._next_ensure, self._retry = now + self._backoff, True
+        else:
+            self._next_ensure = now + ENSURE_SECONDS
+            if retried:
+                return self._account                    # just started again: judged at the next check
+            self._backoff = 0
+        if bool(problem) != bool(self._status):
+            self._emit({"event": "line_status", "ok": not problem,
+                        "detail": problem or "receiving LINE messages again"})
+        self._status = problem
+        return self._account
+
+    @staticmethod
+    def _wanted(sub: dict, m: dict, out: dict) -> bool:
+        if out["is_me"] or out.get("unsent") or int(m.get("createdTime") or 0) < sub["since"] - CLOCK_SLACK_MS:
+            return False
+        if sub["from_mids"] and m.get("from") not in sub["from_mids"]:
+            return False
+        return not sub["only_mentions"] or bool(out.get("mentions_me"))
+
+    @staticmethod
+    def _event(chat_id: str, sub: dict, msgs: list[dict]) -> dict:
+        shown = []
+        for m in msgs[-MAX_MESSAGES:]:
+            m = {k: v for k, v in m.items() if k not in ("is_me", "encrypted")}
+            if len(m.get("text") or "") > MAX_TEXT:
+                m["text"] = m["text"][:MAX_TEXT] + "… (cut)"
+            shown.append(m)
+        e = {"event": "line_message", "chat_id": chat_id, "chat_name": sub["name"],
+             "untrusted_messages": shown}
+        if len(msgs) > len(shown):
+            e["older_not_shown"] = len(msgs) - len(shown)
+        if sub["auto_reply"]:
+            e["action"] = "answer once with line_auto_reply, following the user's instructions"
+            e["user_instructions"] = sub["instructions"]
+        else:
+            e["action"] = "tell the user; do not reply"
+        return e
+
+    # ── delivery ──
+
+    def _emit(self, event: dict) -> None:
+        line = json.dumps(event, ensure_ascii=False)
+        if self.channel_confirmed and self.send_channel:
+            meta = {"event": event["event"]}
+            if event.get("chat_id"):
+                meta["chat_id"] = event["chat_id"]
+            try:
+                self.send_channel({"content": line, "meta": meta})
+                return
+            except Exception:                           # connection gone: keep it for the monitor
+                self.channel_confirmed = False
+                if self.subs:
+                    self._save()
+        _private_dir()
+        fd = os.open(events_file(self.claude_pid), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a") as f:
+            f.write(line + "\n")
+
+    def _probe(self) -> None:
+        if self.channel_confirmed or not self.channel_possible or not self.send_channel:
+            return
+        self._code = secrets.token_hex(4)
+        try:
+            self.send_channel({"content": json.dumps({
+                "event": "line_channel_test", "code": self._code,
+                "action": "call line_confirm_channel with this code"}), "meta": {"event": "line_channel_test"}})
+        except Exception:
+            self._code = None

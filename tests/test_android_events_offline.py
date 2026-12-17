@@ -132,6 +132,19 @@ def test_status():
     assert a.status()["full_sync"] == "done"
 
 
+def test_cache_note():
+    from src.android.backend import AndroidBackend
+    b = AndroidBackend.__new__(AndroidBackend)
+    db = FakeDB()
+    db.pending, db.rev = {"categories": ["multi_profile"], "next_local_revision": 5, "requested_at": 1}, 7
+    b.c = SimpleNamespace(local_db=db)
+    b._events = None
+    info = b.cache_info()
+    assert "switched off" not in info["source"] and info["local_revision"] == 7 and "sync" not in info
+    b._events = events.EventsThread(SimpleNamespace(device=config.ANDROID_TABLET, local_db=db))
+    assert b.cache_info()["sync"] == {"push": "not started", "full_sync": "done"}
+
+
 def test_server_closed_stream_is_a_lost_connection():
     from h2.exceptions import StreamClosedError
     from src.android.h2pool import DuplexStream

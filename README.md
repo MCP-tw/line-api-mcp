@@ -28,7 +28,7 @@ A platform only supplies the low-level calls.
 |---|---|---|---|
 | `chrome` (`src/chrome/`) | LINE Chrome extension 3.7.2: JSON gateway, `X-Hmac`, E2EE in the extension's WASM | the Chrome extension's own | tested live; MCP default |
 | `mac` (`src/native/`) | LINE for Mac 26.5.0: Thrift Compact over HTTP/2, pure-Python E2EE | **desktop, shared with LINE for Mac / Windows** (logging in signs the desktop app out) | checked against the app binary and offline tests; live login not tested yet |
-| `android` (`src/android/`) | LINE for Android 26.19.0 in tablet mode (`ANDROIDSECONDARY`): the native client with the Android app's headers and calls | **tablet, shared with LINE for iPad** | checked against the app (APK) and offline tests; not run live yet ([docs/ANDROID.md](docs/ANDROID.md)) |
+| `android` (`src/android/`) | LINE for Android 26.19.0 in tablet mode (`ANDROIDSECONDARY`): the native client with the Android app's headers and calls | **tablet, shared with LINE for iPad** | checked against the app (APK); main functions tested live 2026-12-17 ([docs/ANDROID.md](docs/ANDROID.md)) |
 | `ipad` | — | tablet | planned |
 
 Per-method status on every platform: [docs/API_STATUS.md](docs/API_STATUS.md).
