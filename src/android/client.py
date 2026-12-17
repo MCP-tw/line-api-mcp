@@ -94,12 +94,15 @@ determineMediaMessageFlow, acquireEncryptedAccessToken) have the same argument i
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import random
 import threading
 import time
 
 import httpx
 
+from ..common import token_store
 from ..native import structs as ST
 from ..native.client import I32_MAX, E2EEPolicy, NativeClient
 from ..native.media import java_hash_order, java_hashmap_order, java_list_hash
@@ -290,6 +293,10 @@ def contact_status(entry: dict) -> str:
     return "UNSPECIFIED"
 
 
+class RefreshBusy(NativeError):
+    """Another process is refreshing the shared login's token."""
+
+
 class AndroidClient(NativeClient):
     platform = "android"
     # No single syncReason: every read passes the app's value for that call (module doc). The base
@@ -320,6 +327,65 @@ class AndroidClient(NativeClient):
             kw["refresh_token"] = None
             kw["token_v3"] = {k: v for k, v in v3.items() if k != "refreshToken"}
         super().__init__(access_token, mid, transport=t, **kw)
+        # ours: several MCP servers (one per Claude session) share the saved login
+        rec = token_store.load(self.device.tokens_file)
+        self._shared = bool(access_token) and rec.get("auth_token") == access_token
+        self._login_at = rec.get("login_at")
+        self._tokens_stat = None
+
+    # ── saved login shared by several processes (the app is one process) ──
+
+    def saved_state(self) -> str:
+        """The saved login against this client's: "same", "refreshed" (same login, newer token), or
+        "other" (logged out, or logged in again)."""
+        if not self._shared:
+            return "same"
+        rec = token_store.load(self.device.tokens_file)
+        if rec.get("auth_token") == self.access_token:
+            return "same"
+        if rec.get("auth_token") and rec.get("mid") == self.mid and rec.get("login_at") == self._login_at:
+            return "refreshed"
+        return "other"
+
+    def adopt_saved_token(self) -> bool:
+        """Take over a token that another process has refreshed; True when it did."""
+        if not self._shared:
+            return False
+        try:
+            st = self.device.tokens_file.stat()
+        except OSError:
+            return False
+        if (st.st_mtime_ns, st.st_ino) == self._tokens_stat:
+            return False
+        state = self.saved_state()
+        self._tokens_stat = (st.st_mtime_ns, st.st_ino)
+        if state != "refreshed":
+            return False
+        rec = token_store.load(self.device.tokens_file)
+        self.access_token = rec["auth_token"]
+        self.refresh_token = rec.get("refresh_token") or self.refresh_token
+        self.token_v3 = dict(rec.get("token_v3") or {})
+        self.token_saved_at = rec.get("saved_at") or self.token_saved_at
+        self._refresh_backoff_ms, self._refresh_retry_at, self._refresh_requested_for = 0, 0.0, None
+        return True
+
+    @contextlib.contextmanager
+    def _refresh_lock(self, wait_s: float):
+        """One process refreshes at a time; RefreshBusy when another one still does after wait_s."""
+        if not self._shared:
+            yield
+            return
+        with open(self.device.tokens_file.with_name("android_refresh.lock"), "a") as f:
+            end = time.monotonic() + wait_s
+            while True:
+                try:
+                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() >= end:
+                        raise RefreshBusy("refresh", message="another process is refreshing the token") from None
+                    time.sleep(0.2)
+            yield
 
     # ── seq ──
 
@@ -405,6 +471,7 @@ class AndroidClient(NativeClient):
         """TalkService call (or `path`). Past the refresh time the request still goes out with the
         current token and the refresh round runs right after it (qa0.f0.i()); 119 refreshes and
         retries once (m63.c)."""
+        self.adopt_saved_token()
         due = not _retried and self._refresh_due()
         try:
             res = self.t.call(path or self.talk_path, method, params, headers=self._headers(), timeout=timeout)
@@ -432,6 +499,8 @@ class AndroidClient(NativeClient):
         answers (/S4 and the compact /CA5, /ECA5) are checked: the handlers test for jm8.uh
         (TalkException); Square, Shop, Channel and Relation errors are other exception types whose
         codes mean something else."""
+        if self.saved_state() != "same":          # an old token of this process: the saved login is not at fault
+            return
         if e.code in FORCE_LOGOUT_CODES and not getattr(self, "_wiped", False):
             self._wiped = True
             from .backend import AndroidPlatform
@@ -517,16 +586,21 @@ class AndroidClient(NativeClient):
         return self.t.call(self.device.token_refresh_path, "reportRefreshedAccessToken",
                            [[12, 1, [[11, 1, token]]]], headers={"x-line-access": token}, timeout=30)
 
-    def renew_token(self) -> dict:
+    def renew_token(self, wait_s: float = 60) -> dict:
         """One refresh round, qa0.p.m():
              d(current)  reportRefreshedAccessToken(current token), with retries
              b(current)  refresh(refreshToken), x-line-access = the current (old) token, with retries
              o()         save (receipt time + durationUntilRefreshInSec, refreshToken kept when the
                          response has none, RetryPolicy stored)
-             r() → c()   reportRefreshedAccessToken(new token) once, errors ignored"""
+             r() → c()   reportRefreshedAccessToken(new token) once, errors ignored
+           Ours: nothing is sent when another process has refreshed meanwhile (its token is taken)."""
         if not self.refresh_token:
             raise NativeError("refresh", message="no usable refresh token; log in again")
-        with self._refreshing:
+        with self._refreshing, self._refresh_lock(wait_s):
+            if self.adopt_saved_token():
+                return dict(self.token_v3)
+            if self.saved_state() == "other":
+                raise NativeError("refresh", message="logged out or logged in again by another process")
             old = self.access_token
             self._with_retry(lambda: self._report_token(old), report=True)
             res = self._with_retry(lambda: self.t.call(
@@ -580,7 +654,9 @@ class AndroidClient(NativeClient):
         if not self._refreshing.acquire(blocking=False):
             return
         try:
-            self.renew_token()
+            self.renew_token(wait_s=0)
+        except RefreshBusy:
+            pass                                  # the next call takes its token
         except (NativeError, httpx.HTTPError):
             self._refresh_backoff_ms = self._backoff_ms(self._refresh_backoff_ms)
             self._refresh_retry_at = time.time() + self._jittered_s(self._refresh_backoff_ms)

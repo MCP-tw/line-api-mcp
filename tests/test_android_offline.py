@@ -855,6 +855,70 @@ def refresh_client(fake, d, saved=None, **kw):
     return c
 
 
+def test_shared_login_between_processes():
+    """Ours: every MCP server uses the same android_tokens.json. One refresh serves all of them, and
+    an old token never deletes the shared login."""
+    import threading
+    from src.android.backend import AndroidPlatform
+    from src.android.client import RefreshBusy
+    from src.common import token_store as TS
+    from src.native.transport import NativeError
+    wiped, real_wipe = [], AndroidPlatform.wipe_local
+    AndroidPlatform.wipe_local = staticmethod(wiped.append)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            use_tmp(Path(d))
+            F = A.ANDROID_TABLET.tokens_file
+            TS.save({"auth_token": "TOKEN", "refresh_token": "REFRESH", "mid": ME, "token_v3": V3, "login_at": 1}, F)
+
+            def client():
+                fake = FakeSend()
+                c = refresh_client(fake, d)
+                c.on_token_refresh = lambda v3: TS.save_token_v3(v3, path=F)
+                assert c._shared
+                return c, fake
+            (a, fa), (b, fb), (e, fe) = client(), client(), client()
+            a.get_message_read_range([FRIENDS[0]])
+            assert TS.load(F)["auth_token"] == "TOKEN2"
+            assert b.saved_state() == "refreshed"
+            b.renew_token()                                        # already done: nothing sent
+            assert not fb.calls and b.access_token == "TOKEN2" and b.token_v3["accessToken"] == "TOKEN2"
+            e.get_message_read_range([FRIENDS[0]])                 # takes it before its own call
+            assert [(x[1], x[3]["x-line-access"]) for x in fe.calls] == [("getMessageReadRange", "TOKEN2")]
+
+            # another process is refreshing right now: the scheduled round is left to it
+            with a._refresh_lock(0):
+                def held():
+                    try:
+                        b.renew_token(wait_s=0)
+                    except RefreshBusy:
+                        out.append("busy")
+                out = []
+                t = threading.Thread(target=held); t.start(); t.join()
+                assert out == ["busy"] and not fb.calls
+
+            # logged in again by another process: not taken over, not refreshed, not wiped
+            TS.save({**TS.load(F), "auth_token": "NEWLOGIN", "login_at": 2}, F)
+            n = len(fa.calls)
+            assert not a.adopt_saved_token() and a.saved_state() == "other"
+            try:
+                a.renew_token()
+                raise AssertionError("refreshed an old login")
+            except NativeError as err:
+                assert "another process" in str(err)
+            a._maybe_force_logout(NativeError("x", code=8, declared=True))
+            assert not wiped and len(fa.calls) == n and TS.load(F)["auth_token"] == "NEWLOGIN"
+            F.unlink()                                             # logged out elsewhere
+            assert a.saved_state() == "other"
+            # the current token refused: wiped as before
+            TS.save({"auth_token": "TOKEN", "mid": ME, "token_v3": V3}, F)
+            c, _ = client()
+            c._maybe_force_logout(NativeError("x", code=8, declared=True))
+            assert wiped == [ME]
+    finally:
+        AndroidPlatform.wipe_local = real_wipe
+
+
 def test_refresh_round_order():
     """qa0.p.m(): report(current, retried) → refresh(old x-line-access) → save → report(new) once."""
     import time as _t

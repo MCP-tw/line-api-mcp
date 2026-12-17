@@ -72,6 +72,9 @@ def _reset_session() -> None:
 def account() -> Account:
     global _account
     PLATFORM.check()
+    replaced = getattr(_account.b, "session_replaced", None) if _account else None
+    if callable(replaced) and replaced():     # Android: another session logged out or in again
+        _reset_session()
     if _account is None:
         if _login and _login.active:
             raise NotLoggedIn("Login in progress: check line_login_status")

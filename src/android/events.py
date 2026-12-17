@@ -63,17 +63,16 @@ class EventsThread:
 
     def check(self) -> None:
         """Called by the stream about once a second: ends it after stop(), and when the saved login
-        is no longer this client's (logged out, logged in again or refreshed by another process)."""
+        is no longer this client's (logged out or logged in again by another process)."""
         if self._stop.is_set():
             raise Stopped()
         now = time.monotonic()
         if now - self._checked_at < 1:
             return
         self._checked_at = now
-        from ..common import token_store
-        saved = token_store.load(self.client.device.tokens_file).get("auth_token")
+        self.client.adopt_saved_token()               # refreshed by another process: same login
         # twice in a row: our own refresh changes the client first and the file right after
-        self._foreign = self._foreign + 1 if saved != self.client.access_token else 0
+        self._foreign = self._foreign + 1 if self.client.saved_state() == "other" else 0
         if self._foreign >= 2:
             self.fatal = True
             raise Stopped()

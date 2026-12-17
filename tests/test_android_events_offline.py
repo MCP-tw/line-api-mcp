@@ -33,7 +33,8 @@ def make(listen=None, token="tok"):
             check()
             time.sleep(0.01)
     c = SimpleNamespace(device=config.ANDROID_TABLET, access_token=token, local_db=FakeDB(),
-                        listen=lambda check: (listen or default)(check))
+                        listen=lambda check: (listen or default)(check), adopt_saved_token=lambda: False)
+    c.saved_state = lambda: "same" if token_store.load(F).get("auth_token") == c.access_token else "other"
     return events.EventsThread(c), started
 
 

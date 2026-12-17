@@ -242,7 +242,7 @@ class NativeQRLogin:
 
         token_store.save_token_v3(token_v3 or {"accessToken": access}, mid=mid, path=d.tokens_file)
         rec = token_store.load(d.tokens_file)
-        rec.update({"device_type": d.device_type, "app": d.app_name()})
+        rec.update({"device_type": d.device_type, "app": d.app_name(), "login_at": time.time()})
         token_store.save(rec, d.tokens_file)
 
         result = NativeLoginResult(mid=mid, access_token=access, refresh_token=token_v3.get("refreshToken"),

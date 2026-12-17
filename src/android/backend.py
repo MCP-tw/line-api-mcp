@@ -74,6 +74,10 @@ class AndroidBackend(NativeBackend):
             self._events = EventsThread(self.c)
         self._events.ensure()
 
+    def session_replaced(self) -> bool:
+        """Another process logged out or in again: this client's login is gone."""
+        return self.c.saved_state() == "other"
+
     def stop_events(self) -> None:
         if self._events is not None:
             self._events.stop()
