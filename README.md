@@ -64,6 +64,9 @@ Add `-e LINE_PLATFORM=android` (or `mac`) before `--` for another platform. On A
 woken by new messages and answer them if you ask for it: "subscribe to Amy"
 ([Subscriptions](docs/MCP.md#subscriptions)).
 
+One server can also be shared by several clients over SSE / HTTP
+([SSE / HTTP](docs/MCP.md#sse--http)).
+
 Tools, behaviour and settings: [docs/MCP.md](docs/MCP.md).
 
 **From the command line:**
@@ -102,6 +105,7 @@ src/
     local_db.py             android_local.db: chats, messages, sync state
   mcp/
     server.py               MCP server: the Account methods as tools (LINE_PLATFORM picks the platform)
+    http.py                 the same server over SSE / HTTP for several clients
     watch.py                subscriptions: wake Claude on new messages (Android)
   common/                   shared by every platform
     thrift/                 Thrift Compact / Binary codec

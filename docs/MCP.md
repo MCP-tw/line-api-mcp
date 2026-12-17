@@ -61,6 +61,28 @@ Claude Desktop (`claude_desktop_config.json`):
 
 After changing the code, reconnect it in Claude Code with `/mcp` → `line` → Reconnect.
 
+### SSE / HTTP
+
+By default every client starts its own server over stdio (they share the login and the local data). To
+let several clients use one running server instead:
+
+```bash
+LINE_PLATFORM=android .venv/bin/python scripts/mcp_server.py --transport sse     # http://127.0.0.1:8765/sse
+claude mcp add -s user --transport sse line http://127.0.0.1:8765/sse
+```
+
+`--transport http` serves streamable HTTP at `/mcp` instead (`claude mcp add --transport http …`). SSE is the
+older MCP transport; prefer `http` when the client supports it. The server has to be started and kept
+running by you; platform and other settings come from **its** environment, not from the client's.
+
+Anyone who reaches the port can use the LINE account and have local files sent. It listens on
+`127.0.0.1` only, and refuses requests from web pages. With `LINE_MCP_TOKEN` set, clients must send
+`Authorization: Bearer <token>` (`claude mcp add … --header "Authorization: Bearer <token>"`); any other
+`--host` requires it. The connection is not encrypted: use a VPN / tunnel between computers.
+
+Differences: subscriptions belong to the server and are the same for all its clients, they end when it
+stops, and events come through the Monitor tool only (no channel), on the same computer.
+
 ## Tools
 
 | Tool | What it does |
@@ -166,6 +188,8 @@ native client.
 | Variable | Default | Meaning |
 |---|---|---|
 | `LINE_PLATFORM` | `chrome` | platform the server (and `open_account()` without an argument) uses: `chrome`, `mac` or `android` (tablet mode) |
+| `LINE_MCP_TRANSPORT` / `LINE_MCP_HOST` / `LINE_MCP_PORT` | `stdio` / `127.0.0.1` / `8765` | same as `--transport` (`stdio`, `sse`, `http`), `--host`, `--port` |
+| `LINE_MCP_TOKEN` | — | token required from SSE / HTTP clients |
 | `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
 | `LINE_AUTO_REPLY_PER_HOUR` | `0` | auto-replies per chat and hour; `0` = no limit |
 | `LINE_PACING` | `1` | `0` disables human-like delays |

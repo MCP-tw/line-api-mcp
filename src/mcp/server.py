@@ -1,5 +1,5 @@
 """
-LINE MCP server (stdio) on top of `Account` (src/account): the same tools for every platform.
+LINE MCP server (stdio, or SSE / HTTP: http.py) on top of `Account` (src/account): the same tools for every platform.
 
 Run:
     .venv/bin/python -m src.mcp.server            # LINE_PLATFORM=chrome (default), mac or android
@@ -13,6 +13,7 @@ exposes them as tools. All tool calls are serialised, like a single app window.
 
 from __future__ import annotations
 
+import argparse
 import functools
 import json
 import os
@@ -427,6 +428,7 @@ WATCH_OFF = ("subscriptions work only with LINE_PLATFORM=android: that login rec
              "nothing was sent. Do not imitate it by calling the read tools on a timer.")
 _watcher: W.Watcher | None = None
 _send_channel = None
+_shared_server = False              # SSE / HTTP: one process for several clients
 
 
 def _watch(fn, fn_needs_sync: bool = False) -> dict:
@@ -436,7 +438,8 @@ def _watch(fn, fn_needs_sync: bool = False) -> dict:
     try:
         with _lock:
             if _watcher is None:
-                _watcher = W.Watcher(account, _lock, name=os.environ.get("LINE_MCP_NAME", mcp.name))
+                _watcher = W.Watcher(account, _lock, claude_pid=os.getpid() if _shared_server else None,
+                                     name=os.environ.get("LINE_MCP_NAME", mcp.name))
             _watcher.send_channel = _send_channel
         if fn_needs_sync:
             with _lock:
@@ -581,7 +584,27 @@ async def _serve_with_channel() -> None:
                                  experimental_capabilities=W.CHANNEL_CAPABILITY))
 
 
-def main():
+def _arguments(argv=None):
+    from . import http as H
+    env = os.environ.get
+    p = argparse.ArgumentParser(description="LINE MCP server")
+    p.add_argument("--transport", choices=("stdio", "sse", "http"), default=env("LINE_MCP_TRANSPORT") or "stdio")
+    p.add_argument("--host", default=env("LINE_MCP_HOST") or "127.0.0.1", help="sse / http only")
+    p.add_argument("--port", type=int, default=env("LINE_MCP_PORT") or H.DEFAULT_PORT, help="sse / http only")
+    a = p.parse_args(argv)
+    if a.transport not in ("stdio", "sse", "http"):          # argparse does not check a default
+        p.error(f"LINE_MCP_TRANSPORT must be stdio, sse or http (is {a.transport!r})")
+    return a
+
+
+def main(argv=None):
+    global _shared_server
+    args = _arguments(argv)
+    if args.transport != "stdio":
+        from . import http as H
+        _shared_server = True
+        H.serve(mcp, args.transport, args.host, args.port, os.environ.get("LINE_MCP_TOKEN", "").strip())
+        return
     if PLATFORM.name == "android":
         ppid = os.getppid()
         if W.channel_requested(W.process_args(ppid), os.environ.get("LINE_MCP_NAME", mcp.name)):
