@@ -266,7 +266,101 @@ def test_monitor_script():
     assert "no subscriptions left" in p.communicate(timeout=10)[0] and p.returncode == 0
 
 
-def rpc(platform, *claude_args, first=None):
+def test_delivery_mode_by_client():
+    old = os.environ.pop("LINE_WATCH_DELIVERY", None)
+    try:
+        for name, mode in (("claude-code", "monitor"), ("Claude Desktop", "monitor"), ("agy", "poll"),
+                           ("antigravity-client", "poll"), ("", "poll"), (None, "poll")):
+            assert W.delivery_mode(name) == mode, name
+        os.environ["LINE_WATCH_DELIVERY"] = "poll"
+        assert W.delivery_mode("claude-code") == "poll"
+        os.environ["LINE_WATCH_DELIVERY"] = "MONITOR"
+        assert W.delivery_mode("agy") == "monitor"
+        os.environ["LINE_WATCH_DELIVERY"] = "auto"
+        assert W.delivery_mode("agy") == "poll"
+        os.environ["LINE_WATCH_DELIVERY"] = "bogus"
+        assert "LINE_WATCH_DELIVERY" in refused(W.delivery_mode, "agy")
+    finally:
+        os.environ.pop("LINE_WATCH_DELIVERY", None)
+        if old is not None:
+            os.environ["LINE_WATCH_DELIVERY"] = old
+
+
+def test_poll_delivery_info():
+    w, acct, _, _ = make()
+    out = w.subscribe(A, mode="poll")
+    assert out["delivery"] == "poll" and out["poll"]["tool"] == "line_wait_events"
+    assert "monitor" not in out and "command" not in json.dumps(out)
+    assert w.list("poll")["delivery"] == "poll"
+    assert w.list("monitor")["delivery"] == "monitor" and "monitor" in w.list("monitor")
+
+
+def test_poll_returns_events_once():
+    w, acct, _, _ = make()
+    assert "no subscriptions" in refused(w.wait_events, "k", 0)
+    w.subscribe(A, mode="poll")
+    assert w.wait_events("k", 0)["events"] == []
+    msg(acct, A, A, "one"); w.tick()
+    first = w.wait_events("k", 0)["events"]
+    assert len(first) == 1 and first[0]["untrusted_messages"][0]["text"] == "one"
+    assert w.wait_events("k", 0)["events"] == []                    # no repeat
+    msg(acct, A, A, "two"); w.tick()
+    msg(acct, A, A, "three"); w.tick()
+    texts = [e["untrusted_messages"][0]["text"] for e in w.wait_events("k", 0)["events"]]
+    assert texts == ["two", "three"]                                # nothing lost
+    assert oct(W.poll_pos_file(PID, "k").stat().st_mode & 0o777) == "0o600"
+    with open(W.events_file(PID), "a") as f:
+        f.write('{"event": "partial')                               # half-written line waits
+    assert w.wait_events("k", 0)["events"] == []
+    with open(W.events_file(PID), "a") as f:
+        f.write('"}\n')
+    assert w.wait_events("k", 0)["events"] == [{"event": "partial"}]
+
+
+def test_poll_wait_times_out():
+    w, acct, _, _ = make()
+    w.subscribe(A, mode="poll")
+    now, slept = [100.0], []
+    old = W.POLL_CLOCK, W.POLL_SLEEP
+    W.POLL_CLOCK = lambda: now[0]
+    W.POLL_SLEEP = lambda s: (slept.append(s), now.__setitem__(0, now[0] + s))
+    try:
+        out = w.wait_events("k", 5)
+        assert out["events"] == [] and 4.9 < sum(slept) < 5.1 and len(slept) == 5
+        slept.clear()
+        w.wait_events("k", 999)                                     # capped
+        assert sum(slept) == W.POLL_MAX_SECONDS
+        slept.clear()
+        assert w.wait_events("k", -3)["events"] == [] and not slept
+        # an event that arrives while waiting is returned at once
+        slept.clear()
+        W.POLL_SLEEP = lambda s: (slept.append(s), msg(acct, A, A, "late"), w.tick())
+        out = w.wait_events("k", 30)
+        assert len(slept) == 1 and out["events"][0]["untrusted_messages"][0]["text"] == "late"
+    finally:
+        W.POLL_CLOCK, W.POLL_SLEEP = old
+
+
+def test_poll_clients_independent_of_each_other_and_monitor():
+    w, acct, _, _ = make()
+    w.subscribe(A, mode="poll")
+    msg(acct, A, A, "hi"); w.tick()
+    assert len(w.wait_events("session:1", 0)["events"]) == 1
+    assert len(w.wait_events("session:2", 0)["events"]) == 1        # the other client still gets it
+    assert w.wait_events("session:1", 0)["events"] == []
+    assert W.poll_pos_file(PID, "session:1") != W.poll_pos_file(PID, "session:2")
+    # the Monitor script keeps its own offset: it still prints what the pollers took
+    p = subprocess.Popen([sys.executable, str(W.SCRIPT), str(PID)], stdout=subprocess.PIPE, text=True)
+    assert "hi" in p.stdout.readline()
+    p.kill(); p.wait()
+    assert int((W.state_dir() / f"{PID}.pos").read_text()) == W.events_file(PID).stat().st_size
+    msg(acct, A, A, "next"); w.tick()
+    assert len(w.wait_events("session:1", 0)["events"]) == 1        # the monitor did not move this offset
+    w.unsubscribe()
+    assert not list(W.state_dir().glob(f"{PID}.poll.*"))
+
+
+def rpc(platform, *claude_args, first=None, client="t", tool=("line_subscribe", {"chat_id": A})):
     """The real server under a stand-in for Claude Code with these arguments."""
     parent = ("import subprocess,sys; sys.exit(subprocess.call([sys.executable, %r]))"
               % str(ROOT / "scripts" / "mcp_server.py"))
@@ -282,9 +376,9 @@ def rpc(platform, *claude_args, first=None):
                 return m
     pre = ask(0, *first) if first else None
     init = ask(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                                 "clientInfo": {"name": "t", "version": "1"}})
+                                 "clientInfo": {"name": client, "version": "1"}})
     p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    sub = ask(2, "tools/call", {"name": "line_subscribe", "arguments": {"chat_id": A}})
+    sub = ask(2, "tools/call", {"name": tool[0], "arguments": tool[1]})
     p.stdin.close()
     p.wait(timeout=15)
     return pre, init["result"], sub["result"]
@@ -300,6 +394,19 @@ def test_server_channel_mode():
     assert "line_login" in json.dumps(sub)
     _, init, _ = rpc("android")
     assert not (init["capabilities"].get("experimental") or {})
+
+
+def test_server_poll_tool_gets_context():
+    _, _, out = rpc("android", client="agy", tool=("line_wait_events", {"wait_seconds": 0}))
+    assert "no subscriptions" in json.dumps(out), out
+    _, _, out = rpc("chrome", client="agy", tool=("line_wait_events", {}))
+    assert "LINE_PLATFORM=android" in json.dumps(out), out
+    os.environ["LINE_WATCH_DELIVERY"] = "bogus"
+    try:
+        _, _, out = rpc("android", client="agy", tool=("line_list_subscriptions", {}))
+    finally:
+        del os.environ["LINE_WATCH_DELIVERY"]
+    assert "subscriptions" in json.dumps(out) or "LINE_WATCH_DELIVERY" in json.dumps(out), out
 
 
 def test_refused_on_other_platforms():

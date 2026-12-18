@@ -153,8 +153,9 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
 | **Subscribe** (Android) | |
-| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords, include_official)` | wake this Claude Code session when the chat gets a message |
+| `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords, include_official)` | get woken when the chat gets a message (Claude Code: channel / Monitor; other clients: poll) |
 | `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |
+| `line_wait_events(wait_seconds)` | poll mode: new events since the last call, waits up to `wait_seconds` (0-55); local files only |
 | `line_confirm_channel(code)` | Claude confirms that the channel test event arrived |
 | `line_auto_reply(chat_id, text, reply_to_message_id)` | answer an event of a chat subscribed with `auto_reply` |
 
@@ -174,7 +175,23 @@ narrow it down before Claude is woken, so what does not match costs no tokens. `
 Messages in quick succession become one event: it is sent 4 seconds after the last one, 20 seconds
 after the first at the latest.
 
-**Delivery.** The server cannot see whether a Claude Code channel is active (events are dropped
+**Delivery.** Three modes. The server picks one per client from the `clientInfo.name` of its MCP
+handshake: a name starting with `claude` (Claude Code) gets the channel or Monitor below, any other client
+(e.g. Antigravity `agy`, which has neither channels nor a Monitor tool) gets **poll**.
+`LINE_WATCH_DELIVERY=auto|monitor|poll` overrides it (a wrong value is an error). The channel stays
+Claude Code only.
+
+**Poll.** `line_subscribe` / `line_list_subscriptions` answer `delivery: "poll"` and tell the model to call
+`line_wait_events(wait_seconds)` again and again while the user wants to watch. A call returns the new
+events at once, or checks the local events file about once a second for up to `wait_seconds` (cap 55) and
+returns an empty list; it never asks LINE and does not block other tools. Every client keeps its own read
+offset (`~/.line-client/watch/<pid>.poll.<hash>.pos`, keyed by MCP session id on SSE / HTTP, else by client
+name), so nothing is repeated or lost, and the Monitor script's offset is separate. Cost: each call
+is a model round trip, so polling uses tokens even when nothing happens, and it works only while the model
+is working in a turn: nothing wakes an idle client. The model is told to stop when the user says so or
+nothing is expected.
+
+The server cannot see whether a Claude Code channel is active (events are dropped
 silently), so it sends a test event and uses the channel only after Claude has returned its code.
 Until then, or without a channel, Claude runs `scripts/line_watch.py` with its Monitor tool; a monitor
 lasts 30 minutes at most, so Claude starts it again (events in between are kept).
@@ -238,6 +255,7 @@ native client.
 | `LINE_MCP_TOKEN` | — | token required from SSE / HTTP clients |
 | `LINE_ANDROID_BUILD_ID` | `UP1A.231005.007` | `Build/<id>` in the sticker download's Dalvik user agent |
 | `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
+| `LINE_WATCH_DELIVERY` | `auto` | `auto` = Claude Code (client name starts with `claude`) gets channel / Monitor, any other client polls; `monitor` or `poll` forces one |
 | `LINE_AUTO_REPLY_PER_HOUR` | `0` | auto-replies per chat and hour; `0` = no limit |
 | `LINE_PACING` | `1` | `0` disables human-like delays |
 | `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |
