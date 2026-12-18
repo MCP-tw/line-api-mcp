@@ -499,6 +499,25 @@ class AndroidLocalDB:
                              (int(bool(hidden)), self.mid, chat_id, int(bool(hidden)))).rowcount > 0
         return self._run(step)
 
+    def own_sticker_usage(self, limit: int = 20, since_ms: int | None = None) -> list[tuple]:
+        """The account's own sticker messages (from_mid = this account, type 7, not unsent) counted per
+        sticker: [(package_id, sticker_id, count, last_used_ms)], most used first, then most recent.
+        Covers stickers sent from the phone (synced) and from this client (store_sent writes the sent
+        message here). The app keeps its recent-sticker history only locally too
+        (SaveStickerHistoryUseCase, jd10 lu5/b.java:222, no network call)."""
+        args = [self.mid, self.mid]
+        when = ""
+        if since_ms is not None:
+            when = " AND created_time >= ?"
+            args.append(int(since_ms))
+        sql = ("SELECT json_extract(parameter, '$.STKPKGID') AS p, json_extract(parameter, '$.STKID') AS s, "
+               "COUNT(*), MAX(created_time) FROM chat_history WHERE mid = ? AND from_mid = ? AND type = 7 "
+               "AND (kind IS NULL OR kind = '')" + when + " AND p IS NOT NULL AND s IS NOT NULL "
+               "GROUP BY p, s ORDER BY COUNT(*) DESC, MAX(created_time) DESC LIMIT ?")
+        args.append(max(1, int(limit)))
+        rows = self._run(lambda c: c.execute(sql, args).fetchall())
+        return [(str(r[0]), str(r[1]), int(r[2]), int(r[3] or 0)) for r in rows]
+
     def replace_message(self, server_id: str, message: dict, *, recompute_last: bool = False) -> bool:
         """Rewrite a stored row (content / parameter / message); recompute_last: ae2.a.b, the chat's
         last message from the newest normal message."""

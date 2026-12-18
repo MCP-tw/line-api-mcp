@@ -20,6 +20,12 @@ Evidence (jadx of the APK):
   - cache: <files>/stickers/{pkg}/{id} and {id}_ani, never fetched again once present
     (f16.f, jd10 f16/f.java:306-330); downloaded on receipt (bj8.a, up to 3 tries). STKHASH is
     only a path segment, not checked.
+  - a package's sticker ids (productInfo.meta, the route the app falls back to: jd10 k16/k.java:76-116,
+    f16/q.java:114): {HOST}/products/{v/1000000}/{v/1000}/{v%1000}/{pkg}/android/productInfo.meta with
+    v = the package's latestVersion; with a stickerHash {HOST}/stickershop/v2/product/{pkg}/{hash}/
+    android/productInfo.meta?v={ver}. Client bb0.h.c: only `User-Agent: Line/<app version>` (not the
+    Dalvik one) and Accept-Encoding: gzip; a non-2xx answer is a failure. JSON (n16/w.java:47-105):
+    stickers[] {id, width, height}, title {locale: …}, hasAnimation, hasSound, stickerResourceType.
 Here an image is fetched only when the model asks for it (line_get_sticker_image), once.
 """
 
@@ -61,6 +67,50 @@ def sticker_url(meta: dict) -> tuple[str, bool]:
     folder = "animation" if animated else "stickers"
     return (f"{HOST}/products/{ver // 1000000}/{ver // 1000}/{ver % 1000}/{pkg}/android/"
             f"{folder}/{sid}.png"), animated
+
+
+def meta_url(package_id: str, version: int, sticker_hash: str = "") -> str:
+    """productInfo.meta of a package (k16/k.java:76-116)."""
+    pkg = str(package_id)
+    if not pkg.isdigit():
+        raise ValueError("package id is not a number")
+    ver = int(version or 0)
+    if sticker_hash:
+        return f"{HOST}/stickershop/v2/product/{pkg}/{sticker_hash}/android/productInfo.meta?v={ver}"
+    return f"{HOST}/products/{ver // 1000000}/{ver // 1000}/{ver % 1000}/{pkg}/android/productInfo.meta"
+
+
+def meta_headers() -> dict:
+    return {"User-Agent": config.user_agent(), "Accept-Encoding": "gzip"}
+
+
+def _http_get(url: str, headers: dict):
+    import httpx
+    with httpx.Client(http2=True, timeout=30, headers=headers) as c:
+        return c.get(url)
+
+
+def fetch_product_info(package_id: str, version: int, sticker_hash: str = "") -> dict:
+    """{"stickers": [id, …] in the meta's order, "title": str, "has_animation", "has_sound"}.
+    Raises LookupError on a non-2xx answer or an unreadable body."""
+    import json
+    url = meta_url(package_id, version, sticker_hash)
+    try:
+        r = _http_get(url, meta_headers())
+    except Exception as e:
+        raise LookupError(f"package info not available ({type(e).__name__})") from None
+    if not 200 <= r.status_code < 300:
+        raise LookupError(f"package info not available (HTTP {r.status_code})")
+    try:
+        doc = json.loads(r.content)
+        ids = [str(x["id"]) for x in doc.get("stickers") or []]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise LookupError("package info not readable") from None
+    title = doc.get("title")
+    if isinstance(title, dict) and title:
+        title = title.get(config.LOCALE) or next(iter(title.values()))
+    return {"stickers": ids, "title": title if isinstance(title, str) else "",
+            "has_animation": bool(doc.get("hasAnimation")), "has_sound": bool(doc.get("hasSound"))}
 
 
 def fetch(meta: dict) -> tuple[bytes, bool]:

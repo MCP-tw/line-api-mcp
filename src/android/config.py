@@ -53,6 +53,7 @@ DEVICE_TYPE = "ANDROIDSECONDARY"
 TALK_PATH = "/S4"
 RELATION_PATH = "/RE4"
 SQUARE_PATH = "/SQ1"                 # SquareService (ua0.a.SQUARE)
+SHOP_PATH = "/TSHOP4"               # ShopService (jd13 ua0/a.java:18; TCompact, vk8/i0.java:181-183)
 USER_SETTING_PATH = "/US4"          # UserSettingService (xl2.a0: db0.d, TCompact), bulkGetSetting
 AUTH_PATH = "/RS4"
 TOKEN_REFRESH_PATH = "/EXT/auth/tokenrefresh/v1"
@@ -76,6 +77,23 @@ def locale_country(locale: str | None = None) -> str:
     regionOfLocale). The tablet's locale is LINE_LOCALE here, e.g. zh_TW → "TW"; "" without one."""
     _, _, country = (locale or LOCALE).replace("-", "_").partition("_")
     return country.split("_")[-1].upper() if country else ""
+
+
+def shop_language(locale: str | None = None) -> str:
+    """The `language` of the shop locale = jp.naver.line.android.util.r0.a(null) (jd13
+    jp/naver/line/android/util/r0.java): country TW → zh_TW, CN → zh_CN, zh with HK → zh_HK,
+    pt → Locale.toString() (pt_BR), es_ES → es_ES, else the bare language (ja_JP → ja)."""
+    lang, _, country = (locale or LOCALE).replace("-", "_").partition("_")
+    lang, country = lang.lower(), country.upper()
+    if country == "TW":
+        return "zh_TW"
+    if country == "CN":
+        return "zh_CN"
+    if country == "HK" and lang == "zh":
+        return "zh_HK"
+    if lang == "pt" or (lang == "es" and country == "ES"):
+        return f"{lang}_{country}" if country else lang
+    return lang
 
 
 def lal(locale: str | None = None) -> str:

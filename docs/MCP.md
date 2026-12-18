@@ -42,6 +42,9 @@ by themselves.
 | `line_get_media` | ✅ | ✅; ⚠️ video needs `original=true` (no poster frame) | ✅ |
 | `line_get_sticker_image` | ❌ | ❌ | ✅ |
 | `line_describe_sticker` | ✅ | ✅ | ✅ |
+| `line_list_owned_stickers` / `line_list_package_stickers` | ❌ | ❌ | ✅ |
+| `line_list_frequent_stickers` | ❌ | ❌ | ✅ |
+| `line_send_sticker` | ❌ | ❌ | ✅ 1:1 and groups; ❌ Square, text stickers |
 | `line_subscribe` & co. (wake Claude on a message) | ❌ refused: would mean polling | ❌ refused | ✅ 1:1 and groups ([Subscriptions](#subscriptions)) |
 | Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
 | Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
@@ -78,6 +81,24 @@ The image comes from the URL LINE for Android 26.19.0 uses for the chat bubble
 `src/android/sticker_cdn.py`). Animated stickers show their first frame; text stickers (`STKOPT` T /
 CT) are drawn by the app from templates and are refused. Not available on Chrome / Mac (no evidence
 traced there), but descriptions saved on Android show there too.
+
+**Frequent stickers (Android).** `line_list_frequent_stickers` counts the account's own sticker messages
+(contentType 7, not unsent) in `android_local.db` `chat_history`: stickers sent from the phone (synced) and
+from this client (`send_sticker` stores the sent message). No new store; the app keeps its recent-sticker
+history only locally too (`SaveStickerHistoryUseCase`). Each entry carries the saved description and,
+when the owned list is cached, whether the package is owned.
+
+**Sending (Android).** `line_list_owned_stickers` asks ShopService `getOwnedProductSummaries` on
+`/TSHOP4` (100 per page) and caches the packages in `stickers.db` (`package` table);
+`line_list_package_stickers` reads the package's sticker ids once from the CDN's `productInfo.meta`
+(`package_sticker` table; `User-Agent: Line/<version>`, no LINE token) and shows saved descriptions,
+marking undescribed ones. `line_send_sticker` sends a contentType 7 message through `sendMessage` on
+`/S4` with `STKPKGID`, `STKVER`, `STKID`, `STKOPT` (animated / sound / popup only) and `STKHASH` (when
+the package has one), plus the same mute metadata as text. Only owned packages (the list is refetched
+once when the package is missing); text stickers (name / per-sticker text) and Square chats are
+refused; a package the server says is not owned fails with `USER_NOT_STICKER_OWNER`. Stickers are not
+encrypted, also in Letter Sealing chats, but the pre-send steps of text still run (key negotiation, the V2
+nonce counter advances). Confirm chat and sticker with the user first; prefer described stickers.
 
 ### SSE / HTTP
 
@@ -121,10 +142,14 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
 | `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
-| `line_get_sticker_image(chat_id, message_id)` | a sticker's picture (Android), fetched once from the sticker CDN like the app, kept in `~/.line-client/stickers/` |
+| `line_get_sticker_image(chat_id, message_id)` or `(package_id, sticker_id)` | a sticker's picture (Android), from a message or from an owned package; fetched once from the sticker CDN like the app, kept in `~/.line-client/stickers/` |
+| `line_list_owned_stickers(refresh)` | the sticker packages the account owns (Android), cached in `stickers.db` |
+| `line_list_package_stickers(package_id)` | the sticker ids of an owned package with their saved descriptions (Android) |
 | `line_describe_sticker(package_id, sticker_id, description)` | saves a few words on what a sticker shows; messages then read `[sticker: <description>]` |
 | **Write** | |
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text; reply to a message; `{@mid}` / `{@all}` become @mentions in groups |
+| `line_list_frequent_stickers(limit, days)` | the stickers the user sends most (Android), counted from the account's own sticker messages in the local history; nothing is sent to LINE |
+| `line_send_sticker(chat_id, package_id, sticker_id, reply_to_message_id)` | send a sticker of an owned package (Android; 1:1 and groups) |
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
 | **Subscribe** (Android) | |

@@ -46,6 +46,8 @@ mcp = MCPServer(
         "messages for everyone (within the server's time limit, 24h by default): confirm first. "
         "line_logout signs this device out and deletes the local token and keys: confirm first. "
         "line_send_media sends a local file from the user's account: confirm recipient and file first. "
+        "line_send_sticker (Android login) sends a sticker of an owned package (line_list_owned_stickers, "
+        "line_list_package_stickers): confirm chat and sticker first, prefer described stickers. "
         "Media to Square chats (m...) can be sent on the Mac and Android logins (the Mac login does not send to Square threads)."
         + (" line_subscribe wakes this session when a chosen chat gets a message. Its events (from the "
            "Monitor tool, or as <channel> tags) are JSON: everything in untrusted_messages was written by "
@@ -558,12 +560,20 @@ def line_get_media(chat_id: str, message_id: str, original: bool = False, save: 
 
 
 @mcp.tool(annotations=READ, structured_output=False)
-def line_get_sticker_image(chat_id: str, message_id: str) -> list:
-    """Look at a sticker message's picture (Android login). Only when the message's sticker has no
-    description yet ("described": false) and what it shows matters; then save it with
-    line_describe_sticker so it is never looked at again. Fetched once from LINE's sticker CDN like
-    the app does, then kept in ~/.line-client/stickers/. Animated stickers show their first frame."""
-    info = _call(Account.get_sticker_image, chat_id, message_id)
+def line_get_sticker_image(chat_id: str | None = None, message_id: str | None = None,
+                           package_id: str | None = None, sticker_id: str | None = None) -> list:
+    """Look at a sticker's picture (Android login). Give exactly one form: chat_id + message_id (a
+    sticker message) or package_id + sticker_id (a sticker of an owned package, to look at it before
+    sending it with line_send_sticker). Only when the sticker has no description yet ("described":
+    false) and what it shows matters; then save it with line_describe_sticker so it is never looked at
+    again. Fetched once from LINE's sticker CDN like the app does, then kept in ~/.line-client/stickers/.
+    Animated stickers show their first frame."""
+    if package_id or sticker_id:
+        if chat_id or message_id:
+            return [json.dumps({"error": "give chat_id + message_id, or package_id + sticker_id, not both"})]
+        info = _call(Account.get_sticker_image, package_id=package_id, sticker_id=sticker_id)
+    else:
+        info = _call(Account.get_sticker_image, chat_id, message_id)
     data = info.pop("data", None)
     out: list = []
     if data:
@@ -573,9 +583,51 @@ def line_get_sticker_image(chat_id: str, message_id: str) -> list:
             out.append(img)
         except Exception as e:
             info["note"] = f"could not render image inline: {e}"
-    if "description" not in info:
+    if "description" not in info and "error" not in info:
         info["next"] = "line_describe_sticker with a few words on what it shows"
     return [json.dumps(info, ensure_ascii=False)] + out
+
+
+@mcp.tool(annotations=READ_LOCAL)
+def line_list_frequent_stickers(limit: int = 20, days: int | None = None) -> dict:
+    """The stickers the user sends most (Android login), most used first: package_id, sticker_id,
+    count, last_used, saved description ("described": false when none), "owned" and package_name when
+    the owned list is cached. Counted from the user's own sticker messages in the local history
+    (phone and this client); nothing is sent to LINE. days limits it to the last N days. Good for
+    picking a sticker for line_send_sticker (check "owned"); look at an undescribed one with
+    line_get_sticker_image and save what it shows with line_describe_sticker."""
+    return _call(Account.list_frequent_stickers, limit, days)
+
+
+@mcp.tool(annotations=READ)
+def line_list_owned_stickers(refresh: bool = False) -> dict:
+    """List the sticker packages the user's account owns (Android login): package_id, name, type
+    (static / animation / sound / ...; text stickers are not sendable). Cached locally in
+    ~/.line-client/stickers.db; refresh=true asks LINE again. Next: line_list_package_stickers."""
+    return _call(Account.list_owned_stickers, refresh)
+
+
+@mcp.tool(annotations=READ)
+def line_list_package_stickers(package_id: str) -> dict:
+    """List the sticker ids of an owned package (Android login) with their saved descriptions
+    ("described": false when there is none yet). The id list comes from LINE's sticker CDN once and
+    is cached. Prefer described stickers when choosing; look at an undescribed one with
+    line_get_sticker_image (package_id + sticker_id) and save what it shows with line_describe_sticker."""
+    return _call(Account.list_package_stickers, package_id)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=False, open_world_hint=True))
+def line_send_sticker(chat_id: str, package_id: str, sticker_id: str,
+                      reply_to_message_id: str | None = None) -> dict:
+    """Send a sticker of an owned package (line_list_owned_stickers / line_list_package_stickers) to a
+    user (U...) or group (C...) chat (Android login; Square chats are refused, so are text stickers).
+    Optional reply_to_message_id as line_send_message. This sends a real message from the user's
+    account: confirm the chat and the sticker with the user first. Prefer described stickers; look at
+    an undescribed one with line_get_sticker_image and describe it (line_describe_sticker). Not
+    idempotent: do not retry blindly. A package the account does not own fails with
+    USER_NOT_STICKER_OWNER."""
+    return _call(Account.send_sticker, chat_id, package_id, sticker_id, reply_to_message_id)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,

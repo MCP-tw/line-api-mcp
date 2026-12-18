@@ -647,16 +647,166 @@ class Account:
                 result["missing"] = missing
             return result
 
-    def get_sticker_image(self, chat_id: str, message_id: str) -> dict:
-        """The picture of a sticker message, from ~/.line-client/stickers/ when fetched before."""
+    # STKOPT of a sticker package's stickerResourceType (q4 field 5): STATIC "", ANIMATION A, SOUND S,
+    # ANIMATION_SOUND AS, POPUP P, POPUP_SOUND PS; NAME_TEXT (7) / PER_STICKER_TEXT (8) need user text
+    _STKOPT = {1: "", 2: "A", 3: "S", 4: "AS", 5: "P", 6: "PS"}
+    _TEXT_TYPES = (7, 8)
+
+    def _need_stickers(self, what: str) -> None:
+        if not hasattr(self.b, "fetch_owned_stickers"):
+            raise NotImplementedError(f"{what} is not available on {self.platform} "
+                                      "(only the Android login has the app's evidence)")
+
+    def list_owned_stickers(self, refresh: bool = False) -> dict:
+        """The sticker packages the account owns (ShopService, cached in stickers.db; refetched when
+        refresh=True or nothing is cached)."""
+        with self._lock:
+            self._need_stickers("listing owned stickers")
+            return {"packages": [self._package_info(p) for p in self._owned(refresh)]}
+
+    def _owned(self, refresh: bool = False) -> list[dict]:
+        from ..common.stickers import STORE
+        rows = [] if refresh else STORE.owned(self.mid)
+        if not rows:
+            self.pacer.before_action()
+            STORE.save_owned(self.mid, self.b.fetch_owned_stickers())
+            rows = STORE.owned(self.mid)
+        return rows
+
+    def _owned_package(self, package_id: str) -> dict:
+        """The owned package's row; the list is refetched once when it is not there."""
+        from ..common.stickers import STORE
+        pkg = str(package_id)
+        for refresh in (False, True):
+            for p in self._owned(refresh):
+                if p["package_id"] == pkg:
+                    return p
+        raise LookupError(f"package {pkg} is not among the owned stickers (line_list_owned_stickers)")
+
+    def _package_info(self, p: dict) -> dict:
+        rt = p.get("resource_type")
+        out = {"package_id": p["package_id"], "name": p.get("name") or "", "version": p.get("version"),
+               "type": {1: "static", 2: "animation", 3: "sound", 4: "animation_sound", 5: "popup",
+                        6: "popup_sound", 7: "name_text", 8: "per_sticker_text"}.get(rt, "static")}
+        if rt in self._TEXT_TYPES:
+            out["sendable"] = False
+        return out
+
+    def _sticker_meta(self, p: dict, sticker_id: str) -> dict:
+        """contentMetadata of a sticker message, in the app's order (eh8.b.v()): STKPKGID, STKVER, STKID,
+        STKOPT (not when empty), STKHASH (not when empty); all strings."""
+        meta = {"STKPKGID": str(p["package_id"]), "STKVER": str(p.get("version") or 0), "STKID": str(sticker_id)}
+        opt = self._STKOPT.get(p.get("resource_type"), "")
+        if opt:
+            meta["STKOPT"] = opt
+        if p.get("hash"):
+            meta["STKHASH"] = p["hash"]
+        return meta
+
+    def list_package_stickers(self, package_id: str) -> dict:
+        """The sticker ids of an owned package (productInfo.meta, fetched once and cached) with the saved
+        descriptions; undescribed ones are marked."""
         from ..common.stickers import STORE
         with self._lock:
-            msg = self.find_message(chat_id, message_id)
-            if msg is None:
-                raise LookupError("message not found in the latest messages; read it first with get_messages")
-            if msg.get("contentType") != 7:
-                raise ValueError("message is not a sticker")
-            meta = msg.get("contentMetadata") or {}
+            self._need_stickers("listing a package's stickers")
+            p = self._owned_package(package_id)
+            ids = STORE.package_stickers(p["package_id"])
+            if not ids:
+                self.pacer.before_action()
+                info = self.b.fetch_package_info(p["package_id"], p.get("version") or 0, p.get("hash") or "")
+                ids = info["stickers"]
+                if not ids:
+                    raise LookupError("the package lists no stickers")
+                STORE.save_package_stickers(p["package_id"], ids, info.get("title"))
+                p = STORE.package(self.mid, p["package_id"]) or p
+            desc = STORE.descriptions()
+            stickers = []
+            for sid in ids:
+                d = desc.get((p["package_id"], sid))
+                stickers.append({"sticker_id": sid, **({"description": d} if d else {"described": False})})
+            return {**self._package_info(p), "stickers": stickers}
+
+    def list_frequent_stickers(self, limit: int = 20, days: int | None = None) -> dict:
+        """The stickers the user sent most (Android login), counted from the local chat_history: only
+        local data, nothing is sent to LINE. The app's own recent-sticker list is local as well."""
+        from ..common.stickers import STORE
+        with self._lock:
+            db = getattr(self.b, "db", None)
+            if not hasattr(self.b, "fetch_owned_stickers") or not hasattr(db, "own_sticker_usage"):
+                raise NotImplementedError(f"frequent stickers are not available on {self.platform} "
+                                          "(only the Android login has the app's evidence)")
+            since = int((time.time() - days * 86400) * 1000) if days else None
+            rows = db.own_sticker_usage(limit, since)
+            desc = STORE.descriptions()
+            owned = {p["package_id"]: p for p in STORE.owned(self.mid)}
+            out = []
+            for pkg, sid, n, last in rows:
+                item = {"package_id": pkg, "sticker_id": sid, "count": n, "last_used": iso_time(last)}
+                d = desc.get((pkg, sid))
+                item.update({"description": d} if d else {"described": False})
+                if owned:
+                    item["owned"] = pkg in owned
+                if pkg in owned and owned[pkg].get("name"):
+                    item["package_name"] = owned[pkg]["name"]
+                out.append(item)
+            return {"stickers": out}
+
+    def send_sticker(self, chat_id: str, package_id: str, sticker_id: str,
+                     reply_to_message_id: str | None = None) -> dict:
+        """Send a sticker of an owned package. Not idempotent."""
+        from ..common.stickers import STORE
+        with self._lock:
+            self._need_stickers("sending stickers")
+            if chat_kind(chat_id) == "square":
+                raise ValueError("stickers are not sent to Square chats")
+            p = self._owned_package(package_id)
+            if p.get("resource_type") in self._TEXT_TYPES:
+                raise ValueError("this sticker package needs text typed by the user (text stickers); not supported")
+            sid = str(sticker_id)
+            if sid not in STORE.package_stickers(p["package_id"]):
+                self.list_package_stickers(p["package_id"])
+                if sid not in STORE.package_stickers(p["package_id"]):
+                    raise LookupError(f"sticker {sid} is not in package {p['package_id']} (line_list_package_stickers)")
+            meta = self._sticker_meta(p, sid)
+            self.pacer.before_send(chat_id, "[sticker]")
+            res = self.b.send_sticker(chat_id, meta, reply_to_message_id) or {}
+            if res.get("id"):
+                sent = {"to": chat_id, "toType": to_type(chat_id), "contentType": 7, "text": None,
+                        "contentMetadata": meta, **res, "from": self.mid,
+                        "createdTime": res.get("createdTime") or str(int(time.time() * 1000))}
+                if reply_to_message_id:
+                    sent["relatedMessageId"] = reply_to_message_id
+                self._remember_sent(chat_id, sent)
+            return {"sent": True, "message_id": res.get("id"), "time": iso_time(res.get("createdTime")),
+                    "package_id": p["package_id"], "sticker_id": sid}
+
+    def get_sticker_image(self, chat_id: str | None = None, message_id: str | None = None, *,
+                          package_id: str | None = None, sticker_id: str | None = None) -> dict:
+        """The picture of a sticker, from ~/.line-client/stickers/ when fetched before: a sticker message
+        (chat_id + message_id) or an owned package's sticker (package_id + sticker_id)."""
+        from ..common.stickers import STORE
+        by_message = bool(chat_id or message_id)
+        by_package = bool(package_id or sticker_id)
+        if by_message == by_package or (by_message and not (chat_id and message_id)) \
+                or (by_package and not (package_id and sticker_id)):
+            raise ValueError("give chat_id + message_id, or package_id + sticker_id")
+        with self._lock:
+            if by_package:
+                if not hasattr(self.b, "download_sticker"):
+                    raise NotImplementedError(f"sticker images are not fetched on {self.platform} "
+                                              "(only the Android login has the app's evidence)")
+                p = self._owned_package(package_id)
+                if p.get("resource_type") in self._TEXT_TYPES:
+                    raise NotImplementedError("text stickers are drawn from templates by the app; "
+                                              "there is no image to fetch")
+                meta = self._sticker_meta(p, sticker_id)
+            else:
+                msg = self.find_message(chat_id, message_id)
+                if msg is None:
+                    raise LookupError("message not found in the latest messages; read it first with get_messages")
+                if msg.get("contentType") != 7:
+                    raise ValueError("message is not a sticker")
+                meta = msg.get("contentMetadata") or {}
             pkg, sid = str(meta.get("STKPKGID", "")), str(meta.get("STKID", ""))
             info = {"package_id": pkg, "sticker_id": sid}
             desc = STORE.descriptions().get((pkg, sid))

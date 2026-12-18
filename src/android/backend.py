@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ..account.backend import LineError
 from ..native.backend import NativeBackend, NativePlatform
+from ..native.transport import NativeError
 from . import config
 from .client import AndroidClient
 from .compact import CompactError
@@ -311,6 +312,35 @@ class AndroidBackend(NativeBackend):
         """The sticker's bubble image from the sticker CDN (sticker_cdn.py), no LINE token."""
         from .sticker_cdn import fetch
         return fetch(meta)
+
+
+    # ── stickers ──
+
+    def fetch_owned_stickers(self) -> list[dict]:
+        """The account's sticker packages (ShopService getOwnedProductSummaries, /TSHOP4)."""
+        try:
+            return self.c.get_owned_product_summaries("stickershop")
+        except NativeError as e:
+            raise LineError(f"could not list the owned stickers: {e}") from None
+
+    def fetch_package_info(self, package_id: str, version: int, sticker_hash: str = "") -> dict:
+        """A package's sticker ids from the sticker CDN's productInfo.meta (sticker_cdn.py)."""
+        from .sticker_cdn import fetch_product_info
+        return fetch_product_info(package_id, version, sticker_hash)
+
+    def send_sticker(self, chat_id: str, meta: dict, reply_to: str | None) -> dict:
+        """A sticker message (contentType 7, no text) through the send path text uses."""
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("stickers are not sent to Square chats")
+        try:
+            return self.c.send_message(chat_id, None, content_type=7, metadata=meta, reply_to=reply_to) or {}
+        except NativeError as e:
+            if e.code == 32:
+                raise LineError("USER_NOT_STICKER_OWNER: this account does not own that sticker package "
+                                "(not sent, not retried)") from None
+            raise
+        except (NotImplementedError, CompactError) as e:
+            raise LineError(str(e)) from None
 
 
 class AndroidPlatform(NativePlatform):

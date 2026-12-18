@@ -45,6 +45,7 @@ if TYPE_CHECKING:
 KEY_VERSION = 1
 DEFAULT_SPEC_VERSION = 2
 ENCRYPTABLE_CONTENT_TYPES = {0, 15}          # text, location
+STICKER_CONTENT_TYPE = 7                      # never encrypted (not in allowedTypes), see _pass_sticker
 MEDIA_CONTENT_TYPES = {1, 2, 3, 14}          # encrypted only in the V2 media flow (ENC_KM present)
 DECRYPTABLE_CONTENT_TYPES = {0, 1, 2, 3, 14, 15}
 TO_TYPE_USER = 0
@@ -357,6 +358,9 @@ class NativeE2EE:
         if ctype in MEDIA_CONTENT_TYPES:
             if not meta.get("ENC_KM"):
                 return message
+        elif ctype == STICKER_CONTENT_TYPE and self._platform() == "android":
+            self._pass_sticker(message["to"])
+            return message
         elif ctype not in ENCRYPTABLE_CONTENT_TYPES:
             return message
         to = message["to"]
@@ -410,6 +414,15 @@ class NativeE2EE:
         out.pop("text", None)
         out.pop("location", None)
         return out
+
+    def _pass_sticker(self, to: str) -> None:
+        """A sticker goes out in plain text (allowedTypes [0, 1, 2, 3, 14, 15] lacks 7, jd13 mk8/a.java:56)
+        but takes the same path as text before that (mk8/b.java:46-52, 83-90): the chat is negotiated
+        (negotiateE2EEPublicKey for a 1:1 chat never checked) and, in a spec-V2 chat with keys, the nonce
+        counter is incremented and saved whatever the type."""
+        info = self.negotiate(to)
+        if info and (info.get("specVersion") or DEFAULT_SPEC_VERSION) == 2:
+            self._next_nonce_counter(to)
 
     def _platform(self) -> str:
         return getattr(self.client, "platform", "mac")

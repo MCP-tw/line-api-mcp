@@ -665,6 +665,70 @@ class AndroidClient(NativeClient):
         finally:
             self._refreshing.release()
 
+    # ── ShopService (/TSHOP4) ──
+
+    OWNED_PAGE = 100
+
+    def shop_region_code(self) -> str:
+        """The `country` of the shop locale: the account's own profile regionCode (x97/a.java:67-69,
+        l2(r0.a(null), getProfile().d); gw3/a.java:108 names d "regionCode"), from the local profile
+        the app reads, else the getProfile answer of this run. The APK does not say what the app
+        sends while no profile is stored; "" here."""
+        prof = self.local.profile() or {}
+        return str(prof.get("regionCode") or self.profile_region_code or "")
+
+    def get_owned_product_summaries(self, product_type: str = "stickershop") -> list[dict]:
+        """ShopService getOwnedProductSummaries.
+
+        Settled from LINE for Android 26.19.0 (paths under the jadx dirs jd1..jd14):
+        - Path and protocol: /TSHOP4 (jd13 ua0/a.java:18 UNIFIED_SHOP, vk8/k.java:61-64 SHOP) with
+          TCompact (vk8/i0.java:181-183 builds y97.q on createTCompactProtocol), the protocol
+          self.call() already uses: no change needed.
+        - Arguments are flat, not wrapped in a request struct: jd8 y97/j0.java:18-21, 96-105 write
+          {2 shopId string, 3 offset i32, 4 limit i32, 5 locale struct}; y97/q.java:12-21.
+          shopId is the product type string ("stickershop", yb7/b.java:297 via x06/f.java:1438-1466).
+        - Locale l2 {1 language string, 2 country string} (jd13 im8/l2.java:14-15); x97/a.java:67-69:
+          language = jp.naver.line.android.util.r0.a(null) (r0.java: country TW → zh_TW, CN → zh_CN,
+          zh+HK → zh_HK, pt and es_ES → Locale.toString(), else the bare language; see
+          config.shop_language), country = getProfile().regionCode (shop_region_code).
+        - Limit 100 (jd10 yb7/b.java:303 uy5.d(size, 100)); the next offset is the number of items
+          received so far (yb7/b.java:303-308 `size += arrayList3.size()`), not the answered offset.
+        - Another page while totalSize - answer.offset > limit (x06/f.java:1459-1465: i3 = a3.b
+          offset, i2 = a3.c totalSize, b2 = limit; yb7/b.java:309 z5 = bVarG.d).
+        - Answer a3 (im8/a3.java:17-19): {1 list<ProductSummary>, 2 i32 offset, 3 i32 totalSize};
+          the call result is field 0 (y97/k0).
+        - ProductSummary y2 (im8/y2.java:36-48): 1 string id, 11 string name, 21 i64 latestVersion,
+          32 bool grantedByDefault, 93 struct productTypeSummary (union, im8/c3.java:16: 1 =
+          stickerSummary), 94 i64 validUntil, 97 i32 availability; stickerSummary q4
+          (im8/q4.java:22-30): 3 string stickerHash, 5 i32 stickerResourceType, 9 i32 stickerSize.
+        Not settled by the APK: what the app sends as country while no profile is stored, and
+        any guard against a server that never advances (the loop here stops on an empty page or
+        after 100 pages).
+        Returns package_id / name / version / hash / resource_type / granted_by_default / valid_until /
+        availability, in the server's order."""
+        out: list[dict] = []
+        offset = 0
+        language, region = config.shop_language(), self.shop_region_code()
+        for _ in range(100):
+            res = self.call("getOwnedProductSummaries",
+                            [[11, 2, product_type], [8, 3, offset], [8, 4, self.OWNED_PAGE],
+                             [12, 5, [[11, 1, language], [11, 2, region]]]], path=config.SHOP_PATH) or {}
+            items = res.get(1) or []
+            for it in items:
+                if not isinstance(it, dict) or not _s(it.get(1)):
+                    continue
+                summary = it.get(93)
+                st = (summary.get(1) if isinstance(summary, dict) else None) or {}
+                out.append({"package_id": _s(it.get(1)), "name": _s(it.get(11)), "version": it.get(21),
+                            "hash": _s(st.get(3)) or "", "resource_type": st.get(5),
+                            "granted_by_default": bool(it.get(32)), "valid_until": it.get(94),
+                            "availability": it.get(97)})
+            answered, total = res.get(2) or 0, res.get(3) or 0
+            if not items or total - answered <= self.OWNED_PAGE:
+                break
+            offset += len(items)
+        return out
+
     # ── RelationService (/RE4) ──
 
     def relation(self, method: str, request: list):
@@ -1030,6 +1094,10 @@ class AndroidClient(NativeClient):
         chunks null, reactions = empty list); reply: relatedMessageServiceCode / messageRelationType
         / relatedMessageId. nd$a writes 5, 6, 14, 19 always, 18 and 27 when not null."""
         meta = {k: v for k, v in (metadata or {}).items() if v not in (None, "")}
+        if content_type == 7:
+            # eh8.b.v(): STKPKGID, STKVER, STKID, [STKOPT], [STKHASH] in the caller's order, then the same
+            # jk8.m1.a() as text
+            meta = {**meta, **self.send_mute_metadata()}
         if content_type == 0:
             # jk8.p1 j1.t (text): eh8.b puts MENTION (L), REPLACE (V), STICON_OWNERSHIP (W), then
             # jk8.m1.a(): [PREMIUM_MUTE_MESSAGE "false"], NOTIFICATION_DISABLED "null". Only /S4
