@@ -54,8 +54,8 @@ required by the Chrome client.
 
 ## Install to Claude Desktop
 
-macOS users (Apple Silicon and Intel) can install the server as a single `.mcpb` extension without
-installing Python:
+macOS (Apple Silicon and Intel) and Windows (x64) users can install the server as a single `.mcpb`
+extension without installing Python:
 
 1. Download the latest `line-mcp-*.mcpb` file from **GitHub Releases**.
 2. Drag the `.mcpb` file into **Claude Desktop** (or open **Settings → Extensions** and install it).

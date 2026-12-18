@@ -24,6 +24,10 @@
         "darwin": {
           "command": "${__dirname}/server/line-mcp-darwin",
           "args": []
+        },
+        "win32": {
+          "command": "${__dirname}/server/win32-x64/line-mcp.exe",
+          "args": []
         }
       }
     }
@@ -68,7 +72,8 @@
   "compatibility": {
     "claude_desktop": ">=0.10.0",
     "platforms": [
-      "darwin"
+      "darwin",
+      "win32"
     ]
   }
 }

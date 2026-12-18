@@ -23,6 +23,7 @@ def main() -> None:
     p.add_argument("--version", default="", help="Override manifest.json version (strips leading 'v')")
     p.add_argument("--darwin-arm64", default="", help="Path to macOS arm64 PyInstaller dist/line-mcp dir")
     p.add_argument("--darwin-x86_64", default="", help="Path to macOS x86_64 PyInstaller dist/line-mcp dir")
+    p.add_argument("--win32-x64", default="", help="Path to Windows x64 PyInstaller dist/line-mcp dir")
     args = p.parse_args()
 
     out = Path(args.out).resolve()
@@ -55,10 +56,18 @@ def main() -> None:
         os.chmod(exe, exe.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         copied += 1
 
-    if copied == 0:
-        raise SystemExit("at least one --darwin-arm64 or --darwin-x86_64 build dir is required")
+    if args.win32_x64:
+        src_path = Path(args.win32_x64).resolve()
+        if not (src_path / "line-mcp.exe").is_file():
+            raise SystemExit(f"expected executable at {src_path / 'line-mcp.exe'}")
+        dst_path = server_dir / "win32-x64"
+        shutil.copytree(src_path, dst_path, symlinks=True)
+        copied += 1
 
-    print(f"Staged .mcpb directory at {out} (version={manifest['version']}, darwin arches={copied})")
+    if copied == 0:
+        raise SystemExit("at least one platform build dir (--darwin-arm64, --darwin-x86_64, --win32-x64) is required")
+
+    print(f"Staged .mcpb directory at {out} (version={manifest['version']}, platforms={copied})")
 
 
 if __name__ == "__main__":

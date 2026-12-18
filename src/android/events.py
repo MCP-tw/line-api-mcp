@@ -14,9 +14,10 @@ answer that would only repeat (HTTP status, expired login, unsupported full sync
 
 from __future__ import annotations
 
-import fcntl
 import threading
 import time
+
+from ..common.filelock import lock_exclusive, unlock
 
 RESTART_SECONDS = 10
 FIRST_SYNC_WAIT_SECONDS = 600         # after that the tools answer with what there is
@@ -48,7 +49,7 @@ class EventsThread:
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
         lock = open(self.lock_file, "a")
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_exclusive(lock, blocking=False)
         except OSError:
             lock.close()
             self.state = "running in another process"
@@ -95,7 +96,8 @@ class EventsThread:
                               or type(cause).__name__ == "FullSyncFailed")
         finally:
             self._ended_at = time.monotonic()
-            lock.close()                                  # releases the flock
+            unlock(lock)
+            lock.close()                                  # releases the lock
 
     def first_sync_running(self) -> bool:
         """The first full sync after a login has not finished (and something is running it). Later

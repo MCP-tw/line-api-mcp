@@ -86,6 +86,8 @@ def delivery_mode(client_name: str | None) -> str:
 # ── Claude Code process ──
 
 def process_args(pid: int) -> list[str]:
+    if sys.platform == "win32":
+        return []
     try:
         return subprocess.run(["ps", "-ww", "-o", "args=", "-p", str(pid)], capture_output=True, text=True,
                               timeout=5).stdout.split()
@@ -95,6 +97,28 @@ def process_args(pid: int) -> list[str]:
 
 def process_start(pid: int) -> str:
     """Start time as text ("" when the process is gone); tells a reused pid apart."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return ""
+        try:
+            creation = wintypes.FILETIME()
+            exit_t = wintypes.FILETIME()
+            kernel_t = wintypes.FILETIME()
+            user_t = wintypes.FILETIME()
+            if not kernel32.GetProcessTimes(
+                handle, ctypes.byref(creation), ctypes.byref(exit_t),
+                ctypes.byref(kernel_t), ctypes.byref(user_t),
+            ):
+                return ""
+            ticks = (creation.dwHighDateTime << 32) | creation.dwLowDateTime
+            return str(ticks)
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         return subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True,
                               timeout=5, env={**os.environ, "LC_ALL": "C"}).stdout.strip()

@@ -95,7 +95,6 @@ determineMediaMessageFlow, acquireEncryptedAccessToken) have the same argument i
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import random
 import re
 import threading
@@ -104,6 +103,7 @@ import time
 import httpx
 
 from ..common import token_store
+from ..common.filelock import lock_exclusive, unlock
 from ..native import structs as ST
 from ..native.client import I32_MAX, E2EEPolicy, NativeClient
 from ..native.media import java_hash_order, java_hashmap_order, java_list_hash
@@ -399,13 +399,16 @@ class AndroidClient(NativeClient):
             end = time.monotonic() + wait_s
             while True:
                 try:
-                    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    lock_exclusive(f, blocking=False)
                     break
                 except OSError:
                     if time.monotonic() >= end:
                         raise RefreshBusy("refresh", message="another process is refreshing the token") from None
                     time.sleep(0.2)
-            yield
+            try:
+                yield
+            finally:
+                unlock(f)
 
     # ── seq ──
 
@@ -1636,7 +1639,11 @@ class AndroidClient(NativeClient):
             resp = poster(url, raw, headers, timeout=20.0)
         if not (200 <= resp.status_code < 300):
             raise NativeError(op_name, resp.status_code, f"note API answered HTTP {resp.status_code}")
-        data = json.loads(resp.content.decode("utf-8"))
+        content = resp.content
+        if content[:2] == b"\x1f\x8b":            # accept-encoding: gzip (OkHttp decodes it transparently)
+            import gzip
+            content = gzip.decompress(content)
+        data = json.loads(content.decode("utf-8"))
         code = int(data.get("code", -1))
         if code != 0:
             raise NativeError(op_name, code, str(data.get("message") or f"note API error {code}"))

@@ -136,11 +136,8 @@ class SeqStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             lock = open(self.path.with_name(self.path.name + ".lock"), "a+")
             try:
-                try:
-                    import fcntl
-                    fcntl.flock(lock, fcntl.LOCK_EX)
-                except ImportError:                    # pragma: no cover (non-Unix)
-                    pass
+                from ..common.filelock import lock_exclusive, unlock
+                lock_exclusive(lock, blocking=True)
                 try:
                     data = json.loads(self.path.read_text()) if self.path.exists() else {}
                 except ValueError:
@@ -156,6 +153,7 @@ class SeqStore:
                 tmp.replace(self.path)
                 return n
             finally:
+                unlock(lock)
                 lock.close()
 
     def update(self, fn: Callable[[dict], object]) -> object:
@@ -165,11 +163,8 @@ class SeqStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             lock = open(self.path.with_name(self.path.name + ".lock"), "a+")
             try:
-                try:
-                    import fcntl
-                    fcntl.flock(lock, fcntl.LOCK_EX)
-                except ImportError:                    # pragma: no cover (non-Unix)
-                    pass
+                from ..common.filelock import lock_exclusive, unlock
+                lock_exclusive(lock, blocking=True)
                 try:
                     data = json.loads(self.path.read_text()) if self.path.exists() else {}
                 except ValueError:
@@ -183,6 +178,7 @@ class SeqStore:
                     tmp.replace(self.path)
                 return out
             finally:
+                unlock(lock)
                 lock.close()
 
 

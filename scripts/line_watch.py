@@ -7,7 +7,6 @@ Only reads local files written by the MCP server (src/mcp/watch.py); it never ta
 position is saved, so events that came while it was not running are printed at the next start.
 Ends when there are no subscriptions left, Claude Code has ended, or the channel took over.
 """
-import fcntl
 import os
 import sys
 import time
@@ -15,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.common.filelock import lock_exclusive  # noqa: E402
 from src.mcp import watch as W  # noqa: E402
 
 
@@ -25,7 +25,7 @@ def main(pid: int, tick: float = 0.5) -> int:
     pos_file = W.state_dir() / f"{pid}.pos"
     pos = os.fdopen(os.open(pos_file, os.O_CREAT | os.O_RDWR, 0o600), "r+")
     try:
-        fcntl.flock(pos, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_exclusive(pos, blocking=False)
     except OSError:
         print("LINE watch: already running, this one is not needed")
         return 0
@@ -53,10 +53,14 @@ def main(pid: int, tick: float = 0.5) -> int:
         if state.get("channel"):
             print("LINE watch: ended, events now arrive through the channel")
             return 0
-        try:
-            os.kill(pid, 0)
-        except OSError:
-            return 0
+        if sys.platform == "win32":
+            if not W.process_start(pid):
+                return 0
+        else:
+            try:
+                os.kill(pid, 0)
+            except OSError:
+                return 0
         time.sleep(tick)
 
 
