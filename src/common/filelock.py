@@ -68,3 +68,19 @@ def atomic_replace(src: str | os.PathLike, dst: str | os.PathLike, retries: int 
             if sys.platform != "win32" or attempt == retries - 1:
                 raise
             time.sleep(delay)
+
+
+def unlink_retry(path: str | os.PathLike, retries: int = 10, delay: float = 0.05) -> bool:
+    """Path.unlink(missing_ok=True); on Windows, where a file another process has open cannot be
+    deleted, retry briefly and return False instead of raising when it stays open."""
+    p = Path(path)
+    for attempt in range(retries):
+        try:
+            p.unlink(missing_ok=True)
+            return True
+        except PermissionError:
+            if sys.platform != "win32":
+                raise
+            if attempt < retries - 1:
+                time.sleep(delay)
+    return False
