@@ -47,15 +47,19 @@ HOST = os.environ.get("LINE_ANDROID_HOST", "https://legy.line-apps.com")
 APP_VERSION = os.environ.get("LINE_ANDROID_VERSION", "26.19.0")
 OS_VERSION = os.environ.get("LINE_ANDROID_OS", "14")
 MODEL = os.environ.get("LINE_ANDROID_MODEL", "SM-X710")      # Galaxy Tab S9
+BUILD_ID = os.environ.get("LINE_ANDROID_BUILD_ID", "UP1A.231005.007")
 LOCALE = os.environ.get("LINE_LOCALE", "zh_TW")
 DEVICE_TYPE = "ANDROIDSECONDARY"
 
 TALK_PATH = "/S4"
 RELATION_PATH = "/RE4"
+CHANNEL_PATH = "/CH4"               # ChannelService (ua0.a.CHANNEL, jd14 jm8/f5.java:87-101)
 SQUARE_PATH = "/SQ1"                 # SquareService (ua0.a.SQUARE)
 SHOP_PATH = "/TSHOP4"               # ShopService (jd13 ua0/a.java:18; TCompact, vk8/i0.java:181-183)
 USER_SETTING_PATH = "/US4"          # UserSettingService (xl2.a0: db0.d, TCompact), bulkGetSetting
 AUTH_PATH = "/RS4"
+NOTE_CHANNEL_ID = "1655599932"      # NOTE channel (jd13 od8/n.java:41-43, ue8/a.java:39)
+NOTE_PREFIX = "/ext/note/nt"        # jm6.g.NOTE (jd11 jm6/g.java:12)
 TOKEN_REFRESH_PATH = "/EXT/auth/tokenrefresh/v1"
 SQR_PATH = "/acct/lgn/sq/v1"
 SQR_LP_PATH = "/acct/lp/lgn/sq/v1"
@@ -77,6 +81,15 @@ def locale_country(locale: str | None = None) -> str:
     regionOfLocale). The tablet's locale is LINE_LOCALE here, e.g. zh_TW → "TW"; "" without one."""
     _, _, country = (locale or LOCALE).replace("-", "_").partition("_")
     return country.split("_")[-1].upper() if country else ""
+
+
+def note_user_agent(locale: str | None = None) -> str:
+    """lm6.a.b(ctx) (jd8 lm6/a.java:48):
+    "androidapp.line/<versionName> (Linux; U; Android <RELEASE>; <lang>-<country>; <MODEL> Build/<Build.ID>)"."""
+    lang, _, country = (locale or LOCALE).replace("-", "_").partition("_")
+    lang = (lang or "en").lower()
+    country = country.split("_")[-1].upper() if country else ""
+    return f"androidapp.line/{APP_VERSION} (Linux; U; Android {OS_VERSION}; {lang}-{country}; {MODEL} Build/{BUILD_ID})"
 
 
 def shop_language(locale: str | None = None) -> str:

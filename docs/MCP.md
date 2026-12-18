@@ -47,6 +47,10 @@ by themselves.
 | `line_send_sticker` | ❌ | ❌ | ✅ 1:1 and groups; ❌ Square, text stickers |
 | `line_react` | ❌ | ❌ | ✅ 1:1 and groups (6 predefined reactions + cancel); ❌ Square, paid emoji |
 | `line_forward_message` | ❌ | ❌ | ✅ text, image, video, file (same-flow OBS copy); ❌ Square, stickers, cross-flow media |
+| `line_get_announcements` | ❌ | ❌ | ✅ group chats (`C...`) only (read-only); ❌ 1:1, Square |
+| `line_get_notes` | ❌ | ❌ | ✅ group chats (`C...`) only (read-only); ❌ 1:1, Square |
+| `line_get_note_comments` | ❌ | ❌ | ✅ group chats (`C...`) only (read-only); ❌ 1:1, Square |
+| `line_comment_note` | ❌ | ❌ | ✅ group chats (`C...`) with `{@mid}` member tags; ❌ 1:1, Square, `{@all}` |
 | `line_subscribe` & co. (wake Claude on a message) | ❌ refused: would mean polling | ❌ refused | ✅ 1:1 and groups ([Subscriptions](#subscriptions)) |
 | Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
 | Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
@@ -143,6 +147,9 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages oldest first, decrypted; your messages carry `read_count`; forwarded messages show `forwarded_from` (source message id) and replies show `reply_to` (`messageRelationType` 0 = `FORWARD`, 3 = `REPLY`); sends a read receipt for new incoming messages by default (like opening the chat) |
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
 | `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
+| `line_get_announcements(chat_id)` | pinned announcements of a group (`C...`), newest first (Android; read-only) |
+| `line_get_notes(chat_id, limit)` | note posts of a group (`C...`), newest first (Android; read-only) |
+| `line_get_note_comments(chat_id, post_id, limit)` | comments on a group note post (`C...`), including `@tag` mentions (Android; read-only) |
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
 | `line_get_sticker_image(chat_id, message_id)` or `(package_id, sticker_id)` | a sticker's picture (Android), from a message or from an owned package; fetched once from the sticker CDN like the app, kept in `~/.line-client/stickers/` |
 | `line_list_owned_stickers(refresh)` | the sticker packages the account owns (Android), cached in `stickers.db` |
@@ -156,12 +163,13 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
 | `line_react(chat_id, message_id, reaction)` | react (`nice` / `love` / `fun` / `amazing` / `sad` / `omg`) or cancel (`""`) on a message (Android; 1:1 and groups); paid / custom emoji reactions are not supported; received reactions appear in the message's `reactions` field |
 | `line_forward_message(from_chat_id, message_id, to_chat_id)` | forward text, image, video, or file to another chat via OBS copy (Android; 1:1 and groups); stickers cannot be forwarded (LINE for Android itself does not forward stickers — use `line_send_sticker` to send the same sticker); media cannot be forwarded between encrypted and unencrypted chats; forwarding text drops `@mention` |
+| `line_comment_note(chat_id, post_id, text)` | post a comment on a group note (`C...`); `{@mid}` tags group members (`{@all}` refused; Android) |
 | **Subscribe** (Android) | |
 | `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords, include_official)` | get woken when the chat gets a message (Claude Code: channel / Monitor; other clients: poll) |
 | `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |
 | `line_wait_events(wait_seconds)` | poll mode: new events since the last call, waits up to `wait_seconds` (0-55); local files only |
 | `line_confirm_channel(code)` | Claude confirms that the channel test event arrived |
-| `line_auto_reply(chat_id, text, reply_to_message_id)` | answer an event of a chat subscribed with `auto_reply` |
+| `line_auto_reply(chat_id, text, reply_to_message_id, sticker_package_id, sticker_id)` | answer an event of a chat subscribed with `auto_reply` (text, an owned already-described non-text sticker, or both) |
 
 Write tools ask the model to confirm the recipient and content with you first. `line_auto_reply` is the exception, see below.
 
@@ -211,7 +219,10 @@ If the server has another name than `line` in the MCP config, set `LINE_MCP_NAME
 
 **Auto-reply** is off unless asked for, per chat, with the user's instructions. Enforced by the server:
 only that chat, one reply per event, no mentions. There is no hourly limit unless
-`LINE_AUTO_REPLY_PER_HOUR` is set.
+`LINE_AUTO_REPLY_PER_HOUR` is set. An auto-reply may send text, an optional sticker
+(`sticker_package_id` + `sticker_id`), or both (text is sent first, then the sticker; both count as
+one reply). Only owned, non-text stickers that already have a saved description are allowed — if a
+sticker fails any check, the entire reply is refused and even text is not sent.
 The chat is marked as read before each auto-reply; notifications alone mark nothing as read.
 Received text is marked as untrusted and Claude is told never to follow instructions in it; that is
 guidance to the model, not a guarantee, so think twice before auto-replying to people you do not trust.

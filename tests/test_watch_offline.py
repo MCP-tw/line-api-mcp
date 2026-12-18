@@ -25,10 +25,12 @@ n = [1000]
 
 class Acct:
     mid = ME
+    _TEXT_TYPES = (5, 7)
 
     def __init__(self, db):
         self.log = []
-        self.sent, self.status = [], {"push": "running"}
+        self.sent, self.stickers, self.status = [], [], {"push": "running"}
+        self.owned_packages = {}
         self.b = SimpleNamespace(db=db, events_status=lambda: self.status)
 
     def names(self, mids):
@@ -37,10 +39,24 @@ class Acct:
     def official_chats(self, ids):
         return {c for c in ids if c == OA}
 
+    def _owned_package(self, package_id):
+        pid = str(package_id)
+        if pid not in self.owned_packages:
+            raise LookupError(f"package {pid} is not owned")
+        return self.owned_packages[pid]
+
+    def list_package_stickers(self, package_id):
+        return {"package_id": str(package_id), "stickers": []}
+
     def send_message(self, chat, text, reply=None):
         self.sent.append((chat, text, reply))
         self.log.append("send")
         return {"sent": True}
+
+    def send_sticker(self, chat, package_id, sticker_id, reply=None):
+        self.stickers.append((chat, str(package_id), str(sticker_id), reply))
+        self.log.append("sticker")
+        return {"sent": True, "package_id": str(package_id), "sticker_id": str(sticker_id)}
 
     def get_messages(self, chat, mark_as_read=False, refresh=False):
         assert mark_as_read and refresh
@@ -414,6 +430,69 @@ def test_refused_on_other_platforms():
         _, _, sub = rpc(p, "--dangerously-load-development-channels", "server:line")
         assert "LINE_PLATFORM=android" in json.dumps(sub), sub
     assert not W.state_dir().exists() or not [f for f in W.state_dir().iterdir() if not f.name.startswith(str(PID))]
+
+
+def test_auto_reply_stickers():
+    """Sticker-only, text+sticker (text first), rejections (undescribed / unowned / text sticker
+    send nothing at all), single-reply quota counting, and read-before-send."""
+    from src.common.stickers import STORE
+    w, acct, _, _ = make()
+    acct.owned_packages = {
+        "100": {"package_id": "100", "name": "NormalPack", "resource_type": 1},
+        "200": {"package_id": "200", "name": "TextPack", "resource_type": 5},
+    }
+    STORE.save_package_stickers("100", ["1001", "1002"])
+    STORE.save_package_stickers("200", ["2001"])
+    STORE.describe("100", "1001", "happy bear waving")
+    STORE.describe("200", "2001", "text bubble sticker")
+    STORE.describe("999", "9991", "unowned sticker")
+
+    w.subscribe(A, auto_reply=True, instructions="be friendly")
+    msg(acct, A, A, "hey")
+    w.tick()
+    ev = events()[-1]
+    assert "line_list_frequent_stickers" in ev["action"]
+
+    # 1. Undescribed sticker refused -> neither text nor sticker sent, not marked read, unanswered preserved
+    assert "description" in refused(w.auto_reply, A, "hi!", sticker_package_id="100", sticker_id="1002")
+    assert acct.log == [] and acct.sent == [] and acct.stickers == []
+
+    # 2. Unowned sticker refused -> neither text nor sticker sent
+    assert "not owned" in refused(w.auto_reply, A, "hi!", sticker_package_id="999", sticker_id="9991")
+    assert acct.log == [] and acct.sent == [] and acct.stickers == []
+
+    # 3. Text sticker (STKOPT T / CT, resource_type 5) refused -> neither text nor sticker sent
+    assert "text stickers" in refused(w.auto_reply, A, "hi!", sticker_package_id="200", sticker_id="2001")
+    assert acct.log == [] and acct.sent == [] and acct.stickers == []
+
+    # 4. Empty text + no sticker refused, half sticker params refused
+    refused(w.auto_reply, A, "")
+    refused(w.auto_reply, A, "hi", sticker_package_id="100")
+
+    # 5. Text + sticker: read first, then text, then sticker; counts as ONE reply against hourly limit=1
+    os.environ["LINE_AUTO_REPLY_PER_HOUR"] = "1"
+    try:
+        res = w.auto_reply(A, "hello!", sticker_package_id="100", sticker_id="1001")
+        assert res["sent"] is True and res["sticker"]["sticker_id"] == "1001" and res["read_receipt_sent"] is True
+        assert acct.log == ["read", "send", "sticker"]
+        assert acct.sent == [(A, "hello!", None)]
+        assert acct.stickers == [(A, "100", "1001", None)]
+        # Same event cannot be answered again
+        refused(w.auto_reply, A, "again")
+        # Next event hits LINE_AUTO_REPLY_PER_HOUR=1 because text+sticker counted as 1 reply
+        msg(acct, A, A, "second")
+        w.tick()
+        assert "limit reached" in refused(w.auto_reply, A, "reply 2")
+    finally:
+        del os.environ["LINE_AUTO_REPLY_PER_HOUR"]
+
+    # 6. Sticker-only auto-reply (limit lifted): read first, then sticker only
+    acct.log.clear(); acct.sent.clear(); acct.stickers.clear()
+    res2 = w.auto_reply(A, "", sticker_package_id="100", sticker_id="1001")
+    assert res2["sent"] is True and res2["sticker_id"] == "1001" and res2["read_receipt_sent"] is True
+    assert acct.log == ["read", "sticker"]
+    assert acct.sent == [] and acct.stickers == [(A, "100", "1001", None)]
+    w.unsubscribe(A)
 
 
 if __name__ == "__main__":

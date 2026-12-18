@@ -97,6 +97,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import random
+import re
 import threading
 import time
 
@@ -121,6 +122,10 @@ MESSAGE_RELATION_FORWARD = 0
 MESSAGE_RELATION_REPLY = 3
 SERVICE_CODE_TALK = 1
 SERVICE_CODE_SQUARE = 2
+# jm8.s6 (jd5 jm8/s6.java:6-10), jm8.r6 (jd13 jm8/r6.java:6-10), ge8.a.c (jd13 ge8/a.java:31)
+ANNOUNCEMENT_TYPES = {0: "message", 1: "note", 2: "channel"}
+ANNOUNCEMENT_DELETE_PERMS = {0: "anyone", 1: "creator_only", 2: "no_one"}
+ANNOUNCEMENT_EMPTY_CODES = (0, 5, 9, 10)  # ILLEGAL_ARGUMENT, NOT_FOUND, INVALID_MID, NOT_A_MEMBER
 
 # jm8.nh
 SYNC_REASON_UNKNOWN = 1                      # UNSURE
@@ -303,6 +308,13 @@ def contact_status(entry: dict) -> str:
 
 class RefreshBusy(NativeError):
     """Another process is refreshing the shared login's token."""
+
+
+# d26.b.d (jd13 d26/b.java:10): LINE's own emoji / sticon characters (private-use planes, not Unicode
+# emoji). A note comment containing one is sent with contentsList [{"categoryId": "emoji"}] instead of
+# "text" (jd8 zz3/a.java:153-157, 171-176).
+_LINE_EMOJI = re.compile("[\U000FE000-\U000FE004\U000FE006\U000FE007\U000FE02A\U000FE4F2"
+                         "\U00100000-\U001000FF]|[\U00100100-\U0010FFFE]{2}.*?\U0010FFFF")
 
 
 class AndroidClient(NativeClient):
@@ -1490,6 +1502,349 @@ class AndroidClient(NativeClient):
         else:
             req = [[8, 1, self._req_seq()], [10, 2, mid_int]]
             self.call("cancelReaction", [[12, 1, req]])
+
+    # ── announcements (/S4) & group notes (/CH4 + /ext/note/nt) ──
+
+    def get_chat_room_announcements(self, chat_mid: str) -> list[dict]:
+        """TalkService getChatRoomAnnouncements on /S4 (LegacyTalkServiceClientImpl.z0,
+        jd1 jp/naver/line/android/thrift/client/impl/LegacyTalkServiceClientImpl.java:810-813 →
+        o0.a, jd14 jp/naver/line/android/thrift/client/impl/o0.java:24-42; caller ge8.a.a,
+        jd13 ge8/a.java:31, 44-63).
+
+        Args jm8.pj (structs14.json:11510-11521):
+          2 string chatRoomMid
+        Result jm8.qj (structs14.json:9446-9463):
+          0 list<ChatRoomAnnouncement jm8.o6> (jd14 jm8/o6.java:16-66):
+            1 i64 announcementSeq
+            2 i32 type (jm8.s6, jd5 jm8/s6.java:6-10: MESSAGE=0, NOTE=1, CHANNEL=2)
+            3 struct contents (jm8.q6, jd14 jm8/q6.java:16-62):
+                1 i32 displayFields, 2 string text, 3 string link, 4 string thumbnail,
+                5 struct contentMetadata (jm8.p6, structs14.json:7082-7104)
+            4 string creatorMid
+            5 i64 createdTime
+            6 i32 deletePermission (jm8.r6, jd13 jm8/r6.java:6-10)
+        TalkException ILLEGAL_ARGUMENT(0) / NOT_FOUND(5) / INVALID_MID(9) / NOT_A_MEMBER(10) → []
+        (jd13 ge8/a.java:31, 57-60). Ordered by announcementSeq DESC, max 5 (jd13 he8/a.java:104)."""
+        try:
+            res = self.call("getChatRoomAnnouncements", [[11, 2, chat_mid]])
+        except NativeError as e:
+            if e.code in ANNOUNCEMENT_EMPTY_CODES:
+                return []
+            raise
+        items = []
+        for raw in (res or []):
+            if not isinstance(raw, dict):
+                continue
+            contents = raw.get(3) if isinstance(raw.get(3), dict) else {}
+            item = {
+                "seq": int(raw.get(1) or 0),
+                "type": ANNOUNCEMENT_TYPES.get(int(raw.get(2) or 0), str(raw.get(2))),
+                "text": _s(contents.get(2)) or "",
+                "link": _s(contents.get(3)) or None,
+                "thumbnail": _s(contents.get(4)) or None,
+                "creator_mid": _s(raw.get(4)) or "",
+                "created_time": int(raw.get(5) or 0),
+                "delete_permission": ANNOUNCEMENT_DELETE_PERMS.get(int(raw.get(6) or 0), str(raw.get(6))),
+            }
+            items.append(item)
+        items.sort(key=lambda x: x["seq"], reverse=True)
+        return items[:5]
+
+    def issue_channel_token(self, channel_id: str) -> dict:
+        """ChannelService issueChannelToken on /CH4 (ua0.a.CHANNEL, jd14 jm8/f5.java:87-101;
+        args jm8.y5 {1 string channelId}, structs14.json:11190-11201).
+        Response h6: {1 token, 2 obsToken, 3 expiration (i64 ms), 4 refreshToken, 5 channelAccessToken}."""
+        res = self.call("issueChannelToken", [[11, 1, channel_id]], path=config.CHANNEL_PATH) or {}
+        if not isinstance(res, dict):
+            return {}
+        return {
+            "token": _s(res.get(1)) or "",
+            "obs_token": _s(res.get(2)) or "",
+            "expiration": int(res.get(3) or 0),
+            "refresh_token": _s(res.get(4)) or "",
+            "channel_access_token": _s(res.get(5)) or "",
+        }
+
+    def get_channel_info(self, channel_id: str) -> dict:
+        """ChannelService getChannelInfo on /CH4 (od8.i, jd13 od8/i.java:670-693;
+        args jm8.k5 {2 string channelId, 3 string locale}, structs14.json:6319-6334)."""
+        res = self.call("getChannelInfo", [[11, 2, channel_id], [11, 3, config.LOCALE]],
+                        path=config.CHANNEL_PATH) or {}
+        return res if isinstance(res, dict) else {}
+
+    def _note_channel_token(self, channel_id: str) -> str:
+        """od8.m.c(channelId) (jd13 od8/m.java:34-38, od8/i.java:670-693): reuse cached
+        channelAccessToken while expiration >= now, else /CH4 issueChannelToken (and /CH4
+        getChannelInfo on first cache miss). Stored in android_local.json channelTokens."""
+        now_ms = int(time.time() * 1000)
+        stored = self.local.section("channelTokens")
+        hit = stored.get(channel_id)
+        if isinstance(hit, dict) and hit.get("channel_access_token") and int(hit.get("expiration") or 0) >= now_ms:
+            return str(hit["channel_access_token"])
+        tok = self.issue_channel_token(channel_id)
+        if channel_id not in stored:
+            try:
+                self.get_channel_info(channel_id)
+            except (NativeError, httpx.HTTPError):
+                pass
+        if tok.get("channel_access_token"):
+            self.local.put("channelTokens", channel_id, tok)
+        return tok.get("channel_access_token") or ""
+
+    def _note_headers(self, ctoken: str) -> list[tuple[str, str]]:
+        """Headers of jm6.a (jd11 jm6/a.java:263) + bb0.h$b (jd4 bb0/h.java:88-150):
+        X-Line-Mid, User-Agent (lm6.a.b, jd8 lm6/a.java:48), X-Line-ChannelToken, x-lsr
+        (profile.regionCode), Content-Type: application/json; charset=UTF-8, Accept-Encoding: gzip,
+        X-Line-BDBTemplateVersion: v1, x-line-access, x-line-application, x-lal, x-lpv: 1."""
+        prof = self.local.profile() or {}
+        lsr = str(prof.get("regionCode") or self.profile_region_code or "")
+        return [
+            ("x-line-mid", self.mid or ""),
+            ("user-agent", config.note_user_agent()),
+            ("x-line-channeltoken", ctoken),
+            ("x-lsr", lsr),
+            ("content-type", "application/json; charset=UTF-8"),
+            ("accept-encoding", "gzip"),
+            ("x-line-bdbtemplateversion", "v1"),
+            ("x-line-access", self.access_token or ""),
+            ("x-line-application", self.device.app_name()),
+            ("x-lal", config.lal()),
+            ("x-lpv", "1"),
+        ]
+
+    def _note_request(self, op_name: str, path_and_query: str, body: dict | None = None) -> dict:
+        """Send a NOTE API request on legy HTTP/2 (bb0.j, jd4 bb0/j.java:61-63, 79-116):
+        GET when body is None, POST with UTF-8 JSON (Content-Type: application/json; charset=UTF-8,
+        jd11 jm6/a.java:122, 307) when body is set. Parses yy3.a (jd8 yy3/a.java:21-40, 78-95)
+        JSON envelope {code: 0, message, result}."""
+        import json
+        ctoken = self._note_channel_token(config.NOTE_CHANNEL_ID)
+        url = self.t.host.rstrip("/") + config.NOTE_PREFIX + path_and_query
+        headers = self._note_headers(ctoken)
+        h2c = getattr(self.t, "client", None)
+        if body is None:
+            getter = getattr(h2c, "get", None)
+            if getter is None:
+                raise NotImplementedError("this transport does not support legy HTTP/2 GET for group notes")
+            resp = getter(url, headers, timeout=20.0)
+        else:
+            poster = getattr(h2c, "post_exact", None)
+            if poster is None:
+                raise NotImplementedError("this transport does not support legy HTTP/2 POST for group notes")
+            raw = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            headers = [*headers, ("content-length", str(len(raw)))]
+            resp = poster(url, raw, headers, timeout=20.0)
+        if not (200 <= resp.status_code < 300):
+            raise NativeError(op_name, resp.status_code, f"note API answered HTTP {resp.status_code}")
+        data = json.loads(resp.content.decode("utf-8"))
+        code = int(data.get("code", -1))
+        if code != 0:
+            raise NativeError(op_name, code, str(data.get("message") or f"note API error {code}"))
+        return data.get("result") if isinstance(data.get("result"), dict) else {}
+
+    def _remember_note_actor(self, chat_mid: str, post_id: str, actor_mid: str) -> None:
+        if post_id and actor_mid:
+            cache = getattr(self, "_note_post_actors", None)
+            if cache is None:
+                cache = self._note_post_actors = {}
+            cache[(chat_mid, str(post_id))] = str(actor_mid)
+
+    @staticmethod
+    def _parse_note_comment(raw: dict) -> dict:
+        """a04.g.n (jd8 a04/g.java:751-845) & a04.g.u/w (jd8 a04/g.java:204-260):
+        commentId, postId, userInfo (writerMid/actorId/userMid/mid, nickname/displayName),
+        createdTime, commentText, likeCount, recallInfos[{start, end, mid/user.actorId, displayText}]."""
+        uinfo = raw.get("userInfo") if isinstance(raw.get("userInfo"), dict) else {}
+        author_mid = (uinfo.get("writerMid") or uinfo.get("actorId")
+                      or uinfo.get("userMid") or uinfo.get("mid") or "")
+        author_name = uinfo.get("nickname") or uinfo.get("displayName") or ""
+        mentions = []
+        for ri in raw.get("recallInfos") or []:
+            if not isinstance(ri, dict):
+                continue
+            ruser = ri.get("user") if isinstance(ri.get("user"), dict) else {}
+            rmid = (ri.get("mid") or ruser.get("writerMid") or ruser.get("actorId")
+                    or ruser.get("userMid") or ruser.get("mid") or "")
+            rname = (ri.get("displayText") or ruser.get("nickname") or ruser.get("displayName") or "")
+            mentions.append({
+                "start": int(ri.get("start", -1)),
+                "end": int(ri.get("end", -1)),
+                "mid": str(rmid),
+                "display_text": str(rname),
+            })
+        return {
+            "comment_id": str(raw.get("commentId") or ""),
+            "post_id": str(raw.get("postId") or ""),
+            "author_mid": str(author_mid),
+            "author_name": str(author_name),
+            "text": str(raw.get("commentText") or ""),
+            "created_time": int(raw.get("createdTime") or 0),
+            "like_count": int(raw.get("likeCount") or 0),
+            "mentions": mentions,
+        }
+
+    def get_group_notes(self, chat_mid: str, limit: int = 10) -> dict:
+        """Group note post list: zz3.j.e → zz3.j.i (jd8 zz3/j.java:369-384, 502-517) via jm6.a
+        (jd11 jm6/a.java:132-146, 229-297) on legy HTTP/2 (bb0.j, jd4 bb0/j.java:19-116).
+
+        Call order:
+          1. _note_channel_token("1655599932") (NOTE channel, jd13 od8/n.java:41-43, ue8/a.java:39):
+             /CH4 issueChannelToken (+ /CH4 getChannelInfo once) if not cached / expired.
+          2. GET https://legy.line-apps.com/ext/note/nt/api/v57/post/list.json
+             ?homeId=<chat_mid>&postLimit=<limit>&likeLimit=0&commentLimit=0&sourceType=GROUPHOME
+             (prefix jm6.g.NOTE = "/ext/note/nt", jd11 jm6/g.java:12; sourceType =
+             NoteSourceType.GROUPHOME, jd8 zx3/o.java:19).
+        Response: yy3.a (jd8 yy3/a.java:21-40, 78-95) JSON {code: 0, message, result};
+        result parsed by a04.j (jd8 a04/j.java:16-29) & a04.g.i/d/w (jd8 a04/g.java:239-260,
+        334-390, 566-572, 702-716): feeds[].post.{userInfo, postInfo, contents}."""
+        from urllib.parse import urlencode
+        limit = max(1, min(int(limit), 50))
+        query = urlencode([
+            ("homeId", chat_mid),
+            ("postLimit", str(limit)),
+            ("likeLimit", "0"),
+            ("commentLimit", "0"),
+            ("sourceType", "GROUPHOME"),
+        ])
+        result = self._note_request("getGroupNotes", "/api/v57/post/list.json?" + query)
+        posts = []
+        for feed in result.get("feeds") or []:
+            post = (feed or {}).get("post") if isinstance(feed, dict) else None
+            if not isinstance(post, dict):
+                continue
+            uinfo = post.get("userInfo") if isinstance(post.get("userInfo"), dict) else {}
+            pinfo = post.get("postInfo") if isinstance(post.get("postInfo"), dict) else {}
+            contents = post.get("contents") if isinstance(post.get("contents"), dict) else {}
+            author_mid = (uinfo.get("writerMid") or uinfo.get("actorId")
+                          or uinfo.get("userMid") or uinfo.get("mid") or "")
+            author_name = uinfo.get("nickname") or uinfo.get("displayName") or ""
+            pid = str(pinfo.get("postId") or "")
+            self._remember_note_actor(chat_mid, pid, str(author_mid))
+            posts.append({
+                "post_id": pid,
+                "author_mid": str(author_mid),
+                "author_name": str(author_name),
+                "text": str(contents.get("text") or ""),
+                "created_time": int(pinfo.get("createdTime") or 0),
+                "updated_time": int(pinfo.get("updatedTime") or 0),
+                "like_count": int(pinfo.get("likeCount") or 0),
+                "comment_count": int(pinfo.get("commentCount") or 0),
+                "has_media": bool(contents.get("media")),
+            })
+        return {
+            "posts": posts,
+            "has_next": bool(result.get("nextScrollId")) or len(posts) >= limit,
+        }
+
+    def get_group_note_post(self, chat_mid: str, post_id: str) -> dict:
+        """Single group note post: zz3.j.c (jd8 zz3/j.java:334-360):
+        GET /ext/note/nt/api/v57/post/get.json?homeId=<chat_mid>&postId=<post_id>&sourceType=GROUPHOME
+        (likeLimit=-1 and commentLimit=-1 are omitted by jm6.f.c, jd11 jm6/f.java:33-37).
+        Response parsed by a04.i (jd8 a04/i.java:17-22): result.feed.post."""
+        from urllib.parse import urlencode
+        query = urlencode([
+            ("homeId", chat_mid),
+            ("postId", str(post_id)),
+            ("sourceType", "GROUPHOME"),
+        ])
+        result = self._note_request("getGroupNotePost", "/api/v57/post/get.json?" + query)
+        feed = result.get("feed") if isinstance(result.get("feed"), dict) else {}
+        post = feed.get("post") if isinstance(feed.get("post"), dict) else {}
+        uinfo = post.get("userInfo") if isinstance(post.get("userInfo"), dict) else {}
+        author_mid = (uinfo.get("writerMid") or uinfo.get("actorId")
+                      or uinfo.get("userMid") or uinfo.get("mid") or "")
+        if author_mid:
+            self._remember_note_actor(chat_mid, str(post_id), str(author_mid))
+        return {"post": post, "author_mid": str(author_mid)}
+
+    def _note_actor_id(self, chat_mid: str, post_id: str) -> str:
+        """Resolve the post author's mid (actorId, required by both comment/getList.json and
+        comment/create.json: jd8 zz3/a.java:42-49, 114; jd8 sx3/r0.java:40): cached from
+        get_group_notes / get_group_note_post, else fetched via post/get.json (zz3.j.c)."""
+        cache = getattr(self, "_note_post_actors", None) or {}
+        hit = cache.get((chat_mid, str(post_id)))
+        if hit:
+            return hit
+        got = self.get_group_note_post(chat_mid, str(post_id))
+        if not got.get("author_mid"):
+            raise NativeError("getGroupNotePost", -1, f"could not determine author (actorId) for post {post_id}")
+        return got["author_mid"]
+
+    def get_group_note_comments(self, chat_mid: str, post_id: str, limit: int = 20) -> dict:
+        """Read comments on a group note post: zz3.a.a (jd8 zz3/a.java:40-65) via jm6.a
+        (jd11 jm6/a.java:229-297) and bb0.j GET (jd4 bb0/j.java:61-63).
+
+        Call order:
+          1. _note_actor_id(chat_mid, post_id): uses cached post author mid from get_group_notes,
+             else GET /ext/note/nt/api/v57/post/get.json (zz3.j.c, jd8 zz3/j.java:334-360).
+          2. _note_channel_token("1655599932") (NOTE channel, /CH4 issueChannelToken if needed).
+          3. GET https://legy.line-apps.com/ext/note/nt/api/v57/comment/getList.json
+             ?homeId=<chat_mid>&contentId=<post_id>&actorId=<post_writer_mid>
+             (zz3/a.java:46-51: fVar.c(-1, "limit") omits "limit" per jm6.f.c, jd11 jm6/f.java:33-37;
+             client slices the returned list to `limit`).
+        Response: yy3.a + a04.b (jd8 a04/b.java:16-20) {commentList, commentCount, nextScrollId, existNext},
+        each comment parsed by a04.g.n (jd8 a04/g.java:751-845)."""
+        from urllib.parse import urlencode
+        limit = max(1, min(int(limit), 100))
+        actor_id = self._note_actor_id(chat_mid, str(post_id))
+        query = urlencode([
+            ("homeId", chat_mid),
+            ("contentId", str(post_id)),
+            ("actorId", actor_id),
+        ])
+        result = self._note_request("getGroupNoteComments", "/api/v57/comment/getList.json?" + query)
+        comments = [self._parse_note_comment(c) for c in (result.get("commentList") or []) if isinstance(c, dict)]
+        has_next = bool(result.get("existNext")) or len(comments) > limit
+        return {
+            "comments": comments[:limit],
+            "comment_count": int(result.get("commentCount") or len(comments)),
+            "has_next": has_next,
+        }
+
+    def comment_group_note(self, chat_mid: str, post_id: str, text: str,
+                           recall_infos: list[dict] | None = None) -> dict:
+        """Create a comment on a group note post: zz3.a.b (jd8 zz3/a.java:81-208) called from
+        NoteWriteCommentTask$writeComment$1 (jd8 sx3/r0.java:38-46) via jm6.a.d + bb0.j POST
+        (jd4 bb0/j.java:61-63, jd11 jm6/a.java:122, 263, 307).
+
+        Call order:
+          1. _note_actor_id(chat_mid, post_id): post author's mid (sx3/r0.java:40: notePost.user.a()).
+          2. _note_channel_token("1655599932") (NOTE channel, /CH4 issueChannelToken if needed).
+          3. POST https://legy.line-apps.com/ext/note/nt/api/v57/comment/create.json
+             ?homeId=<chat_mid>&sourceType=GROUPHOME&ruid=<ms>_<hash>
+             (zz3/a.java:110-113; ruid from lm6.a.a, jd8 lm6/a.java:15-29; sourceType GROUPHOME,
+             jd8 zx3/o.java:19).
+             Body JSON (zz3/a.java:114-205):
+               contentId     post_id
+               actorId       post author's mid
+               contentsList  [{"categoryId": "text"}] (zz3/a.java:171-176)
+               commentText   comment text (with "@<displayName>" for mentions)
+               recallInfos   omitted when empty; else list in reverse order (zz3/a.java:182-204)
+                             of {"start": int, "end": int, "user": {"actorId": mid}}
+        Response: yy3.a + a04.c (jd8 a04/c.java:16-23) → a04.g.n (jd8 a04/g.java:751-845)."""
+        from urllib.parse import urlencode
+        actor_id = self._note_actor_id(chat_mid, str(post_id))
+        ruid = f"{int(time.time() * 1000)}_{abs(hash((chat_mid, str(post_id), text))) & 0x7fffffff}"
+        query = urlencode([
+            ("homeId", chat_mid),
+            ("sourceType", "GROUPHOME"),
+            ("ruid", ruid),
+        ])
+        body: dict = {
+            "contentId": str(post_id),
+            "actorId": actor_id,
+            "contentsList": [{"categoryId": "emoji" if _LINE_EMOJI.search(text) else "text"}],
+            "commentText": text,
+        }
+        if recall_infos:
+            # jd8 zz3/a.java:182-204 iterates listC from size-1 down to 0
+            body["recallInfos"] = [
+                {"start": int(ri["start"]), "end": int(ri["end"]),
+                 "user": {"actorId": str(ri["mid"])}}
+                for ri in reversed(recall_infos)
+            ]
+        result = self._note_request("commentGroupNote", "/api/v57/comment/create.json?" + query, body=body)
+        return self._parse_note_comment(result)
 
     # ── events: the push stream (push.py; the MCP server runs it through events.py) ──
 

@@ -141,6 +141,19 @@ class Backend:
     def forward_message(self, from_chat_id: str, message: dict, to_chat_id: str) -> dict:
         raise NotImplementedError("forwarding messages is only supported on LINE for Android")
 
+    def get_announcements(self, chat_id: str) -> list[dict]:
+        raise NotImplementedError("reading group announcements is only supported on LINE for Android")
+
+    def get_notes(self, chat_id: str, limit: int = 10) -> dict:
+        raise NotImplementedError("reading group notes is only supported on LINE for Android")
+
+    def get_note_comments(self, chat_id: str, post_id: str, limit: int = 20) -> dict:
+        raise NotImplementedError("reading group note comments is only supported on LINE for Android")
+
+    def comment_note(self, chat_id: str, post_id: str, text: str,
+                     recall_infos: list[dict] | None = None) -> dict:
+        raise NotImplementedError("commenting on group notes is only supported on LINE for Android")
+
     # ── media ──
 
     def send_media(self, chat_id: str, data: bytes, name: str, quality: str, as_file: bool) -> dict:

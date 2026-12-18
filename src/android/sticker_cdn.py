@@ -31,7 +31,6 @@ Here an image is fetched only when the model asks for it (line_get_sticker_image
 
 from __future__ import annotations
 
-import os
 
 from . import config
 
@@ -39,7 +38,7 @@ HOST = "https://stickershop.line-scdn.net"
 ANIMATED = {"A", "AS"}
 TEXT = {"T", "CT"}
 # Dalvik's http.agent: "Dalvik/2.1.0 (Linux; U; Android <release>; <model> Build/<id>)"
-BUILD_ID = os.environ.get("LINE_ANDROID_BUILD_ID", "UP1A.231005.007")
+BUILD_ID = config.BUILD_ID
 
 
 def user_agent() -> str:

@@ -364,9 +364,23 @@ class Watcher:
                 self._save()
             return {"delivery": "channel", "note": "the monitor script ends by itself"}
 
-    def auto_reply(self, chat_id: str, text: str, reply_to_message_id=None) -> dict:
+    def auto_reply(self, chat_id: str, text: str = "", reply_to_message_id=None,
+                   sticker_package_id: str | None = None, sticker_id: str | None = None) -> dict:
         """The only send that needs no confirmation: fixed to a subscribed chat, one per incoming
-        event, and limited per hour when LINE_AUTO_REPLY_PER_HOUR is set."""
+        event, and limited per hour when LINE_AUTO_REPLY_PER_HOUR is set. May send text, an owned
+        already-described non-text sticker, or both (text first, then sticker — counted as one reply)."""
+        from ..common.stickers import STORE
+        text = text or ""
+        pkg = (sticker_package_id or "").strip()
+        sid = (sticker_id or "").strip()
+        if bool(pkg) != bool(sid):
+            raise WatchError("pass both sticker_package_id and sticker_id, or neither")
+        has_text, has_sticker = bool(text.strip()), bool(pkg and sid)
+        if not has_text and not has_sticker:
+            raise WatchError("provide text, a sticker (sticker_package_id + sticker_id), or both")
+        if has_text and "{@" in text:
+            raise WatchError("auto-replies do not mention anyone")
+
         now, limit = time.time(), replies_per_hour()
         with self._mutex:
             sub = self.subs.get(chat_id)
@@ -374,18 +388,54 @@ class Watcher:
                 raise WatchError("the user has not turned on auto-reply for this chat")
             if not sub["unanswered"]:
                 raise WatchError("no new message to answer: at most one auto-reply per incoming event")
-            if "{@" in text:
-                raise WatchError("auto-replies do not mention anyone")
             sub["replies"] = [t for t in sub["replies"] if now - t < 3600]
             if 0 < limit <= len(sub["replies"]):
                 raise WatchError(f"limit reached (LINE_AUTO_REPLY_PER_HOUR={limit}): tell the user")
-            sub["unanswered"] = False                   # counted before sending: a failure is not retried
-            sub["replies"].append(now)
-            self._save()
+
+        if has_sticker and (pkg, sid) not in STORE.descriptions():
+            raise WatchError(f"sticker {pkg}/{sid} has no saved description; only already-described "
+                             "stickers can be sent in auto-replies")
+
         with self.lock:
             acct = self.get_account()
+            if has_sticker:
+                try:
+                    p = acct._owned_package(pkg)
+                except (LookupError, ValueError, NotImplementedError) as e:
+                    raise WatchError(str(e)) from None
+                text_types = getattr(acct, "_TEXT_TYPES", (7, 8))     # NAME_TEXT 7, PER_STICKER_TEXT 8
+                if p.get("resource_type") in text_types:
+                    raise WatchError("text stickers (STKOPT T / CT) are not allowed in auto-replies")
+                if sid not in STORE.package_stickers(p["package_id"]):
+                    try:
+                        acct.list_package_stickers(p["package_id"])
+                    except Exception as e:
+                        raise WatchError(f"could not verify sticker {pkg}/{sid}: {e}") from None
+                    if sid not in STORE.package_stickers(p["package_id"]):
+                        raise WatchError(f"sticker {sid} is not in owned package {p['package_id']}")
+
+            with self._mutex:
+                sub = self.subs.get(chat_id)
+                if not sub or not sub["auto_reply"]:
+                    raise WatchError("the user has not turned on auto-reply for this chat")
+                if not sub["unanswered"]:
+                    raise WatchError("no new message to answer: at most one auto-reply per incoming event")
+                sub["replies"] = [t for t in sub["replies"] if now - t < 3600]
+                if 0 < limit <= len(sub["replies"]):
+                    raise WatchError(f"limit reached (LINE_AUTO_REPLY_PER_HOUR={limit}): tell the user")
+                sub["unanswered"] = False               # counted before sending: a failure is not retried
+                sub["replies"].append(now)
+                self._save()
+
             # like a person: open the chat (read receipt for what is new), then answer
             read = acct.get_messages(chat_id, mark_as_read=True, refresh=True)
+            if has_text and has_sticker:
+                text_res = acct.send_message(chat_id, text, reply_to_message_id)
+                sticker_res = acct.send_sticker(chat_id, pkg, sid, None)
+                return {**text_res, "sticker": sticker_res, "read_receipt_sent": read["read_receipt_sent"]}
+            if has_sticker:
+                sticker_res = acct.send_sticker(chat_id, pkg, sid, reply_to_message_id)
+                return {**sticker_res, "read_receipt_sent": read["read_receipt_sent"]}
             return {**acct.send_message(chat_id, text, reply_to_message_id),
                     "read_receipt_sent": read["read_receipt_sent"]}
 
@@ -524,7 +574,10 @@ class Watcher:
         if len(msgs) > len(shown):
             e["older_not_shown"] = len(msgs) - len(shown)
         if sub["auto_reply"]:
-            e["action"] = "answer once with line_auto_reply, following the user's instructions"
+            e["action"] = ("answer once with line_auto_reply, following the user's instructions; "
+                           "you may occasionally add one already-described frequent sticker "
+                           "(pick with line_list_frequent_stickers) — do not add one every time, "
+                           "and never reply with only a sticker without answering the question")
             e["user_instructions"] = sub["instructions"]
         else:
             e["action"] = "tell the user; do not reply"

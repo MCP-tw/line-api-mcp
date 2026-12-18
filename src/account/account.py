@@ -1104,3 +1104,183 @@ class Account:
             if res.get("notes"):
                 out["notes"] = res["notes"]
             return out
+
+    def get_announcements(self, chat_id: str) -> dict:
+        """Read pinned announcements of a group chat (C...). Read-only; Android login only.
+        Square chats (m... / t...) and 1:1 chats are refused."""
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"reading group announcements is only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if chat_kind(chat_id) == "square" or chat_id[:1] in ("m", "t"):
+                raise ValueError("announcements are not supported on Square chats")
+            if not is_group(chat_id):
+                raise ValueError("only group chats (C...) have announcements")
+            rows = self.b.get_announcements(chat_id) or []
+            names = self.names([r.get("creator_mid") for r in rows if r.get("creator_mid")])
+            out = []
+            for idx, r in enumerate(rows, 1):
+                cmid = r.get("creator_mid") or ""
+                item = {
+                    "order": idx,
+                    "seq": r.get("seq"),
+                    "type": r.get("type"),
+                    "text": r.get("text") or "",
+                    "creator_mid": cmid,
+                    "creator_name": names.get(cmid) or (self.b.profile.get("displayName") if cmid == self.mid else ""),
+                    "created_time": iso_time(r.get("created_time")),
+                }
+                if r.get("link"):
+                    item["link"] = r["link"]
+                out.append(item)
+            return {"chat_id": chat_id, "announcements": out}
+
+    def get_notes(self, chat_id: str, limit: int = 10) -> dict:
+        """Read note posts of a group chat (C...). Read-only; Android login only.
+        Square chats (m... / t...) and 1:1 chats are refused."""
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"reading group notes is only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if chat_kind(chat_id) == "square" or chat_id[:1] in ("m", "t"):
+                raise ValueError("group notes are not supported on Square chats")
+            if not is_group(chat_id):
+                raise ValueError("only group chats (C...) have group notes")
+            res = self.b.get_notes(chat_id, limit=limit) or {}
+            rows = res.get("posts") or []
+            names = self.names([r.get("author_mid") for r in rows if r.get("author_mid")])
+            posts = []
+            for r in rows:
+                amid = r.get("author_mid") or ""
+                aname = (r.get("author_name") or names.get(amid)
+                         or (self.b.profile.get("displayName") if amid == self.mid else ""))
+                posts.append({
+                    "post_id": r.get("post_id") or "",
+                    "author_mid": amid,
+                    "author_name": aname,
+                    "text": r.get("text") or "",
+                    "created_time": iso_time(r.get("created_time")),
+                    "updated_time": iso_time(r.get("updated_time")),
+                    "like_count": int(r.get("like_count") or 0),
+                    "comment_count": int(r.get("comment_count") or 0),
+                    "has_media": bool(r.get("has_media")),
+                })
+            return {"chat_id": chat_id, "posts": posts, "has_next": bool(res.get("has_next"))}
+
+    def get_note_comments(self, chat_id: str, post_id: str, limit: int = 20) -> dict:
+        """Read comments of a group note post (C...). Read-only; Android login only.
+        Square chats (m... / t...) and 1:1 chats are refused."""
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"reading group note comments is only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if chat_kind(chat_id) == "square" or chat_id[:1] in ("m", "t"):
+                raise ValueError("group notes are not supported on Square chats")
+            if not is_group(chat_id):
+                raise ValueError("only group chats (C...) have group notes")
+            pid = str(post_id or "").strip()
+            if not pid:
+                raise ValueError("post_id is empty")
+            res = self.b.get_note_comments(chat_id, pid, limit=limit) or {}
+            rows = res.get("comments") or []
+            mids = [r.get("author_mid") for r in rows if r.get("author_mid")]
+            for r in rows:
+                mids += [m.get("mid") for m in (r.get("mentions") or []) if m.get("mid")]
+            names = self.names(mids)
+            comments = []
+            for r in rows:
+                amid = r.get("author_mid") or ""
+                aname = (r.get("author_name") or names.get(amid)
+                         or (self.b.profile.get("displayName") if amid == self.mid else ""))
+                item = {
+                    "comment_id": r.get("comment_id") or "",
+                    "author_mid": amid,
+                    "author_name": aname,
+                    "text": r.get("text") or "",
+                    "created_time": iso_time(r.get("created_time")),
+                    "like_count": int(r.get("like_count") or 0),
+                }
+                mentions = []
+                for m in r.get("mentions") or []:
+                    mmid = m.get("mid") or ""
+                    mname = (m.get("display_text") or names.get(mmid)
+                             or (self.b.profile.get("displayName") if mmid == self.mid else ""))
+                    mentions.append({"mid": mmid, "name": mname, "start": m.get("start"), "end": m.get("end")})
+                if mentions:
+                    item["mentions"] = mentions
+                comments.append(item)
+            return {"chat_id": chat_id, "post_id": pid, "comments": comments,
+                    "comment_count": int(res.get("comment_count") or len(comments)),
+                    "has_next": bool(res.get("has_next"))}
+
+    def comment_note(self, chat_id: str, post_id: str, text: str) -> dict:
+        """Post a comment on a group note (C...). {@<mid>} in text becomes an @tag (group members
+        only; @all is not supported in note comments). Android login only. Not idempotent."""
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"commenting on group notes is only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if chat_kind(chat_id) == "square" or chat_id[:1] in ("m", "t"):
+                raise ValueError("group notes are not supported on Square chats")
+            if not is_group(chat_id):
+                raise ValueError("only group chats (C...) have group notes")
+            pid = str(post_id or "").strip()
+            if not pid:
+                raise ValueError("post_id is empty")
+            if not (text or "").strip():
+                raise ValueError("text is empty")
+
+            parts = parse_mentions(text)
+            recall_infos: list[dict] = []
+            if any(not isinstance(x, str) for x in parts):
+                if any(isinstance(x, dict) and x.get("all") for x in parts):
+                    raise ValueError("@all mentions are not supported in note comments; "
+                                     "tag specific group members with {@mid}")
+                tagged = [x for x in parts if isinstance(x, dict) and x.get("mid")]
+                group = self.b.groups([chat_id]).get(chat_id)
+                if not group:
+                    raise LookupError(f"group {chat_id} is not in local storage; cannot verify tagged members")
+                members = set(self._member_mids(group))
+                if self.mid:
+                    members.add(self.mid)
+                bad = [x["mid"] for x in tagged if x["mid"] not in members]
+                if bad:
+                    raise ValueError(f"only group members can be tagged in note comments: {', '.join(bad)} "
+                                     f"not in {chat_id}")
+                contacts = self.b.contacts([x["mid"] for x in tagged])
+                me_name = (self.b.profile or {}).get("displayName") or ""
+                buf: list[str] = []
+                pos_u16 = 0
+                for p in parts:
+                    if isinstance(p, str):
+                        buf.append(p)
+                        pos_u16 += len(p.encode("utf-16-le")) // 2
+                    else:
+                        mid = p["mid"]
+                        if mid == self.mid:
+                            name = me_name or "Unknown"
+                        else:
+                            c = contacts.get(mid) or {}
+                            name = c.get("displayName") or c.get("displayNameOverridden") or "Unknown"
+                        tag = "@" + name
+                        tag_len = len(tag.encode("utf-16-le")) // 2
+                        recall_infos.append({"start": pos_u16, "end": pos_u16 + tag_len, "mid": mid})
+                        buf.append(tag + " ")
+                        pos_u16 += tag_len + 1
+                final_text = "".join(buf)
+            else:
+                final_text = text
+
+            self.pacer.before_send(chat_id, final_text)
+            res = self.b.comment_note(chat_id, pid, final_text, recall_infos=recall_infos or None) or {}
+            out = {
+                "commented": True,
+                "chat_id": chat_id,
+                "post_id": pid,
+                "comment_id": res.get("comment_id") or "",
+                "text": res.get("text") or final_text,
+                "created_time": iso_time(res.get("created_time")),
+            }
+            if recall_infos:
+                out["tagged_mids"] = [ri["mid"] for ri in recall_infos]
+            return out

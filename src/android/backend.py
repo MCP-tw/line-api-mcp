@@ -406,6 +406,56 @@ class AndroidBackend(NativeBackend):
                 raise LineError(str(e)) from None
         raise LineError(f"forwarding content type {ct} is not supported")
 
+    # ── group announcements (/S4) & notes (/CH4 + /ext/note/nt) ──
+
+    def get_announcements(self, chat_id: str) -> list[dict]:
+        """Group announcements via TalkService getChatRoomAnnouncements on /S4 (ee8.e.d → ee8.q →
+        ge8.a.a, jd13 ee8/e.java:324-387, ge8/a.java:31, 44-63, jd14 .../impl/o0.java:24-42).
+        Only group chats (C...) are accepted; Square chats (m.../t...) and 1:1 chats are refused."""
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("Square chats are not supported for announcements")
+        if chat_id[:1] not in ("c", "C"):
+            raise LineError("only group chats (C...) have announcements")
+        return self.c.get_chat_room_announcements(chat_id)
+
+    def get_notes(self, chat_id: str, limit: int = 10) -> dict:
+        """Group notes via /CH4 issueChannelToken (+ getChannelInfo once) and legy HTTP/2 GET
+        /ext/note/nt/api/v57/post/list.json (zz3.j.e → zz3.j.i, jd8 zz3/j.java:369-384, 502-517).
+        Only group chats (C...) are accepted; Square chats and 1:1 chats are refused."""
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("Square chats are not supported for group notes")
+        if chat_id[:1] not in ("c", "C"):
+            raise LineError("only group chats (C...) have group notes")
+        try:
+            return self.c.get_group_notes(chat_id, limit=limit)
+        except NotImplementedError as e:
+            raise LineError(str(e)) from None
+
+    def get_note_comments(self, chat_id: str, post_id: str, limit: int = 20) -> dict:
+        """Group note comments via GET /ext/note/nt/api/v57/comment/getList.json
+        (zz3.a.a, jd8 zz3/a.java:40-65; actorId from cache or post/get.json, jd8 zz3/j.java:334-360)."""
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("Square chats are not supported for group notes")
+        if chat_id[:1] not in ("c", "C"):
+            raise LineError("only group chats (C...) have group notes")
+        try:
+            return self.c.get_group_note_comments(chat_id, post_id, limit=limit)
+        except NotImplementedError as e:
+            raise LineError(str(e)) from None
+
+    def comment_note(self, chat_id: str, post_id: str, text: str,
+                     recall_infos: list[dict] | None = None) -> dict:
+        """Create a comment on a group note via POST /ext/note/nt/api/v57/comment/create.json
+        (zz3.a.b, jd8 zz3/a.java:81-208; sx3/r0.java:38-46)."""
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("Square chats are not supported for group notes")
+        if chat_id[:1] not in ("c", "C"):
+            raise LineError("only group chats (C...) have group notes")
+        try:
+            return self.c.comment_group_note(chat_id, post_id, text, recall_infos=recall_infos)
+        except NotImplementedError as e:
+            raise LineError(str(e)) from None
+
 
 class AndroidPlatform(NativePlatform):
     name = "android"
