@@ -76,7 +76,8 @@ Notes:
   Security → Open Anyway** (or remove the quarantine attribute on the unpacked extension directory with
   `xattr -dr com.apple.quarantine <extension-dir>`), then restart Claude Desktop.
 - **External tools:** static `ffmpeg` and `ffprobe` binaries are bundled inside each platform's
-  `.mcpb` so sending videos works out of the box. The default `android` (and `mac`) platforms are
+  `.mcpb` so sending videos works out of the box (license and source details are in
+  `THIRD_PARTY_NOTICES.txt` inside the bundle). The default `android` (and `mac`) platforms are
   pure Python and do not need Node.js (`LINE_PLATFORM=chrome` requires Node.js).
 - **Subscriptions & shared login:** see [Claude Desktop notes](docs/MCP.md#claude-desktop).
 

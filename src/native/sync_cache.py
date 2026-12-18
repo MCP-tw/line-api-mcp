@@ -24,6 +24,8 @@ import os
 import threading
 from pathlib import Path
 
+from ..common.filelock import atomic_replace
+
 VERSION = 1
 _lock = threading.Lock()
 
@@ -53,9 +55,6 @@ def from_json(v):
     if isinstance(v, list):
         return [from_json(x) for x in v]
     return v
-
-
-from ..common.filelock import atomic_replace
 
 
 def load(path: Path) -> dict:

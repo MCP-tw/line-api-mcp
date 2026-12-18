@@ -36,6 +36,7 @@ import time
 from pathlib import Path
 
 from ..account.account import format_message, is_group, is_user
+from ..common.filelock import atomic_replace
 
 CHANNEL_FLAGS = ("--dangerously-load-development-channels", "--channels")
 CHANNEL_METHOD = "notifications/claude/channel"
@@ -157,9 +158,6 @@ def events_file(claude_pid: int) -> Path:
 def poll_pos_file(claude_pid: int, key: str) -> Path:
     """Read offset of one line_wait_events client (key = its session id or name, hashed)."""
     return state_dir() / f"{claude_pid}.poll.{hashlib.sha1(key.encode()).hexdigest()[:12]}.pos"
-
-
-from ..common.filelock import atomic_replace
 
 
 def load_state(claude_pid: int) -> dict:
