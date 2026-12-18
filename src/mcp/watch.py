@@ -181,8 +181,12 @@ def save_state(claude_pid: int, state: dict) -> None:
 
 
 def forget_files(claude_pid: int) -> None:
+    state_file(claude_pid).unlink(missing_ok=True)    # remove state first so line_watch exits
     for p in state_dir().glob(f"{claude_pid}.*"):
-        p.unlink(missing_ok=True)
+        try:
+            p.unlink(missing_ok=True)
+        except PermissionError:                       # Windows: monitor script may still hold .pos open
+            pass
 
 
 def clean_stale() -> None:
