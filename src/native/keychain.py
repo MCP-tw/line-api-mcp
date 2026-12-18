@@ -149,7 +149,7 @@ def save_keys(mid: str, keys: dict[int, dict], path=None) -> None:
     data = {}
     if path.exists():
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             data = {}
     data.setdefault(mid, {}).update({str(k): v for k, v in keys.items()})
@@ -166,7 +166,7 @@ def save_db_key(mid: str, key: str, path=None) -> None:
     data = {}
     if path.exists():
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             data = {}
     data[mid] = key

@@ -191,7 +191,7 @@ after the first at the latest.
 handshake: only `claude-code` (case-insensitive exact match) gets the channel or Monitor below; every
 other client (including Claude Desktop and Antigravity `agy`, which have neither channels nor a Monitor
 tool) gets **poll**. `LINE_WATCH_DELIVERY=auto|monitor|poll` overrides it (a wrong value is an error).
-The channel stays `claude-code` only.
+The channel stays `claude-code` only (currently macOS / Linux only; Windows uses Monitor or poll).
 
 **Poll.** `line_subscribe` / `line_list_subscriptions` answer `delivery: "poll"` and tell the model to call
 `line_wait_events(wait_seconds)` again and again while the user wants to watch. A call returns the new

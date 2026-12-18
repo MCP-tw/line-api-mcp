@@ -1972,7 +1972,8 @@ def test_mac_thumb_pieces():
 def _mac_ff_make(tmp, name, *args):
     import subprocess
     out = os.path.join(tmp, name)
-    subprocess.run(["nice", "-n", "19", NM.mac_ff("ffmpeg"), "-v", "error", "-nostdin", "-y", *args, out],
+    prefix = [] if sys.platform == "win32" else ["nice", "-n", "19"]
+    subprocess.run([*prefix, NM.mac_ff("ffmpeg"), "-v", "error", "-nostdin", "-y", *args, out],
                    check=True, capture_output=True, timeout=120)
     return Path(out).read_bytes()
 

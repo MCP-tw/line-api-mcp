@@ -937,18 +937,25 @@ def android_video_tools() -> tuple[str, str]:
     """ffmpeg / ffprobe (bundled bin/, then PATH, then platform default dirs); MediaUnsupported when missing."""
     import shutil
     import sys
+    override = os.environ.get("LINE_FFMPEG_DIR", "").strip()
+    ext = ".exe" if sys.platform == "win32" else ""
+    hint = "winget install Gyan.FFmpeg" if sys.platform == "win32" else "brew install ffmpeg"
     extra_dirs = (
         (os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "ffmpeg", "bin"),)
         if sys.platform == "win32" else ANDROID_VIDEO_TOOL_DIRS
     )
-    ext = ".exe" if sys.platform == "win32" else ""
-    hint = "winget install Gyan.FFmpeg" if sys.platform == "win32" else "brew install ffmpeg"
     found = []
     for name in ("ffmpeg", "ffprobe"):
-        p = _bundled_tool(name) or shutil.which(name) or next(
-            (os.path.join(d, name + ext) for d in extra_dirs if os.access(os.path.join(d, name + ext), os.X_OK)),
-            None,
-        )
+        if override.lower() == "none":
+            p = None
+        elif override:
+            cand = os.path.join(override, name + ext)
+            p = cand if os.path.isfile(cand) and os.access(cand, os.X_OK) else None
+        else:
+            p = _bundled_tool(name) or shutil.which(name) or next(
+                (os.path.join(d, name + ext) for d in extra_dirs if os.access(os.path.join(d, name + ext), os.X_OK)),
+                None,
+            )
         if not p:
             raise MediaUnsupported("sending a video as LINE for Android needs ffmpeg and ffprobe (the app always "
                                    "re-encodes the video before uploading it; ffmpeg stands in for its "
@@ -3833,6 +3840,14 @@ _MAC_THUMB_ICC_HD = (
 def mac_ff(tool: str) -> str | None:
     """Path of ffmpeg / ffprobe: bundled bin/, then Homebrew (/opt/homebrew/bin, /usr/local/bin), then PATH."""
     import shutil
+    import sys
+    override = os.environ.get("LINE_FFMPEG_DIR", "").strip()
+    if override.lower() == "none":
+        return None
+    if override:
+        ext = ".exe" if sys.platform == "win32" else ""
+        cand = os.path.join(override, tool + ext)
+        return cand if os.path.isfile(cand) and os.access(cand, os.X_OK) else None
     bundled = _bundled_tool(tool)
     if bundled:
         return bundled
