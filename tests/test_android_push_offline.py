@@ -493,7 +493,8 @@ def test_local_db_file_and_logout():
                              count_unread=True)
         assert not a.add_message(PEER, {"id": "1", "from": PEER, "to": ME, "createdTime": 5}, count_unread=True)
         assert a.message("1")["chunks"] == [b"\x01"] and a.chat(PEER)["message_count"] == 1
-        assert os.stat(path).st_mode & 0o777 == 0o600
+        if sys.platform != "win32":
+            assert os.stat(path).st_mode & 0o777 == 0o600
         b.update_sync_state(local_revision=3)
         assert a.forget() and path.exists() and a.chats() == [] and b.sync_state()["local_revision"] == 3
         assert b.forget() and not path.exists()

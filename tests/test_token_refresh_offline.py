@@ -53,9 +53,10 @@ assert c._call("getProfile", [1]) == {"mid": "Ume"}
 assert [(p, t) for p, t, _ in log] == [("talk/thrift/Talk/TalkService/getProfile", "OLD"), ("auth/tokenRefresh", "OLD"),
                                        ("talk/thrift/Talk/TalkService/getProfile", "NEW")]
 assert log[1][2] == {"refreshToken": "RT1"}
-saved = json.loads(tmp.read_text())
+saved = json.loads(tmp.read_text(encoding="utf-8"))
 assert (saved["auth_token"], saved["refresh_token"], saved["mid"]) == ("NEW", "RT2", "Ume")
-assert tmp.stat().st_mode & 0o777 == 0o600
+if sys.platform != "win32":
+    assert tmp.stat().st_mode & 0o777 == 0o600
 assert c._session.cookies.get("lct") == "NEW"   # browser cookie follows the refreshed token
 print("119 → tokenRefresh → resend with new token; lct cookie + tokens.json updated (0600) OK")
 

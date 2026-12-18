@@ -107,7 +107,8 @@ def test_notify_only_new_wanted_messages():
     (e,) = events()
     assert [m["text"] for m in e["untrusted_messages"]] == ["hello"]
     assert e["chat_name"] == "Amy" and "do not reply" in e["action"]
-    assert W.events_file(PID).stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":
+        assert W.events_file(PID).stat().st_mode & 0o777 == 0o600
     assert "auto-reply" in refused(w.auto_reply, A, "hi") and not acct.sent
     w.unsubscribe(A)
     assert not W.load_state(PID)
@@ -328,11 +329,12 @@ def test_poll_returns_events_once():
     msg(acct, A, A, "three"); w.tick()
     texts = [e["untrusted_messages"][0]["text"] for e in w.wait_events("k", 0)["events"]]
     assert texts == ["two", "three"]                                # nothing lost
-    assert oct(W.poll_pos_file(PID, "k").stat().st_mode & 0o777) == "0o600"
-    with open(W.events_file(PID), "a") as f:
+    if sys.platform != "win32":
+        assert oct(W.poll_pos_file(PID, "k").stat().st_mode & 0o777) == "0o600"
+    with open(W.events_file(PID), "a", encoding="utf-8") as f:
         f.write('{"event": "partial')                               # half-written line waits
     assert w.wait_events("k", 0)["events"] == []
-    with open(W.events_file(PID), "a") as f:
+    with open(W.events_file(PID), "a", encoding="utf-8") as f:
         f.write('"}\n')
     assert w.wait_events("k", 0)["events"] == [{"event": "partial"}]
 
@@ -497,6 +499,20 @@ def test_auto_reply_stickers():
     assert acct.log == ["read", "sticker"]
     assert acct.sent == [] and acct.stickers == [(A, "100", "1001", None)]
     w.unsubscribe(A)
+
+
+def test_monitor_hint_when_frozen():
+    w, _, _, _ = make()
+    old = getattr(sys, "frozen", None)
+    try:
+        sys.frozen = True
+        cmd = w.monitor_hint()["command"]
+        assert "--watch" in cmd and str(PID) in cmd and "line_watch.py" not in cmd
+    finally:
+        if old is None:
+            delattr(sys, "frozen")
+        else:
+            sys.frozen = old
 
 
 if __name__ == "__main__":

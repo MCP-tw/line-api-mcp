@@ -194,7 +194,7 @@ class QRLogin:
 
         # verifyCertificate (REQUIRED state transition)
         cert_file = CACHE_DIR / "sqr_cert"
-        cert = cert_file.read_text().strip() if cert_file.exists() else ""
+        cert = cert_file.read_text(encoding="utf-8").strip() if cert_file.exists() else ""
         r = self._post(f"{SQR}/verifyCertificate",
                        [{"authSessionId": session_id, "certificate": cert}])
         resp = r.json()
@@ -251,7 +251,7 @@ class QRLogin:
 
         if cert_new:
             cert_path = CACHE_DIR / "sqr_cert"
-            cert_path.write_text(cert_new)
+            cert_path.write_text(cert_new, encoding="utf-8")
             os.chmod(cert_path, stat.S_IRUSR | stat.S_IWUSR)  # 0600
 
         # E2EE: unwrap the key chain the phone sent (metaData) and persist our private keys

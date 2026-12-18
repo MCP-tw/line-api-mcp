@@ -395,7 +395,7 @@ class AndroidClient(NativeClient):
         if not self._shared:
             yield
             return
-        with open(self.device.tokens_file.with_name("android_refresh.lock"), "a") as f:
+        with open(self.device.tokens_file.with_name("android_refresh.lock"), "a", encoding="utf-8") as f:
             end = time.monotonic() + wait_s
             while True:
                 try:

@@ -49,7 +49,8 @@ def test_descriptions_replace_the_ids():
     other = S.StickerStore()                      # another MCP process sees it, and its update
     other.describe("1070", "17839", "x" * 500)
     assert len(format_message(m, {}, "me")["sticker"]["description"]) == S.MAX_DESCRIPTION
-    assert oct(S.db_file().stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":
+        assert oct(S.db_file().stat().st_mode & 0o777) == "0o600"
 
 
 class Backend:
@@ -311,7 +312,8 @@ def test_account_owned_list_and_package():
     assert r["stickers"][1]["description"] == "bear waving" and r["stickers"][0]["described"] is False
     a.list_package_stickers("1070")
     assert b.info_calls <= 1                                       # meta fetched once
-    assert oct(S.db_file().stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":
+        assert oct(S.db_file().stat().st_mode & 0o777) == "0o600"
 
 
 def test_account_send_sticker():

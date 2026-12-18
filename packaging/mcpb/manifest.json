@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "line-mcp",
   "display_name": "LINE",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Read and send LINE messages, stickers, media, group notes, and announcements from Claude Desktop.",
   "author": {
     "name": "line-api"
@@ -55,10 +55,9 @@
       "required": false
     },
     "download_dir": {
-      "type": "string",
+      "type": "directory",
       "title": "Media Download Folder",
       "description": "Folder where downloaded images, videos, and files are saved. Leave blank for ~/Downloads/LINE.",
-      "default": "",
       "required": false
     },
     "pacing": {

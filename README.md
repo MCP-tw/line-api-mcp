@@ -67,12 +67,15 @@ extension without installing Python:
 4. Ask Claude to run `line_login` and scan the QR code with LINE on your phone.
 
 Notes:
-- **Gatekeeper (unsigned builds):** if the release was built without Apple Developer ID signing /
-  notarization, macOS may block the bundled binary on first launch. Allow it in **System Settings →
-  Privacy & Security → Open Anyway** and restart Claude Desktop.
-- **External tools:** sending videos requires `ffmpeg` / `ffprobe` installed separately (e.g.
-  `brew install ffmpeg`); all other features work without it. The default `android` (and `mac`)
-  platforms are pure Python and do not need Node.js (`LINE_PLATFORM=chrome` requires Node.js).
+- **Gatekeeper (unsigned / unnotarized macOS builds):** if the release was built without Apple
+  Developer ID signing and notarization, macOS Gatekeeper may block the downloaded `.mcpb` binary on
+  first launch (quarantine attribute from the browser). Allow it in **System Settings → Privacy &
+  Security → Open Anyway** (or remove the quarantine attribute on the unpacked extension directory with
+  `xattr -dr com.apple.quarantine <extension-dir>`), then restart Claude Desktop.
+- **External tools:** sending videos requires `ffmpeg` / `ffprobe` installed separately (macOS:
+  `brew install ffmpeg`; Windows: `winget install Gyan.FFmpeg`); all other features work without it.
+  The default `android` (and `mac`) platforms are pure Python and do not need Node.js
+  (`LINE_PLATFORM=chrome` requires Node.js).
 - **Subscriptions & shared login:** see [Claude Desktop notes](docs/MCP.md#claude-desktop).
 
 ## Quick start

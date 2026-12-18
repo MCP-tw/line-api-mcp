@@ -157,7 +157,7 @@ def load_my_keys(mid: str, path=None) -> dict[int, dict]:
     if not path.exists():
         return {}
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         return {}
     return {int(k): v for k, v in (data.get(mid) or {}).items()}

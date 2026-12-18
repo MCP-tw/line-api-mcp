@@ -320,6 +320,19 @@ def test_unsent_message_is_marked():
     assert "unsent" not in format_message({**m, "_unsent": None}, {}, "ume")
 
 
+def test_safe_filename_windows_reserved_and_length():
+    from src.account.account import _safe
+    assert _safe("CON") == "_CON"
+    assert _safe("con.txt") == "_con.txt"
+    assert _safe("NUL") == "_NUL"
+    assert _safe("com1.png") == "_com1.png"
+    assert _safe("LPT9") == "_LPT9"
+    assert _safe("CONSOLE") == "CONSOLE"
+    long_name = "a" * 150
+    assert len(_safe(long_name)) == 80
+    assert _safe("   ...  ") == "file"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

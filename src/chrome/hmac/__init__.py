@@ -26,15 +26,21 @@ _NODE_FALLBACK_DIRS = ("/opt/homebrew/bin", "/usr/local/bin")
 
 
 def _find_node() -> str:
+    import sys
+    if sys.platform == "win32":
+        extra = (os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "nodejs"),)
+        exe, hint = "node.exe", "winget install OpenJS.NodeJS"
+    else:
+        extra, exe, hint = _NODE_FALLBACK_DIRS, "node", "brew install node"
     node = shutil.which("node") or next(
-        (os.path.join(d, "node") for d in _NODE_FALLBACK_DIRS if os.access(os.path.join(d, "node"), os.X_OK)),
+        (os.path.join(d, exe) for d in extra if os.access(os.path.join(d, exe), os.X_OK)),
         None,
     )
     if not node:
         raise RuntimeError(
             "LINE_PLATFORM=chrome requires Node.js to run the LTSM WASM signer, "
-            "but `node` was not found on PATH (or in /opt/homebrew/bin, /usr/local/bin). "
-            "Install Node.js, or switch to LINE_PLATFORM=android (default, pure Python)."
+            f"but `node` was not found on PATH. Install Node.js (e.g. `{hint}`), "
+            "or switch to LINE_PLATFORM=android (default, pure Python)."
         )
     return node
 

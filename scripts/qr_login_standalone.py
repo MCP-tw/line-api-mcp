@@ -68,7 +68,7 @@ def clean():
 
 def write_status(msg: str):
     """Write status to file and stdout."""
-    Path(STATUS_PATH).write_text(msg)
+    Path(STATUS_PATH).write_text(msg, encoding="utf-8")
     print(msg, flush=True)
 
 
@@ -93,7 +93,7 @@ def main():
 
     def on_pin(pin: str):
         # Write PIN to file IMMEDIATELY — speed is critical
-        Path(PIN_PATH).write_text(pin)
+        Path(PIN_PATH).write_text(pin, encoding="utf-8")
         write_status(f"PIN|{pin}")
         if TERMINAL_QR:
             print(f"\n>>> Enter this PIN in the LINE app on your phone:  {pin}  (about 60 s)\n", flush=True)
@@ -109,12 +109,12 @@ def main():
         token_dir = Path.home() / ".line-client"
 
         done_msg = f"OK:{result.mid}"
-        Path(DONE_PATH).write_text(done_msg)
+        Path(DONE_PATH).write_text(done_msg, encoding="utf-8")
         write_status(f"DONE|{result.mid}")
         print(f"\n✅ Login successful! MID: {result.mid}", flush=True)
         print(f"Token saved to: {token_dir / 'tokens.json'}", flush=True)
     else:
-        Path(DONE_PATH).write_text("FAILED")
+        Path(DONE_PATH).write_text("FAILED", encoding="utf-8")
         write_status("FAILED")
         print("\n❌ Login failed", flush=True)
         sys.exit(1)

@@ -188,9 +188,19 @@ def _sniff_ext(data: bytes) -> str | None:
     return None
 
 
+_WIN_RESERVED = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
+
+
 def _safe(name: str) -> str:
     keep = "".join(ch if ch.isalnum() or ch in " ._-()[]" else "_" for ch in name).strip(" .")
-    return keep[:120] or "file"
+    keep = keep[:80].strip(" .") or "file"
+    if keep.split(".", 1)[0].upper() in _WIN_RESERVED:
+        keep = "_" + keep
+    return keep
 
 
 class Account:

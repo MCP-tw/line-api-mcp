@@ -47,7 +47,7 @@ class EventsThread:
         if self._ended_at and time.monotonic() - self._ended_at < RESTART_SECONDS:
             return
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
-        lock = open(self.lock_file, "a")
+        lock = open(self.lock_file, "a", encoding="utf-8")
         try:
             lock_exclusive(lock, blocking=False)
         except OSError:

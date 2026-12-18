@@ -924,16 +924,23 @@ def android_video_target_size(w: int, h: int, rotation: int, pw: int = 960, ph: 
 
 
 def android_video_tools() -> tuple[str, str]:
-    """ffmpeg / ffprobe (PATH, then Homebrew); MediaUnsupported when missing."""
+    """ffmpeg / ffprobe (PATH, then platform default dirs); MediaUnsupported when missing."""
     import shutil
+    import sys
+    extra_dirs = (
+        (os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "ffmpeg", "bin"),)
+        if sys.platform == "win32" else ANDROID_VIDEO_TOOL_DIRS
+    )
+    ext = ".exe" if sys.platform == "win32" else ""
+    hint = "winget install Gyan.FFmpeg" if sys.platform == "win32" else "brew install ffmpeg"
     found = []
     for name in ("ffmpeg", "ffprobe"):
-        p = shutil.which(name) or next((os.path.join(d, name) for d in ANDROID_VIDEO_TOOL_DIRS
-                                        if os.access(os.path.join(d, name), os.X_OK)), None)
+        p = shutil.which(name) or next((os.path.join(d, name + ext) for d in extra_dirs
+                                        if os.access(os.path.join(d, name + ext), os.X_OK)), None)
         if not p:
             raise MediaUnsupported("sending a video as LINE for Android needs ffmpeg and ffprobe (the app always "
                                    "re-encodes the video before uploading it; ffmpeg stands in for its "
-                                   "MediaCodec transcoder): install them (e.g. brew install ffmpeg) or send "
+                                   f"MediaCodec transcoder): install them (e.g. {hint}) or send "
                                    "the video as a file (as_file=True)")
         found.append(p)
     return found[0], found[1]
@@ -3774,8 +3781,11 @@ def mac_file_flow2_metadata(size: int, oid: str) -> dict:
 # is cut with ffmpeg and encoded by Pillow with ImageIO's JPEG layout.
 
 MAC_FF_DIR = "/opt/homebrew/bin"
-MAC_FF_MISSING = ("needs ffmpeg / ffprobe (looked in /opt/homebrew/bin and PATH; install with `brew install "
-                  "ffmpeg`)")
+MAC_FF_MISSING = (
+    "needs ffmpeg / ffprobe (install with `winget install Gyan.FFmpeg`)"
+    if os.name == "nt" else
+    "needs ffmpeg / ffprobe (looked in /opt/homebrew/bin and PATH; install with `brew install ffmpeg`)"
+)
 MAC_FF_TIMEOUT_S = 300
 # ffprobe format_name of the containers AVFoundation opens (§15.4: MP4/MOV/3GP/M4A, MP3, MP2,
 # ADTS AAC, AC3, EAC3, AIFF, AU, CAF, FLAC, AMR, WAV, Ogg Vorbis / Opus, MPEG-PS, MPEG-TS)

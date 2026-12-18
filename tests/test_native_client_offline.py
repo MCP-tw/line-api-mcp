@@ -941,7 +941,9 @@ def test_full_sync_order_params_parallel_cache():
         assert all(x[2][3] == 4 for x in boxes)
         # the cache file
         path = Path(d) / f"native_cache_{ME}.json"
-        assert path.exists() and (path.stat().st_mode & 0o777) == 0o600
+        assert path.exists()
+        if sys.platform != "win32":
+            assert (path.stat().st_mode & 0o777) == 0o600
         assert data["lastRequestedSyncType"] == 8 and data["syncCompletedMessageWrapupList"] is True
         assert data["lastLineContactsSyncDateV2"] > 0 and data["configurations"]["revision"] == 77
         # reads come from the cache: no request at all

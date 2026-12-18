@@ -24,7 +24,7 @@ import os
 from .account import Account
 from .backend import Backend, LineError, NotLoggedIn, Platform
 
-DEFAULT_PLATFORM = os.environ.get("LINE_PLATFORM", "chrome")
+DEFAULT_PLATFORM = os.environ.get("LINE_PLATFORM", "").strip() or "chrome"
 
 
 class _Planned(Platform):
@@ -62,7 +62,7 @@ PLATFORMS = {
 
 
 def get_platform(name: str | None = None) -> Platform:
-    name = (name or DEFAULT_PLATFORM).lower()
+    name = (name or os.environ.get("LINE_PLATFORM", "").strip() or DEFAULT_PLATFORM).lower()
     if name not in PLATFORMS:
         raise ValueError(f"unknown platform {name!r}; one of {', '.join(PLATFORMS)}")
     return PLATFORMS[name]()

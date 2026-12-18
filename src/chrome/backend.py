@@ -176,7 +176,7 @@ class ChromePlatform(Platform):
         mid = None
         try:
             if TOKENS_FILE.exists():
-                rec = json.loads(TOKENS_FILE.read_text())
+                rec = json.loads(TOKENS_FILE.read_text(encoding="utf-8"))
                 mid = rec.get("mid")
                 c = backend.c if isinstance(backend, ChromeBackend) else LineChromeClient(
                     auth_token=rec.get("auth_token"), signer=signer(), e2ee=False, cookies=rec.get("cookies"))

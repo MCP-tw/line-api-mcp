@@ -134,12 +134,12 @@ class SeqStore:
         """last + 1 (`start` for a new key); past `max_value` it becomes `wrap_to` (default start)."""
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            lock = open(self.path.with_name(self.path.name + ".lock"), "a+")
+            lock = open(self.path.with_name(self.path.name + ".lock"), "a+", encoding="utf-8")
             try:
-                from ..common.filelock import lock_exclusive, unlock
+                from ..common.filelock import atomic_replace, lock_exclusive, unlock
                 lock_exclusive(lock, blocking=True)
                 try:
-                    data = json.loads(self.path.read_text()) if self.path.exists() else {}
+                    data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
                 except ValueError:
                     data = {}
                 last = data.get(key)
@@ -148,9 +148,9 @@ class SeqStore:
                     n = start if wrap_to is None else wrap_to
                 data[key] = n
                 tmp = self.path.with_name(self.path.name + ".tmp")
-                tmp.write_text(json.dumps(data, indent=2))
+                tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
                 os.chmod(tmp, 0o600)
-                tmp.replace(self.path)
+                atomic_replace(tmp, self.path)
                 return n
             finally:
                 unlock(lock)
@@ -161,21 +161,21 @@ class SeqStore:
         afterwards only if fn changed it. Returns fn's result. (Used by the Android counters.)"""
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            lock = open(self.path.with_name(self.path.name + ".lock"), "a+")
+            lock = open(self.path.with_name(self.path.name + ".lock"), "a+", encoding="utf-8")
             try:
-                from ..common.filelock import lock_exclusive, unlock
+                from ..common.filelock import atomic_replace, lock_exclusive, unlock
                 lock_exclusive(lock, blocking=True)
                 try:
-                    data = json.loads(self.path.read_text()) if self.path.exists() else {}
+                    data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
                 except ValueError:
                     data = {}
                 before = json.dumps(data, sort_keys=True)
                 out = fn(data)
                 if json.dumps(data, sort_keys=True) != before:
                     tmp = self.path.with_name(self.path.name + ".tmp")
-                    tmp.write_text(json.dumps(data, indent=2))
+                    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
                     os.chmod(tmp, 0o600)
-                    tmp.replace(self.path)
+                    atomic_replace(tmp, self.path)
                 return out
             finally:
                 unlock(lock)

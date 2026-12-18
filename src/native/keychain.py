@@ -154,9 +154,10 @@ def save_keys(mid: str, keys: dict[int, dict], path=None) -> None:
             data = {}
     data.setdefault(mid, {}).update({str(k): v for k, v in keys.items()})
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2))
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
-    tmp.replace(path)
+    from ..common.filelock import atomic_replace
+    atomic_replace(tmp, path)
 
 
 def save_db_key(mid: str, key: str, path=None) -> None:
@@ -170,9 +171,10 @@ def save_db_key(mid: str, key: str, path=None) -> None:
             data = {}
     data[mid] = key
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2))
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
-    tmp.replace(path)
+    from ..common.filelock import atomic_replace
+    atomic_replace(tmp, path)
 
 
 def load_db_key(mid: str, path=None) -> str | None:
@@ -180,7 +182,7 @@ def load_db_key(mid: str, path=None) -> str | None:
     if not path.exists():
         return None
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         return None
     val = data.get(mid)

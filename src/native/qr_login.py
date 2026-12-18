@@ -212,7 +212,7 @@ class NativeQRLogin:
         cert_file = self.device.cert_file
         cert = ""
         if self.device.send_saved_certificate and cert_file.exists():
-            cert = cert_file.read_text().strip()
+            cert = cert_file.read_text(encoding="utf-8").strip()
         if self.verify_certificate(session_id, cert):
             self.status("Certificate accepted, no PIN needed")
         else:
@@ -237,7 +237,7 @@ class NativeQRLogin:
         d = self.device
         if cert and d.send_saved_certificate:              # Android never presents it again
             d.cert_file.parent.mkdir(parents=True, exist_ok=True)
-            d.cert_file.write_text(cert)
+            d.cert_file.write_text(cert, encoding="utf-8")
             d.cert_file.chmod(0o600)
 
         token_store.save_token_v3(token_v3 or {"accessToken": access}, mid=mid, path=d.tokens_file)
