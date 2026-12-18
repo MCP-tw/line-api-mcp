@@ -404,6 +404,30 @@ def test_frequent_stickers():
         pass
 
 
+def test_sticker_image_from_local_db():
+    from src.android.local_db import AndroidLocalDB
+    db = AndroidLocalDB(Path(tempfile.mkdtemp()) / "b.db", ME)
+    chat = "U" + "3" * 32
+    meta = {"STKPKGID": "1070", "STKID": "10"}
+    db.add_message(chat, {"id": "501", "from": "u1", "contentType": 7, "createdTime": 1, "contentMetadata": meta},
+                   count_unread=False)
+    db.add_message(chat, {"id": "502", "from": "u1", "contentType": 7, "createdTime": 2, "contentMetadata": meta},
+                   count_unread=False)
+    db.unsend_message("502", "UNSENT")
+    assert db.message_by_id(chat, "501")["contentMetadata"]["STKID"] == "10"
+    assert db.message_by_id(chat, "502") is None and db.message_by_id("U" + "4" * 32, "501") is None
+    b = ShopBackend()
+    b.db = db
+    a = shop_account(b)
+    S.STORE.save_image("1070", "10", b"PNG", ".png")
+    assert a.get_sticker_image(chat, "501")["data"] == b"PNG"
+    try:
+        a.get_sticker_image(chat, "502")
+        raise AssertionError("unsent found")
+    except LookupError:
+        pass
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

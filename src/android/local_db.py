@@ -544,6 +544,14 @@ class AndroidLocalDB:
             return dict(r) if r else None
         return self._run(step)
 
+    def message_by_id(self, chat_id: str, server_id: str) -> dict | None:
+        """A stored, not unsent message of a chat by server id (purely local); None when absent."""
+        def step(c):
+            return c.execute("SELECT message FROM chat_history WHERE mid = ? AND chat_id = ? AND server_id = ? "
+                             "AND (kind IS NULL OR kind = '')", (self.mid, chat_id, str(server_id))).fetchone()
+        r = self._run(step)
+        return _dec(json.loads(r["message"])) if r and r["message"] else None
+
     def replace_with_failed(self, server_id: str, copy_key: str, copy_message: dict, parameter: dict,
                             created_time: int) -> bool:
         """kk8.w (FAILED_DELIVERY_MESSAGE) in one transaction (nk8.h → ke8.z.o(nk8.g)):

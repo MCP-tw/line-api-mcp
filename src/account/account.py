@@ -802,6 +802,9 @@ class Account:
                 meta = self._sticker_meta(p, sticker_id)
             else:
                 msg = self.find_message(chat_id, message_id)
+                db = getattr(self.b, "db", None)
+                if msg is None and db is not None and hasattr(db, "message_by_id"):
+                    msg = db.message_by_id(chat_id, message_id)
                 if msg is None:
                     raise LookupError("message not found in the latest messages; read it first with get_messages")
                 if msg.get("contentType") != 7:
