@@ -6,6 +6,22 @@ import sys
 import time
 from pathlib import Path
 
+# msvcrt locks are mandatory: a lock on byte 0 makes the file's content unreadable to every other
+# process (e.g. the Monitor's .pos offset). Lock one byte far past any content instead.
+_WIN_LOCK_OFFSET = 0x7FFFFFFE
+
+
+def _win_locking(fileobj, mode) -> None:
+    import msvcrt
+    fd = fileobj.fileno()
+    fileobj.flush()
+    here = os.lseek(fd, 0, os.SEEK_CUR)
+    try:
+        os.lseek(fd, _WIN_LOCK_OFFSET, os.SEEK_SET)
+        msvcrt.locking(fd, mode, 1)
+    finally:
+        os.lseek(fd, here, os.SEEK_SET)        # the buffered object's cached position stays right
+
 
 def lock_exclusive(fileobj, blocking: bool = True) -> None:
     """Acquire an exclusive lock on an open file object; raises OSError if non-blocking and busy."""
@@ -13,8 +29,7 @@ def lock_exclusive(fileobj, blocking: bool = True) -> None:
         import msvcrt
         while True:
             try:
-                fileobj.seek(0)
-                msvcrt.locking(fileobj.fileno(), msvcrt.LK_NBLCK, 1)
+                _win_locking(fileobj, msvcrt.LK_NBLCK)
                 return
             except OSError:
                 if not blocking:
@@ -31,8 +46,7 @@ def unlock(fileobj) -> None:
     if sys.platform == "win32":
         import msvcrt
         try:
-            fileobj.seek(0)
-            msvcrt.locking(fileobj.fileno(), msvcrt.LK_UNLCK, 1)
+            _win_locking(fileobj, msvcrt.LK_UNLCK)
         except OSError:
             pass
     else:
