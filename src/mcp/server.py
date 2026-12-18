@@ -557,6 +557,45 @@ def line_get_media(chat_id: str, message_id: str, original: bool = False, save: 
     return [json.dumps(info, ensure_ascii=False)] + out
 
 
+@mcp.tool(annotations=READ, structured_output=False)
+def line_get_sticker_image(chat_id: str, message_id: str) -> list:
+    """Look at a sticker message's picture (Android login). Only when the message's sticker has no
+    description yet ("described": false) and what it shows matters; then save it with
+    line_describe_sticker so it is never looked at again. Fetched once from LINE's sticker CDN like
+    the app does, then kept in ~/.line-client/stickers/. Animated stickers show their first frame."""
+    info = _call(Account.get_sticker_image, chat_id, message_id)
+    data = info.pop("data", None)
+    out: list = []
+    if data:
+        try:
+            img, dims = _inline_image(data)
+            info.update(dims)
+            out.append(img)
+        except Exception as e:
+            info["note"] = f"could not render image inline: {e}"
+    if "description" not in info:
+        info["next"] = "line_describe_sticker with a few words on what it shows"
+    return [json.dumps(info, ensure_ascii=False)] + out
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=True, open_world_hint=False))
+def line_describe_sticker(package_id: str, sticker_id: str, description: str) -> dict:
+    """Save what a sticker shows, in a few words (max 200 characters), e.g. "brown bear bowing,
+    text: 謝謝". From then on messages with this sticker read "[sticker: <description>]", so it
+    never has to be looked at again. Only describe a sticker after seeing its picture
+    (line_get_sticker_image); correct a wrong description by calling this again. Stored locally in
+    ~/.line-client/stickers.db, shared by every platform and account; nothing is sent to LINE."""
+    from ..common.stickers import STORE
+    if not (package_id.isdigit() and sticker_id.isdigit()):
+        return {"error": "package_id and sticker_id are the numbers from the message's sticker field"}
+    try:
+        return {"package_id": package_id, "sticker_id": sticker_id,
+                "description": STORE.describe(package_id, sticker_id, description)}
+    except ValueError as e:
+        return {"error": str(e)}
+
+
 async def _serve_with_channel() -> None:
     """stdio server that declares the `claude/channel` capability. It answers only the `initialize`
     handshake: Claude Code does not register a channel on protocol revision 2026-07-28, which the

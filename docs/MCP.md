@@ -40,6 +40,8 @@ by themselves.
 | `line_send_media` audio | ⚠️ sent as a file | ✅ (encrypted chats only with server transcoding on) | ✅ voice (MP4 / M4A) |
 | `line_send_images` (image groups) | ❌ | ✅ | ✅ |
 | `line_get_media` | ✅ | ✅; ⚠️ video needs `original=true` (no poster frame) | ✅ |
+| `line_get_sticker_image` | ❌ | ❌ | ✅ |
+| `line_describe_sticker` | ✅ | ✅ | ✅ |
 | `line_subscribe` & co. (wake Claude on a message) | ❌ refused: would mean polling | ❌ refused | ✅ 1:1 and groups ([Subscriptions](#subscriptions)) |
 | Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
 | Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
@@ -60,6 +62,22 @@ Claude Desktop (`claude_desktop_config.json`):
 ```
 
 After changing the code, reconnect it in Claude Code with `/mcp` → `line` → Reconnect.
+
+### Stickers
+
+LINE sends a sticker as ids only. To save tokens a sticker is looked at once: Claude opens it with
+`line_get_sticker_image` (only when what it shows matters) and saves a short description with
+`line_describe_sticker`. From then on every message, search result and subscription event with that
+sticker reads `[sticker: <description>]` without any image. Descriptions live in
+`~/.line-client/stickers.db` (shared by all platforms, accounts and MCP processes; nothing is sent to
+LINE); images in `~/.line-client/stickers/<package>/<id>.png`. A wrong description is replaced by
+describing it again.
+
+The image comes from the URL LINE for Android 26.19.0 uses for the chat bubble
+(`stickershop.line-scdn.net`, path by `STKHASH` / `STKVER` / `STKOPT`; Dalvik user agent, no LINE token:
+`src/android/sticker_cdn.py`). Animated stickers show their first frame; text stickers (`STKOPT` T /
+CT) are drawn by the app from templates and are refused. Not available on Chrome / Mac (no evidence
+traced there), but descriptions saved on Android show there too.
 
 ### SSE / HTTP
 
@@ -103,6 +121,8 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
 | `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
+| `line_get_sticker_image(chat_id, message_id)` | a sticker's picture (Android), fetched once from the sticker CDN like the app, kept in `~/.line-client/stickers/` |
+| `line_describe_sticker(package_id, sticker_id, description)` | saves a few words on what a sticker shows; messages then read `[sticker: <description>]` |
 | **Write** | |
 | `line_send_message(chat_id, text, reply_to_message_id)` | send text; reply to a message; `{@mid}` / `{@all}` become @mentions in groups |
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
@@ -161,7 +181,8 @@ subscriptions.
 
 Known limits:
 
-- stickers arrive as ids only (`[sticker <package>/<id>]`); Claude does not see the picture.
+- stickers arrive as `[sticker <package>/<id>]` until described (see Stickers below), then as
+  `[sticker: <description>]`.
 
 ## Behaviour
 
@@ -190,6 +211,7 @@ native client.
 | `LINE_PLATFORM` | `chrome` | platform the server (and `open_account()` without an argument) uses: `chrome`, `mac` or `android` (tablet mode) |
 | `LINE_MCP_TRANSPORT` / `LINE_MCP_HOST` / `LINE_MCP_PORT` | `stdio` / `127.0.0.1` / `8765` | same as `--transport` (`stdio`, `sse`, `http`), `--host`, `--port` |
 | `LINE_MCP_TOKEN` | — | token required from SSE / HTTP clients |
+| `LINE_ANDROID_BUILD_ID` | `UP1A.231005.007` | `Build/<id>` in the sticker download's Dalvik user agent |
 | `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
 | `LINE_AUTO_REPLY_PER_HOUR` | `0` | auto-replies per chat and hour; `0` = no limit |
 | `LINE_PACING` | `1` | `0` disables human-like delays |

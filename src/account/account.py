@@ -151,7 +151,12 @@ def format_message(m: dict, names: dict[str, str], me: str) -> dict:
         out["text"] = m["text"]
     elif ct == 7:
         meta = m.get("contentMetadata") or {}
-        out["text"] = f"[sticker {meta.get('STKPKGID', '')}/{meta.get('STKID', '')}]"
+        pkg, sid = str(meta.get("STKPKGID", "")), str(meta.get("STKID", ""))
+        from ..common.stickers import STORE
+        desc = STORE.descriptions().get((pkg, sid))
+        out["text"] = f"[sticker: {desc}]" if desc else f"[sticker {pkg}/{sid}]"
+        out["sticker"] = {"package_id": pkg, "sticker_id": sid,
+                          **({"description": desc} if desc else {"described": False})}
     elif ct == 14:
         out["text"] = f"[file {(m.get('contentMetadata') or {}).get('FILE_NAME', '')}]"
     elif ct == 15 and m.get("location"):
@@ -641,6 +646,32 @@ class Account:
             if missing:
                 result["missing"] = missing
             return result
+
+    def get_sticker_image(self, chat_id: str, message_id: str) -> dict:
+        """The picture of a sticker message, from ~/.line-client/stickers/ when fetched before."""
+        from ..common.stickers import STORE
+        with self._lock:
+            msg = self.find_message(chat_id, message_id)
+            if msg is None:
+                raise LookupError("message not found in the latest messages; read it first with get_messages")
+            if msg.get("contentType") != 7:
+                raise ValueError("message is not a sticker")
+            meta = msg.get("contentMetadata") or {}
+            pkg, sid = str(meta.get("STKPKGID", "")), str(meta.get("STKID", ""))
+            info = {"package_id": pkg, "sticker_id": sid}
+            desc = STORE.descriptions().get((pkg, sid))
+            if desc:
+                info["description"] = desc
+            cached = STORE.image(pkg, sid)
+            if cached:
+                return {**info, "cached": True, "data": cached.read_bytes()}
+            if not hasattr(self.b, "download_sticker"):
+                raise NotImplementedError(f"sticker images are not fetched on {self.platform} "
+                                          "(only the Android login has the app's evidence)")
+            self.pacer.before_action()
+            data, animated = self.b.download_sticker(meta)
+            STORE.save_image(pkg, sid, data, ".png")
+            return {**info, "cached": False, "animated": animated, "data": data}
 
     def get_media(self, chat_id: str, message_id: str, original: bool = False, save: bool = False) -> dict:
         """Open an image / video / audio / file message (decrypted). Images: thumbnail unless

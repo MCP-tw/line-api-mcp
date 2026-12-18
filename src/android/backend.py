@@ -307,6 +307,11 @@ class AndroidBackend(NativeBackend):
     def get_db_key(self, refresh: bool = False) -> str:
         raise LineError("LINE for Android has no local database key (getEncryptedIdentity is Mac only)")
 
+    def download_sticker(self, meta: dict) -> tuple[bytes, bool]:
+        """The sticker's bubble image from the sticker CDN (sticker_cdn.py), no LINE token."""
+        from .sticker_cdn import fetch
+        return fetch(meta)
+
 
 class AndroidPlatform(NativePlatform):
     name = "android"
