@@ -375,7 +375,7 @@ def test_poll_clients_independent_of_each_other_and_monitor():
     p = subprocess.Popen([sys.executable, str(W.SCRIPT), str(PID)], stdout=subprocess.PIPE, text=True)
     assert "hi" in p.stdout.readline()
     p.kill(); p.wait()
-    assert int((W.state_dir() / f"{PID}.pos").read_text()) == W.events_file(PID).stat().st_size
+    assert int((W.state_dir() / f"{PID}.pos").read_text(encoding="utf-8")) == W.events_file(PID).stat().st_size
     msg(acct, A, A, "next"); w.tick()
     assert len(w.wait_events("session:1", 0)["events"]) == 1        # the monitor did not move this offset
     w.unsubscribe()
