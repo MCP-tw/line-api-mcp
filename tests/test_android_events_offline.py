@@ -86,6 +86,7 @@ def test_errors():
         a, _ = make(boom(exc))
         a.ensure()
         wait(lambda: a.state == "failed")
+        a._thread.join(5)                                  # the lock is released after the state is set
         assert a.fatal is fatal, exc
         assert a.status()["error"]
         t = a._thread
