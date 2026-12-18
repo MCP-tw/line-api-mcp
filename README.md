@@ -54,10 +54,13 @@ required by the Chrome client.
 
 ## Install to Claude Desktop
 
-macOS (Apple Silicon and Intel) and Windows (x64) users can install the server as a single `.mcpb`
-extension without installing Python:
+macOS (Apple Silicon / Intel) and Windows (x64) users can install the server as a single `.mcpb`
+extension without installing Python or `ffmpeg`:
 
-1. Download the latest `line-mcp-*.mcpb` file from **GitHub Releases**.
+1. Download the `.mcpb` for your platform from **GitHub Releases**:
+   - `line-mcp-*-macos-arm64.mcpb` (Apple Silicon Mac)
+   - `line-mcp-*-macos-x86_64.mcpb` (Intel Mac)
+   - `line-mcp-*-windows-x64.mcpb` (Windows x64)
 2. Drag the `.mcpb` file into **Claude Desktop** (or open **Settings → Extensions** and install it).
 3. Review the settings when prompted:
    - **LINE Platform**: `android` (default, tablet mode, pure Python), `mac`, or `chrome`
@@ -72,10 +75,9 @@ Notes:
   first launch (quarantine attribute from the browser). Allow it in **System Settings → Privacy &
   Security → Open Anyway** (or remove the quarantine attribute on the unpacked extension directory with
   `xattr -dr com.apple.quarantine <extension-dir>`), then restart Claude Desktop.
-- **External tools:** sending videos requires `ffmpeg` / `ffprobe` installed separately (macOS:
-  `brew install ffmpeg`; Windows: `winget install Gyan.FFmpeg`); all other features work without it.
-  The default `android` (and `mac`) platforms are pure Python and do not need Node.js
-  (`LINE_PLATFORM=chrome` requires Node.js).
+- **External tools:** static `ffmpeg` and `ffprobe` binaries are bundled inside each platform's
+  `.mcpb` so sending videos works out of the box. The default `android` (and `mac`) platforms are
+  pure Python and do not need Node.js (`LINE_PLATFORM=chrome` requires Node.js).
 - **Subscriptions & shared login:** see [Claude Desktop notes](docs/MCP.md#claude-desktop).
 
 ## Quick start

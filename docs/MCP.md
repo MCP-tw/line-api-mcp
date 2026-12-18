@@ -254,8 +254,8 @@ When installed via the `.mcpb` extension:
 - **Settings.** The extension exposes `LINE_PLATFORM` (default `android`), `LINE_ANDROID_DENSITY_DPI`
   (default `320`), `LINE_AUTO_REPLY_PER_HOUR` (blank = unlimited), `LINE_DOWNLOAD_DIR`, and
   `LINE_PACING` in Claude Desktop's extension settings UI.
-- **External tools.** `ffmpeg` is not bundled; install it (e.g. `brew install ffmpeg`) if you want to
-  send videos. Node.js is only needed when `LINE_PLATFORM=chrome`.
+- **External tools.** Static `ffmpeg` and `ffprobe` are bundled inside each platform's `.mcpb`, so
+  sending videos works out of the box. Node.js is only needed when `LINE_PLATFORM=chrome`.
 
 ## Behaviour
 
