@@ -53,7 +53,7 @@ import json
 import socket
 import ssl
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit
 
 from ..native import structs as ST
@@ -902,7 +902,16 @@ FAILED_RESEND_CONTENT_TYPES = {0, 1, 2, 3, 7, 13, 14, 15, 19, 22}
 CT_CALL = 6
 OBS_CONTENT_TYPES = {1, 2, 3, 14}                 # ne8.g.i / v / a / e carry fi1.a (g.c() true)
 # ke8.z.a0 = new Date(2999, 12, 31): 4900-01-31 00:00 in the device's time zone
-FAILED_COPY_CREATED_MS = int(datetime(4900, 1, 31).timestamp() * 1000)
+def _failed_copy_created_ms() -> int:
+    try:
+        return int(datetime(4900, 1, 31).timestamp() * 1000)
+    except OSError:                                   # Windows CRT mktime() rejects years > 3000
+        offset = datetime.now().astimezone().utcoffset()
+        tz = timezone(offset) if offset is not None else timezone.utc
+        return int(datetime(4900, 1, 31, tzinfo=tz).timestamp() * 1000)
+
+
+FAILED_COPY_CREATED_MS = _failed_copy_created_ms()
 
 
 def _normal_message(kind, content_type: int, params: dict) -> bool:
