@@ -656,9 +656,9 @@ class NativePlatform(Platform):
                 removed.append("token")
             if mid and d.e2ee_keys_file.exists():
                 try:
-                    data = json.loads(d.e2ee_keys_file.read_text())
+                    data = json.loads(d.e2ee_keys_file.read_text(encoding="utf-8"))
                     if data.pop(mid, None) is not None:
-                        d.e2ee_keys_file.write_text(json.dumps(data, indent=2))
+                        d.e2ee_keys_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
                         removed.append("e2ee_keys")
                 except ValueError:
                     d.e2ee_keys_file.unlink()

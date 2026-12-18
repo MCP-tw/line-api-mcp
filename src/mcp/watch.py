@@ -159,9 +159,12 @@ def poll_pos_file(claude_pid: int, key: str) -> Path:
     return state_dir() / f"{claude_pid}.poll.{hashlib.sha1(key.encode()).hexdigest()[:12]}.pos"
 
 
+from ..common.filelock import atomic_replace
+
+
 def load_state(claude_pid: int) -> dict:
     try:
-        return json.loads(state_file(claude_pid).read_text())
+        return json.loads(state_file(claude_pid).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -174,9 +177,9 @@ def _private_dir() -> None:
 def save_state(claude_pid: int, state: dict) -> None:
     _private_dir()
     tmp = state_file(claude_pid).with_suffix(f".{os.getpid()}.tmp")
-    with os.fdopen(os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
+    with os.fdopen(os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
-    os.replace(tmp, state_file(claude_pid))
+    atomic_replace(tmp, state_file(claude_pid))
 
 
 def forget_files(claude_pid: int) -> None:
@@ -239,7 +242,14 @@ class Watcher:
         return "channel" if self.channel_confirmed else "monitor"
 
     def monitor_hint(self) -> dict:
-        return {"command": f"'{sys.executable}' '{SCRIPT}' {self.claude_pid}",
+        if getattr(sys, "frozen", False):
+            q = '"' if sys.platform == "win32" else "'"
+            cmd = f"{q}{sys.executable}{q} --watch {self.claude_pid}"
+        elif sys.platform == "win32":
+            cmd = f'"{sys.executable}" "{SCRIPT}" {self.claude_pid}'
+        else:
+            cmd = f"'{sys.executable}' '{SCRIPT}' {self.claude_pid}"
+        return {"command": cmd,
                 "description": "LINE messages from subscribed chats", "timeout_ms": 1_800_000,
                 "note": "Run this with the Monitor tool now, unless it is already running; run it again each "
                         "time it expires (nothing is lost in between) while there are subscriptions."}
@@ -361,7 +371,7 @@ class Watcher:
         _private_dir()
         pos_file = poll_pos_file(self.claude_pid, key)
         try:
-            at = int(pos_file.read_text() or 0)
+            at = int(pos_file.read_text(encoding="utf-8") or 0)
         except (OSError, ValueError):
             at = 0
         try:
@@ -374,9 +384,9 @@ class Watcher:
         if not data:
             return []
         tmp = pos_file.with_suffix(f".{os.getpid()}.tmp")
-        with os.fdopen(os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
+        with os.fdopen(os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
             f.write(str(at + len(data)))
-        os.replace(tmp, pos_file)
+        atomic_replace(tmp, pos_file)
         out = []
         for line in data.decode("utf-8", "replace").splitlines():
             try:
@@ -632,7 +642,7 @@ class Watcher:
                     self._save()
         _private_dir()
         fd = os.open(events_file(self.claude_pid), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
-        with os.fdopen(fd, "a") as f:
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
     def _probe(self) -> None:

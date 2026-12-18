@@ -15,6 +15,8 @@ import stat
 import time
 from pathlib import Path
 
+from .filelock import atomic_replace
+
 TOKENS_FILE = Path.home() / ".line-client" / "tokens.json"
 
 
@@ -22,7 +24,7 @@ def load(path: Path = TOKENS_FILE) -> dict:
     if not path.exists():
         return {}
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         return {}
 
@@ -30,9 +32,9 @@ def load(path: Path = TOKENS_FILE) -> dict:
 def save(data: dict, path: Path = TOKENS_FILE) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2))
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
-    tmp.replace(path)
+    atomic_replace(tmp, path)
 
 
 def save_token_v3(token_v3: dict, mid: str | None = None, path: Path = TOKENS_FILE) -> dict:

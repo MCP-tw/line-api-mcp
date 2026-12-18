@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Bundle version override (defaults to 0.0.0-dev on manual runs)"
+        description: "Bundle version (e.g. 0.1.0; defaults to 0.0.0-dev.<run>)"
         required: false
         default: ""
+      publish_release:
+        description: "Also create/update a GitHub Release with the .mcpb attached"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -66,7 +71,7 @@ jobs:
       - name: Install dependencies and PyInstaller
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          pip install --only-binary=cryptography -r requirements.txt pyinstaller
 
       - name: Build binary with PyInstaller
         run: pyinstaller --clean --noconfirm packaging/mcpb/line-mcp.spec
@@ -112,6 +117,8 @@ jobs:
             rm -f "$CERT_PATH"
           else
             echo "Apple signing secrets not configured; applying ad-hoc signature."
+            find dist/line-mcp -type f \( -name "*.dylib" -o -name "*.so" \) -print0 | \
+              xargs -0 codesign --force --sign -
             codesign --force --deep --sign - dist/line-mcp/line-mcp
           fi
 
@@ -166,7 +173,7 @@ jobs:
       - name: Install dependencies and PyInstaller
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          pip install --only-binary=cryptography -r requirements.txt pyinstaller
 
       - name: Run offline test suite on Windows
         shell: bash
@@ -216,7 +223,7 @@ jobs:
   package:
     name: Pack .mcpb bundle
     needs: [build-macos, build-windows]
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -279,6 +286,31 @@ jobs:
           npx --yes @anthropic-ai/mcpb pack build/mcpb-stage "dist/line-mcp-${{ steps.ver.outputs.version }}.mcpb"
           ls -lh dist/
 
+      - name: Verify unpacked .mcpb contents, permissions, and macOS signatures
+        run: |
+          set -euo pipefail
+          FILE="dist/line-mcp-${{ steps.ver.outputs.version }}.mcpb"
+          VERIFY_DIR="build/verify-unpacked"
+          rm -rf "$VERIFY_DIR"
+          unzip -q "$FILE" -d "$VERIFY_DIR"
+
+          test -x "$VERIFY_DIR/server/line-mcp-darwin"
+          test -f "$VERIFY_DIR/server/win32-x64/line-mcp.exe"
+
+          for arch in arm64 x86_64; do
+            BIN="$VERIFY_DIR/server/darwin-${arch}/line-mcp"
+            INTERNAL="$VERIFY_DIR/server/darwin-${arch}/_internal"
+            test -x "$BIN"
+            DYLIB_COUNT=$(find "$INTERNAL" -name "*.dylib" | wc -l | tr -d ' ')
+            echo "darwin-${arch}: found ${DYLIB_COUNT} dylibs"
+            test "$DYLIB_COUNT" -gt 0
+            while IFS= read -r -d '' lib; do
+              test -x "$lib" || { echo "not executable: $lib"; exit 1; }
+            done < <(find "$INTERNAL" -type f -name "*.dylib" -print0)
+            codesign --verify --deep --strict "$BIN"
+            echo "darwin-${arch}: codesign --verify --deep --strict OK"
+          done
+
       - name: Upload .mcpb artifact
         uses: actions/upload-artifact@v4
         with:
@@ -286,12 +318,16 @@ jobs:
           path: dist/*.mcpb
           retention-days: 30
 
-      - name: Attach .mcpb to GitHub Release (on v* tag)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach .mcpb to GitHub Release (on v* tag or publish_release=true)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="v${{ steps.ver.outputs.version }}"
+          fi
           FILE="dist/line-mcp-${{ steps.ver.outputs.version }}.mcpb"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber

@@ -19,6 +19,11 @@ def snapshot(d: Path = REAL_STATE) -> dict:
 BEFORE = snapshot()
 TMP_HOME = tempfile.mkdtemp(prefix="line-test-home-")
 os.environ["HOME"] = TMP_HOME
+os.environ["USERPROFILE"] = TMP_HOME
+_drive, _path = os.path.splitdrive(TMP_HOME)
+if _drive:
+    os.environ["HOMEDRIVE"] = _drive
+    os.environ["HOMEPATH"] = _path
 assert Path.home() == Path(TMP_HOME)
 
 

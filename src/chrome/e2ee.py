@@ -88,7 +88,7 @@ def load_stored_keys(mid: str) -> dict[int, dict]:
     if not KEY_STORE.exists():
         return {}
     try:
-        data = json.loads(KEY_STORE.read_text())
+        data = json.loads(KEY_STORE.read_text(encoding="utf-8"))
     except Exception:
         return {}
     return {int(k): v for k, v in data.get(mid, {}).items()}
@@ -99,13 +99,13 @@ def save_stored_keys(mid: str, keys: dict[int, dict]) -> None:
     data = {}
     if KEY_STORE.exists():
         try:
-            data = json.loads(KEY_STORE.read_text())
+            data = json.loads(KEY_STORE.read_text(encoding="utf-8"))
         except Exception:
             data = {}
     existing = data.get(mid, {})
     existing.update({str(k): v for k, v in keys.items()})
     data[mid] = existing
-    KEY_STORE.write_text(json.dumps(data, indent=2))
+    KEY_STORE.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.chmod(KEY_STORE, stat.S_IRUSR | stat.S_IWUSR)
 
 
@@ -114,13 +114,13 @@ def remove_stored_keys(mid: str) -> bool:
     if not KEY_STORE.exists():
         return False
     try:
-        data = json.loads(KEY_STORE.read_text())
+        data = json.loads(KEY_STORE.read_text(encoding="utf-8"))
     except Exception:
         return False
     if mid not in data:
         return False
     del data[mid]
-    KEY_STORE.write_text(json.dumps(data, indent=2))
+    KEY_STORE.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.chmod(KEY_STORE, stat.S_IRUSR | stat.S_IWUSR)
     return True
 

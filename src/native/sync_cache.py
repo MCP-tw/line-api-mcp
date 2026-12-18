@@ -55,11 +55,14 @@ def from_json(v):
     return v
 
 
+from ..common.filelock import atomic_replace
+
+
 def load(path: Path) -> dict:
     """The cached data ({} when there is none or it cannot be read)."""
     path = Path(path)
     try:
-        data = json.loads(path.read_text()) if path.exists() else {}
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     except (OSError, ValueError):
         return {}
     if not isinstance(data, dict) or data.get("version") != VERSION:
@@ -74,9 +77,9 @@ def save(path: Path, data: dict) -> None:
         out = dict(data)
         out["version"] = VERSION
         tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(to_json(out), ensure_ascii=False, indent=1))
+        tmp.write_text(json.dumps(to_json(out), ensure_ascii=False, indent=1), encoding="utf-8")
         os.chmod(tmp, 0o600)
-        tmp.replace(path)
+        atomic_replace(tmp, path)
 
 
 def remove(path: Path) -> bool:
