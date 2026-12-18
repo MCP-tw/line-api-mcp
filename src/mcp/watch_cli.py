@@ -38,13 +38,13 @@ def main(pid: int, tick: float = 0.5) -> int:
                 data = b""
             data = data[:data.rfind(b"\n") + 1]
             if data:
-                sys.stdout.write(data.decode("utf-8", "replace"))
-                sys.stdout.flush()
                 at += len(data)
                 pos.seek(0)
                 pos.write(str(at))
                 pos.truncate()
                 pos.flush()
+                sys.stdout.write(data.decode("utf-8", "replace"))
+                sys.stdout.flush()
             if not state:
                 print("LINE watch: ended, no subscriptions left")
                 return 0
