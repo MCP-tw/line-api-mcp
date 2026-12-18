@@ -66,15 +66,21 @@ def replies_per_hour() -> int:
     return int(raw)
 
 
+def is_claude_code(client_name: str | None) -> bool:
+    """Only Claude Code ("claude-code", case-insensitive) has the Monitor tool and channels."""
+    return (client_name or "").strip().lower() == "claude-code"
+
+
 def delivery_mode(client_name: str | None) -> str:
-    """"monitor" (channel / Monitor tool, Claude Code) or "poll" (line_wait_events, any other client).
-    LINE_WATCH_DELIVERY=auto (default) | monitor | poll overrides the detection by clientInfo.name."""
+    """"monitor" (channel / Monitor tool, Claude Code only) or "poll" (line_wait_events, any other
+    client including Claude Desktop). LINE_WATCH_DELIVERY=auto (default) | monitor | poll overrides
+    the detection by clientInfo.name."""
     raw = os.environ.get("LINE_WATCH_DELIVERY", "").strip().lower() or "auto"
     if raw not in ("auto", "monitor", "poll"):
         raise WatchError(f"LINE_WATCH_DELIVERY must be auto, monitor or poll (is {raw!r})")
     if raw != "auto":
         return raw
-    return "monitor" if (client_name or "").strip().lower().startswith("claude") else "poll"
+    return "monitor" if is_claude_code(client_name) else "poll"
 
 
 # ── Claude Code process ──
@@ -355,7 +361,9 @@ class Watcher:
                 pass
         return out
 
-    def confirm_channel(self, code: str) -> dict:
+    def confirm_channel(self, code: str, client_name: str | None = None) -> dict:
+        if client_name is not None and not is_claude_code(client_name):
+            raise WatchError("channels are only available in Claude Code (claude-code); use poll mode")
         with self._mutex:
             if not self._code or not secrets.compare_digest(code.strip(), self._code):
                 raise WatchError("wrong or old channel code: delivery stays on the monitor")

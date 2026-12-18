@@ -285,8 +285,9 @@ def test_monitor_script():
 def test_delivery_mode_by_client():
     old = os.environ.pop("LINE_WATCH_DELIVERY", None)
     try:
-        for name, mode in (("claude-code", "monitor"), ("Claude Desktop", "monitor"), ("agy", "poll"),
-                           ("antigravity-client", "poll"), ("", "poll"), (None, "poll")):
+        for name, mode in (("claude-code", "monitor"), ("CLAUDE-CODE", "monitor"),
+                           ("claude-ai", "poll"), ("Claude Desktop", "poll"), ("claude", "poll"),
+                           ("agy", "poll"), ("antigravity-client", "poll"), ("", "poll"), (None, "poll")):
             assert W.delivery_mode(name) == mode, name
         os.environ["LINE_WATCH_DELIVERY"] = "poll"
         assert W.delivery_mode("claude-code") == "poll"
@@ -296,6 +297,9 @@ def test_delivery_mode_by_client():
         assert W.delivery_mode("agy") == "poll"
         os.environ["LINE_WATCH_DELIVERY"] = "bogus"
         assert "LINE_WATCH_DELIVERY" in refused(W.delivery_mode, "agy")
+        w, _, _, _ = make(channel=True)
+        assert "Claude Code" in refused(w.confirm_channel, "abcd", client_name="claude-ai")
+        assert "Claude Code" in refused(w.confirm_channel, "abcd", client_name="Claude Desktop")
     finally:
         os.environ.pop("LINE_WATCH_DELIVERY", None)
         if old is not None:

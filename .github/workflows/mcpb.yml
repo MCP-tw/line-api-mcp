@@ -1,0 +1,226 @@
+name: Build Claude Desktop Extension (.mcpb)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Bundle version override (defaults to 0.0.0-dev on manual runs)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Offline tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Run offline test suite
+        run: |
+          set -e
+          for f in tests/test_*offline.py; do
+            echo "=== $f ==="
+            python "$f"
+          done
+
+  build-macos:
+    name: Build macOS (${{ matrix.arch }})
+    needs: test
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build binary with PyInstaller
+        run: pyinstaller --clean --noconfirm packaging/mcpb/line-mcp.spec
+
+      - name: Code sign (Developer ID if secrets configured, else ad-hoc)
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -n "${APPLE_CERT_P12}" ] && [ -n "${APPLE_CERT_PASSWORD}" ] && [ -n "${APPLE_SIGN_IDENTITY}" ]; then
+            KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+            KEYCHAIN_PASS="$(uuidgen)"
+            CERT_PATH="$RUNNER_TEMP/cert.p12"
+            echo "${APPLE_CERT_P12}" | base64 --decode > "$CERT_PATH"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security import "$CERT_PATH" -P "${APPLE_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychain -d user -s "$KEYCHAIN_PATH"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+            find dist/line-mcp -type f \( -name "*.dylib" -o -name "*.so" \) -print0 | \
+              xargs -0 codesign --force --options runtime --timestamp --sign "${APPLE_SIGN_IDENTITY}"
+            codesign --force --options runtime --timestamp --sign "${APPLE_SIGN_IDENTITY}" dist/line-mcp/line-mcp
+
+            if [ -n "${APPLE_ID}" ] && [ -n "${APPLE_APP_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
+              NOTARY_ZIP="$RUNNER_TEMP/line-mcp-${{ matrix.arch }}.zip"
+              ditto -c -k --keepParent dist/line-mcp "$NOTARY_ZIP"
+              xcrun notarytool submit "$NOTARY_ZIP" \
+                --apple-id "${APPLE_ID}" \
+                --password "${APPLE_APP_PASSWORD}" \
+                --team-id "${APPLE_TEAM_ID}" \
+                --wait
+              rm -f "$NOTARY_ZIP"
+            fi
+
+            security delete-keychain "$KEYCHAIN_PATH" || true
+            rm -f "$CERT_PATH"
+          else
+            echo "Apple signing secrets not configured; applying ad-hoc signature."
+            codesign --force --deep --sign - dist/line-mcp/line-mcp
+          fi
+
+      - name: Smoke test MCP initialize and tools/list
+        run: |
+          python - <<'PY'
+          import asyncio, os, tempfile
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+
+          async def main():
+              with tempfile.TemporaryDirectory() as home:
+                  env = {**os.environ, "HOME": home, "LINE_PLATFORM": "android"}
+                  params = StdioServerParameters(command="dist/line-mcp/line-mcp", args=[], env=env)
+                  async with stdio_client(params) as (read, write):
+                      async with ClientSession(read, write) as session:
+                          init = await session.initialize()
+                          tools = await session.list_tools()
+                          names = {t.name for t in tools.tools}
+                          assert "line_login" in names and "line_get_messages" in names, names
+                          print(f"OK: server={init.server_info.name}, tools={len(names)}")
+
+          asyncio.run(main())
+          PY
+
+      - name: Archive built directory (preserving symlinks and permissions)
+        run: tar -czf "line-mcp-darwin-${{ matrix.arch }}.tar.gz" -C dist line-mcp
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: line-mcp-darwin-${{ matrix.arch }}
+          path: line-mcp-darwin-${{ matrix.arch }}.tar.gz
+          retention-days: 7
+
+  package:
+    name: Pack .mcpb bundle
+    needs: build-macos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: line-mcp-darwin-arm64
+          path: build/artifacts/arm64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: line-mcp-darwin-x86_64
+          path: build/artifacts/x86_64
+
+      - name: Extract platform binaries
+        run: |
+          mkdir -p build/extract/arm64 build/extract/x86_64
+          tar -xzf build/artifacts/arm64/line-mcp-darwin-arm64.tar.gz -C build/extract/arm64
+          tar -xzf build/artifacts/x86_64/line-mcp-darwin-x86_64.tar.gz -C build/extract/x86_64
+
+      - name: Determine bundle version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Stage clean .mcpb directory
+        run: |
+          python packaging/mcpb/stage.py \
+            --out build/mcpb-stage \
+            --version "${{ steps.ver.outputs.version }}" \
+            --darwin-arm64 build/extract/arm64/line-mcp \
+            --darwin-x86_64 build/extract/x86_64/line-mcp
+
+      - name: Validate and pack .mcpb
+        run: |
+          mkdir -p dist
+          npx --yes @anthropic-ai/mcpb validate build/mcpb-stage/manifest.json
+          npx --yes @anthropic-ai/mcpb pack build/mcpb-stage "dist/line-mcp-${{ steps.ver.outputs.version }}.mcpb"
+          ls -lh dist/
+
+      - name: Upload .mcpb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: line-mcp-mcpb
+          path: dist/*.mcpb
+          retention-days: 30
+
+      - name: Attach .mcpb to GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          FILE="dist/line-mcp-${{ steps.ver.outputs.version }}.mcpb"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" --title "$TAG" --generate-notes
+          fi

@@ -522,10 +522,12 @@ def line_wait_events(wait_seconds: int = 30, ctx: Context = None) -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
                                       idempotent_hint=True, open_world_hint=False))
-def line_confirm_channel(code: str) -> dict:
-    """Confirm that a line_channel_test event arrived as a <channel> tag: pass its code. Events then come
-    through the channel instead of the Monitor tool. Never guess or look up a code."""
-    return _watch(lambda w: w.confirm_channel(code))
+def line_confirm_channel(code: str, ctx: Context = None) -> dict:
+    """Confirm that a line_channel_test event arrived as a <channel> tag (Claude Code only): pass
+    its code. Events then come through the channel instead of the Monitor tool. Never guess or look
+    up a code."""
+    name = _client(ctx)[0] if ctx is not None else None
+    return _watch(lambda w: w.confirm_channel(code, client_name=name))
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,

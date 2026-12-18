@@ -188,10 +188,10 @@ Messages in quick succession become one event: it is sent 4 seconds after the la
 after the first at the latest.
 
 **Delivery.** Three modes. The server picks one per client from the `clientInfo.name` of its MCP
-handshake: a name starting with `claude` (Claude Code) gets the channel or Monitor below, any other client
-(e.g. Antigravity `agy`, which has neither channels nor a Monitor tool) gets **poll**.
-`LINE_WATCH_DELIVERY=auto|monitor|poll` overrides it (a wrong value is an error). The channel stays
-Claude Code only.
+handshake: only `claude-code` (case-insensitive exact match) gets the channel or Monitor below; every
+other client (including Claude Desktop and Antigravity `agy`, which have neither channels nor a Monitor
+tool) gets **poll**. `LINE_WATCH_DELIVERY=auto|monitor|poll` overrides it (a wrong value is an error).
+The channel stays `claude-code` only.
 
 **Poll.** `line_subscribe` / `line_list_subscriptions` answer `delivery: "poll"` and tell the model to call
 `line_wait_events(wait_seconds)` again and again while the user wants to watch. A call returns the new
@@ -241,6 +241,22 @@ Known limits:
 - stickers arrive as `[sticker <package>/<id>]` until described (see Stickers below), then as
   `[sticker: <description>]`.
 
+## Claude Desktop
+
+When installed via the `.mcpb` extension:
+
+- **Subscriptions use poll mode only (`line_wait_events`).** Claude Desktop does not have Claude Code's
+  Monitor tool or channels, so subscriptions cannot wake Claude Desktop while it is idle — they only
+  deliver events while a turn is actively polling with `line_wait_events`.
+- **Shared login state.** Tokens, E2EE keys, and local caches are still stored in `~/.line-client/`
+  (mode `0600`), shared with Claude Code and Antigravity (`agy`). Logging in once works across all of
+  them.
+- **Settings.** The extension exposes `LINE_PLATFORM` (default `android`), `LINE_ANDROID_DENSITY_DPI`
+  (default `320`), `LINE_AUTO_REPLY_PER_HOUR` (blank = unlimited), `LINE_DOWNLOAD_DIR`, and
+  `LINE_PACING` in Claude Desktop's extension settings UI.
+- **External tools.** `ffmpeg` is not bundled; install it (e.g. `brew install ffmpeg`) if you want to
+  send videos. Node.js is only needed when `LINE_PLATFORM=chrome`.
+
 ## Behaviour
 
 - **Like the extension:** start-up calls `getProfile` + `getConfigurations`; lists use the server's
@@ -270,7 +286,7 @@ native client.
 | `LINE_MCP_TOKEN` | — | token required from SSE / HTTP clients |
 | `LINE_ANDROID_BUILD_ID` | `UP1A.231005.007` | `Build/<id>` in the sticker download's Dalvik user agent |
 | `LINE_MCP_NAME` | `line` | this server's name in the MCP config (channel detection) |
-| `LINE_WATCH_DELIVERY` | `auto` | `auto` = Claude Code (client name starts with `claude`) gets channel / Monitor, any other client polls; `monitor` or `poll` forces one |
+| `LINE_WATCH_DELIVERY` | `auto` | `auto` = `claude-code` (case-insensitive) gets channel / Monitor, any other client (including Claude Desktop) polls; `monitor` or `poll` forces one |
 | `LINE_AUTO_REPLY_PER_HOUR` | `0` | auto-replies per chat and hour; `0` = no limit |
 | `LINE_PACING` | `1` | `0` disables human-like delays |
 | `LINE_DELAY_ACTION` | `0.8,2.5` | think time before an action |

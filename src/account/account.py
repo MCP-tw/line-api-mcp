@@ -33,7 +33,7 @@ from .backend import Backend, LineError
 
 CACHE_TTL_BOXES = float(os.environ.get("LINE_CACHE_BOXES_TTL", "30"))
 CACHE_TTL_MESSAGES = float(os.environ.get("LINE_CACHE_MESSAGES_TTL", "60"))
-MEDIA_DIR = Path(os.environ.get("LINE_DOWNLOAD_DIR", str(Path.home() / "Downloads" / "LINE")))
+MEDIA_DIR = Path(os.environ.get("LINE_DOWNLOAD_DIR") or str(Path.home() / "Downloads" / "LINE")).expanduser()
 MAX_SEND_BYTES = 1024 ** 3
 PAGE = 50
 

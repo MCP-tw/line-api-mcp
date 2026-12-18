@@ -39,3 +39,6 @@ line_done.txt
 # app packages used for reverse engineering
 *.apk
 *.apkm
+
+# Claude Desktop bundle (.mcpb)
+*.mcpb

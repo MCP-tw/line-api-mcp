@@ -3809,11 +3809,12 @@ _MAC_THUMB_ICC_HD = (
 
 
 def mac_ff(tool: str) -> str | None:
-    """Path of ffmpeg / ffprobe: /opt/homebrew/bin first, then PATH; None when missing."""
+    """Path of ffmpeg / ffprobe: Homebrew (/opt/homebrew/bin, /usr/local/bin) first, then PATH; None when missing."""
     import shutil
-    p = os.path.join(MAC_FF_DIR, tool)
-    if os.path.isfile(p) and os.access(p, os.X_OK):
-        return p
+    for d in (MAC_FF_DIR, "/usr/local/bin"):
+        p = os.path.join(d, tool)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
     return shutil.which(tool)
 
 

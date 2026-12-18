@@ -52,6 +52,29 @@ uv pip install --python .venv/bin/python -r requirements.txt
 `lstm.wasm` / `lstmSandbox.js` in the repo root come from the Chrome extension (3.7.2) and are
 required by the Chrome client.
 
+## Install to Claude Desktop
+
+macOS users (Apple Silicon and Intel) can install the server as a single `.mcpb` extension without
+installing Python:
+
+1. Download the latest `line-mcp-*.mcpb` file from **GitHub Releases**.
+2. Drag the `.mcpb` file into **Claude Desktop** (or open **Settings → Extensions** and install it).
+3. Review the settings when prompted:
+   - **LINE Platform**: `android` (default, tablet mode, pure Python), `mac`, or `chrome`
+   - **Android Density DPI**: `320` (default, used for Android E2EE video previews)
+   - **Auto-Reply Limit Per Hour**: leave blank (or `0`) for unlimited
+   - **Media Download Folder** / **Human-Like Pacing**: optional overrides
+4. Ask Claude to run `line_login` and scan the QR code with LINE on your phone.
+
+Notes:
+- **Gatekeeper (unsigned builds):** if the release was built without Apple Developer ID signing /
+  notarization, macOS may block the bundled binary on first launch. Allow it in **System Settings →
+  Privacy & Security → Open Anyway** and restart Claude Desktop.
+- **External tools:** sending videos requires `ffmpeg` / `ffprobe` installed separately (e.g.
+  `brew install ffmpeg`); all other features work without it. The default `android` (and `mac`)
+  platforms are pure Python and do not need Node.js (`LINE_PLATFORM=chrome` requires Node.js).
+- **Subscriptions & shared login:** see [Claude Desktop notes](docs/MCP.md#claude-desktop).
+
 ## Quick start
 
 **With Claude (MCP):** register the server once, then ask Claude to log in to LINE.

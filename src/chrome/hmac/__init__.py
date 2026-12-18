@@ -11,6 +11,7 @@ Two modes:
 
 import os
 import json
+import shutil
 import subprocess
 import urllib.request
 import urllib.error
@@ -21,6 +22,21 @@ from pathlib import Path
 SIGNER_JS = Path(__file__).parent / "signer.js"
 SIGNER_PORT = 18944
 EXPECTED_VERSION = "3.7.2"
+_NODE_FALLBACK_DIRS = ("/opt/homebrew/bin", "/usr/local/bin")
+
+
+def _find_node() -> str:
+    node = shutil.which("node") or next(
+        (os.path.join(d, "node") for d in _NODE_FALLBACK_DIRS if os.access(os.path.join(d, "node"), os.X_OK)),
+        None,
+    )
+    if not node:
+        raise RuntimeError(
+            "LINE_PLATFORM=chrome requires Node.js to run the LTSM WASM signer, "
+            "but `node` was not found on PATH (or in /opt/homebrew/bin, /usr/local/bin). "
+            "Install Node.js, or switch to LINE_PLATFORM=android (default, pure Python)."
+        )
+    return node
 
 
 class HmacSigner:
@@ -40,7 +56,7 @@ class HmacSigner:
     def _start_server(self):
         """Start the Node.js HMAC signer server."""
         self._server_process = subprocess.Popen(
-            ["node", str(SIGNER_JS), "serve", str(SIGNER_PORT)],
+            [_find_node(), str(SIGNER_JS), "serve", str(SIGNER_PORT)],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -145,7 +161,7 @@ class HmacSigner:
 
     def _sign_subprocess(self, access_token: str, path: str, body: str) -> str:
         result = subprocess.run(
-            ["node", str(SIGNER_JS), "sign", access_token, path, body],
+            [_find_node(), str(SIGNER_JS), "sign", access_token, path, body],
             capture_output=True,
             text=True,
             timeout=15,
