@@ -38,6 +38,8 @@ jobs:
   test:
     name: Offline tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: inputs.targets != 'windows'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -63,9 +65,10 @@ jobs:
           done
 
   build-macos:
-    name: Build macOS (${{ matrix.arch }})
+    name: Build macOS
     needs: test
     if: inputs.targets == 'all' || inputs.targets == 'macos' || inputs.targets == ''
+    timeout-minutes: 15
     strategy:
       fail-fast: true
       matrix:
@@ -193,7 +196,7 @@ jobs:
                           assert "line_login" in names and "line_get_messages" in names, names
                           print(f"OK: server={init.server_info.name}, tools={len(names)}")
 
-          asyncio.run(main())
+          asyncio.run(asyncio.wait_for(main(), 60))
           PY
 
       - name: Archive built directory (preserving symlinks and permissions)
@@ -209,9 +212,9 @@ jobs:
 
   build-windows:
     name: Build Windows (x64)
-    needs: test
     if: inputs.targets == 'all' || inputs.targets == 'windows' || inputs.targets == ''
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -232,14 +235,24 @@ jobs:
 
       - name: Run offline test suite on Windows
         shell: bash
+        timeout-minutes: 15
         env:
           PYTHONUTF8: "1"
+          LINE_FFMPEG_DIR: "none"
         run: |
-          set -e
+          failed=()
           for f in tests/test_*offline.py; do
             echo "=== $f ==="
-            python "$f"
+            if ! python "$f"; then
+              echo "FAIL: $f"
+              failed+=("$f")
+            fi
           done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "=== FAILED TESTS (${#failed[@]}) ==="
+            printf '  %s\n' "${failed[@]}"
+            exit 1
+          fi
 
       - name: Build binary with PyInstaller
         run: pyinstaller --clean --noconfirm packaging/mcpb/line-mcp.spec
@@ -283,9 +296,10 @@ jobs:
           from mcp.client.stdio import stdio_client
 
           async def main():
-              with tempfile.TemporaryDirectory() as home:
+              exe = os.path.abspath("dist/line-mcp/line-mcp.exe")
+              with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
                   env = {**os.environ, "HOME": home, "USERPROFILE": home, "LINE_PLATFORM": "android"}
-                  params = StdioServerParameters(command="dist/line-mcp/line-mcp.exe", args=[], env=env)
+                  params = StdioServerParameters(command=exe, args=[], env=env)
                   async with stdio_client(params) as (read, write):
                       async with ClientSession(read, write) as session:
                           init = await session.initialize()
@@ -294,7 +308,7 @@ jobs:
                           assert "line_login" in names and "line_get_messages" in names, names
                           print(f"OK: server={init.server_info.name}, tools={len(names)}")
 
-          asyncio.run(main())
+          asyncio.run(asyncio.wait_for(main(), 60))
           PY
 
       - name: Archive built directory
@@ -309,9 +323,10 @@ jobs:
 
   package:
     name: Pack per-platform .mcpb bundles
-    needs: [build-macos, build-windows]
-    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    needs: [test, build-macos, build-windows]
+    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.build-macos.result == 'success' || needs.build-windows.result == 'success') && (inputs.targets == 'windows' || needs.test.result == 'success')
     runs-on: ${{ inputs.targets == 'windows' && 'ubuntu-latest' || 'macos-15' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
