@@ -923,8 +923,18 @@ def android_video_target_size(w: int, h: int, rotation: int, pw: int = 960, ph: 
     return ow, oh
 
 
+def _bundled_tool(name: str) -> str | None:
+    """ffmpeg / ffprobe bundled next to a frozen executable (bin/<name>)."""
+    import sys
+    if not getattr(sys, "frozen", False):
+        return None
+    ext = ".exe" if sys.platform == "win32" else ""
+    p = os.path.join(os.path.dirname(os.path.realpath(sys.executable)), "bin", name + ext)
+    return p if os.path.isfile(p) and os.access(p, os.X_OK) else None
+
+
 def android_video_tools() -> tuple[str, str]:
-    """ffmpeg / ffprobe (PATH, then platform default dirs); MediaUnsupported when missing."""
+    """ffmpeg / ffprobe (bundled bin/, then PATH, then platform default dirs); MediaUnsupported when missing."""
     import shutil
     import sys
     extra_dirs = (
@@ -935,8 +945,10 @@ def android_video_tools() -> tuple[str, str]:
     hint = "winget install Gyan.FFmpeg" if sys.platform == "win32" else "brew install ffmpeg"
     found = []
     for name in ("ffmpeg", "ffprobe"):
-        p = shutil.which(name) or next((os.path.join(d, name + ext) for d in extra_dirs
-                                        if os.access(os.path.join(d, name + ext), os.X_OK)), None)
+        p = _bundled_tool(name) or shutil.which(name) or next(
+            (os.path.join(d, name + ext) for d in extra_dirs if os.access(os.path.join(d, name + ext), os.X_OK)),
+            None,
+        )
         if not p:
             raise MediaUnsupported("sending a video as LINE for Android needs ffmpeg and ffprobe (the app always "
                                    "re-encodes the video before uploading it; ffmpeg stands in for its "
@@ -3819,8 +3831,11 @@ _MAC_THUMB_ICC_HD = (
 
 
 def mac_ff(tool: str) -> str | None:
-    """Path of ffmpeg / ffprobe: Homebrew (/opt/homebrew/bin, /usr/local/bin) first, then PATH; None when missing."""
+    """Path of ffmpeg / ffprobe: bundled bin/, then Homebrew (/opt/homebrew/bin, /usr/local/bin), then PATH."""
     import shutil
+    bundled = _bundled_tool(tool)
+    if bundled:
+        return bundled
     for d in (MAC_FF_DIR, "/usr/local/bin"):
         p = os.path.join(d, tool)
         if os.path.isfile(p) and os.access(p, os.X_OK):
