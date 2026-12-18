@@ -7,11 +7,24 @@ on:
         description: "Bundle version (e.g. 0.0.1; defaults to 0.0.0-dev.<run>)"
         required: false
         default: ""
+      targets:
+        description: "Platforms to build (use 'windows' to test Windows without spending macOS minutes)"
+        type: choice
+        options:
+          - all
+          - windows
+          - macos
+        required: false
+        default: all
       publish_release:
         description: "Also create/update a GitHub Release with the .mcpb files attached"
         type: boolean
         required: false
         default: false
+
+concurrency:
+  group: mcpb-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -52,8 +65,9 @@ jobs:
   build-macos:
     name: Build macOS (${{ matrix.arch }})
     needs: test
+    if: inputs.targets == 'all' || inputs.targets == 'macos' || inputs.targets == ''
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - arch: arm64
@@ -196,6 +210,7 @@ jobs:
   build-windows:
     name: Build Windows (x64)
     needs: test
+    if: inputs.targets == 'all' || inputs.targets == 'windows' || inputs.targets == ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -295,7 +310,8 @@ jobs:
   package:
     name: Pack per-platform .mcpb bundles
     needs: [build-macos, build-windows]
-    runs-on: macos-15
+    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ${{ inputs.targets == 'windows' && 'ubuntu-latest' || 'macos-15' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -308,26 +324,38 @@ jobs:
           node-version: "22"
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.build-macos.result == 'success'
         with:
           name: line-mcp-darwin-arm64
           path: build/artifacts/arm64
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.build-macos.result == 'success'
         with:
           name: line-mcp-darwin-x86_64
           path: build/artifacts/x86_64
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.build-windows.result == 'success'
         with:
           name: line-mcp-win32-x64
           path: build/artifacts/win32-x64
 
       - name: Extract platform binaries
+        env:
+          HAS_MACOS: ${{ needs.build-macos.result == 'success' }}
+          HAS_WINDOWS: ${{ needs.build-windows.result == 'success' }}
         run: |
-          mkdir -p build/extract/arm64 build/extract/x86_64 build/extract/win32-x64
-          tar -xzf build/artifacts/arm64/line-mcp-darwin-arm64.tar.gz -C build/extract/arm64
-          tar -xzf build/artifacts/x86_64/line-mcp-darwin-x86_64.tar.gz -C build/extract/x86_64
-          tar -xzf build/artifacts/win32-x64/line-mcp-win32-x64.tar.gz -C build/extract/win32-x64
+          set -euo pipefail
+          if [ "$HAS_MACOS" = "true" ]; then
+            mkdir -p build/extract/arm64 build/extract/x86_64
+            tar -xzf build/artifacts/arm64/line-mcp-darwin-arm64.tar.gz -C build/extract/arm64
+            tar -xzf build/artifacts/x86_64/line-mcp-darwin-x86_64.tar.gz -C build/extract/x86_64
+          fi
+          if [ "$HAS_WINDOWS" = "true" ]; then
+            mkdir -p build/extract/win32-x64
+            tar -xzf build/artifacts/win32-x64/line-mcp-win32-x64.tar.gz -C build/extract/win32-x64
+          fi
 
       - name: Determine and validate bundle version
         id: ver
@@ -350,18 +378,26 @@ jobs:
       - name: Stage, validate, and pack per-platform .mcpb files
         env:
           VERSION: ${{ steps.ver.outputs.version }}
+          HAS_MACOS: ${{ needs.build-macos.result == 'success' }}
+          HAS_WINDOWS: ${{ needs.build-windows.result == 'success' }}
         run: |
           set -euo pipefail
           mkdir -p dist
+          TARGETS=()
+          if [ "$HAS_MACOS" = "true" ]; then
+            python packaging/mcpb/stage.py --target macos-arm64 --version "$VERSION" \
+              --src build/extract/arm64/line-mcp --out build/stage/macos-arm64
+            python packaging/mcpb/stage.py --target macos-x86_64 --version "$VERSION" \
+              --src build/extract/x86_64/line-mcp --out build/stage/macos-x86_64
+            TARGETS+=(macos-arm64 macos-x86_64)
+          fi
+          if [ "$HAS_WINDOWS" = "true" ]; then
+            python packaging/mcpb/stage.py --target windows-x64 --version "$VERSION" \
+              --src build/extract/win32-x64/line-mcp --out build/stage/windows-x64
+            TARGETS+=(windows-x64)
+          fi
 
-          python packaging/mcpb/stage.py --target macos-arm64 --version "$VERSION" \
-            --src build/extract/arm64/line-mcp --out build/stage/macos-arm64
-          python packaging/mcpb/stage.py --target macos-x86_64 --version "$VERSION" \
-            --src build/extract/x86_64/line-mcp --out build/stage/macos-x86_64
-          python packaging/mcpb/stage.py --target windows-x64 --version "$VERSION" \
-            --src build/extract/win32-x64/line-mcp --out build/stage/windows-x64
-
-          for target in macos-arm64 macos-x86_64 windows-x64; do
+          for target in "${TARGETS[@]}"; do
             npx --yes "$MCPB_PKG" validate "build/stage/${target}/manifest.json"
             npx --yes "$MCPB_PKG" pack "build/stage/${target}" "dist/line-mcp-${VERSION}-${target}.mcpb"
           done
@@ -370,42 +406,47 @@ jobs:
       - name: Verify unpacked .mcpb contents, permissions, and macOS signatures
         env:
           VERSION: ${{ steps.ver.outputs.version }}
+          HAS_MACOS: ${{ needs.build-macos.result == 'success' }}
+          HAS_WINDOWS: ${{ needs.build-windows.result == 'success' }}
         run: |
           set -euo pipefail
+          if [ "$HAS_MACOS" = "true" ]; then
+            for pair in "macos-arm64:darwin-arm64" "macos-x86_64:darwin-x86_64"; do
+              target="${pair%%:*}"
+              subdir="${pair##*:}"
+              VERIFY_DIR="build/verify/${target}"
+              rm -rf "$VERIFY_DIR"
+              unzip -q "dist/line-mcp-${VERSION}-${target}.mcpb" -d "$VERIFY_DIR"
 
-          for pair in "macos-arm64:darwin-arm64" "macos-x86_64:darwin-x86_64"; do
-            target="${pair%%:*}"
-            subdir="${pair##*:}"
-            VERIFY_DIR="build/verify/${target}"
-            rm -rf "$VERIFY_DIR"
-            unzip -q "dist/line-mcp-${VERSION}-${target}.mcpb" -d "$VERIFY_DIR"
+              test -f "$VERIFY_DIR/THIRD_PARTY_NOTICES.txt"
+              BIN="$VERIFY_DIR/server/${subdir}/line-mcp"
+              INTERNAL="$VERIFY_DIR/server/${subdir}/_internal"
+              test -x "$BIN"
+              test -x "$VERIFY_DIR/server/${subdir}/bin/ffmpeg"
+              test -x "$VERIFY_DIR/server/${subdir}/bin/ffprobe"
+              DYLIB_COUNT=$(find "$INTERNAL" -name "*.dylib" | wc -l | tr -d ' ')
+              echo "${target}: found ${DYLIB_COUNT} dylibs"
+              test "$DYLIB_COUNT" -gt 0
+              while IFS= read -r -d '' lib; do
+                test -x "$lib" || { echo "not executable: $lib"; exit 1; }
+              done < <(find "$INTERNAL" -type f -name "*.dylib" -print0)
+              codesign --verify --deep --strict "$BIN"
+              codesign --verify --strict "$VERIFY_DIR/server/${subdir}/bin/ffmpeg"
+              codesign --verify --strict "$VERIFY_DIR/server/${subdir}/bin/ffprobe"
+              echo "${target}: verified OK"
+            done
+          fi
 
-            test -f "$VERIFY_DIR/THIRD_PARTY_NOTICES.txt"
-            BIN="$VERIFY_DIR/server/${subdir}/line-mcp"
-            INTERNAL="$VERIFY_DIR/server/${subdir}/_internal"
-            test -x "$BIN"
-            test -x "$VERIFY_DIR/server/${subdir}/bin/ffmpeg"
-            test -x "$VERIFY_DIR/server/${subdir}/bin/ffprobe"
-            DYLIB_COUNT=$(find "$INTERNAL" -name "*.dylib" | wc -l | tr -d ' ')
-            echo "${target}: found ${DYLIB_COUNT} dylibs"
-            test "$DYLIB_COUNT" -gt 0
-            while IFS= read -r -d '' lib; do
-              test -x "$lib" || { echo "not executable: $lib"; exit 1; }
-            done < <(find "$INTERNAL" -type f -name "*.dylib" -print0)
-            codesign --verify --deep --strict "$BIN"
-            codesign --verify --strict "$VERIFY_DIR/server/${subdir}/bin/ffmpeg"
-            codesign --verify --strict "$VERIFY_DIR/server/${subdir}/bin/ffprobe"
-            echo "${target}: verified OK"
-          done
-
-          VERIFY_WIN="build/verify/windows-x64"
-          rm -rf "$VERIFY_WIN"
-          unzip -q "dist/line-mcp-${VERSION}-windows-x64.mcpb" -d "$VERIFY_WIN"
-          test -f "$VERIFY_WIN/THIRD_PARTY_NOTICES.txt"
-          test -f "$VERIFY_WIN/server/win32-x64/line-mcp.exe"
-          test -f "$VERIFY_WIN/server/win32-x64/bin/ffmpeg.exe"
-          test -f "$VERIFY_WIN/server/win32-x64/bin/ffprobe.exe"
-          echo "windows-x64: verified OK"
+          if [ "$HAS_WINDOWS" = "true" ]; then
+            VERIFY_WIN="build/verify/windows-x64"
+            rm -rf "$VERIFY_WIN"
+            unzip -q "dist/line-mcp-${VERSION}-windows-x64.mcpb" -d "$VERIFY_WIN"
+            test -f "$VERIFY_WIN/THIRD_PARTY_NOTICES.txt"
+            test -f "$VERIFY_WIN/server/win32-x64/line-mcp.exe"
+            test -f "$VERIFY_WIN/server/win32-x64/bin/ffmpeg.exe"
+            test -f "$VERIFY_WIN/server/win32-x64/bin/ffprobe.exe"
+            echo "windows-x64: verified OK"
+          fi
 
       - name: Upload .mcpb artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
