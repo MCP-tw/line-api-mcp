@@ -2510,7 +2510,8 @@ class NativeMedia:
     def _copy_v1(self, row: dict, to: str, local_id: int, meta: list[tuple[str, str]] | None,
                  obs_type: str = "image", extra: list[tuple[str, str]] | None = None) -> dict:
         """h51.v (ObsPlainContentCopier) with h51.x.a's f54.d → response headers. dst params
-        reqseq, oid, tomid, type (e54.b value: "image" / "video"), then `extra` (video: duration)."""
+        reqseq, oid, tomid, type (e54.b value: "image" / "video" / "file", jd8 e54/b.java:9-12),
+        then `extra` (video: duration, jd5 h51/x.java:135-137)."""
         mid = getattr(self.c, "mid", None) or ""
 
         def build():
@@ -2522,6 +2523,128 @@ class NativeMedia:
                                     ("type", obs_type), *(extra or [])])
             return android_v1_upload_path(to) + "/copy.obs", js, meta
         return self._copy(build)
+
+    def forward_android_media(self, message: dict, to: str) -> dict:
+        """Forward an image (1), video (2), or file (14) message on LINE for Android 26.19.0 via
+        server-side OBS copy, without downloading or re-uploading:
+          entry     jk8.o.run() (jd13 jk8/o.java:57-88, 183-216, 248-294, 328-348) builds aj8.a
+                    with oid = OID (V2) or serverMessageId (V1), bVar = aj8.b(serverMessageId,
+                    keyMaterial) when V2 else null, and hi8.j(TALK 1, serverMessageId, FORWARD 0).
+          flow      kk8.h0.b() (jd13 kk8/h0.java:797, 848, 872): IMAGE → IMAGE, VIDEO → VIDEO,
+                    FILE → VIDEO (x41.a.a).
+          routing   h51.d.c() (jd5 h51/d.java:84-119):
+                      V1 dst + V1 src (bVar == null) → h51.v (V1 copy.obs on legy /oa/r/talk/m/reqseq/copy.obs,
+                        jd5 h51/v.java:77-97, h51/x.java:67-151, e54/b.java:9-12; server creates the message,
+                        x-obs-oid = new server message id; no sendMessage RPC).
+                      V2 dst + V2 src (bVar != null) → h51.h (V2 copy.obs on legy /oa/r/talk/{emi|emv|emf}/
+                        reqid-<uuid>/copy.obs, jd5 h51/h.java:112-187, X-Talk-Meta = source serverMessageId),
+                        then pk8.w:81-107 / pk8.e:87-112 / pk8.e0:153-179 → jk8.p1$c.a (jd13 jk8/p1.java:186-200)
+                        → kk8.e4 E2EE sendMessage (/S4, seq = local_id, relatedMessageId = src_id,
+                        messageRelationType = 0 FORWARD, relatedMessageServiceCode = 1 TALK).
+                      Mismatched flow (V1↔V2) or copy HTTP error → h51.d.c returns C0369e and only falls
+                        back to uploading a local file if already cached on disk (jk8/o.java never downloads
+                        on forward); here we refuse with MediaUnsupported.
+        """
+        if android_is_square(to):
+            raise MediaUnsupported("forwarding media to Square chats is not supported")
+        self._check_chat(to)
+        ct = int(message.get("contentType") or 0)
+        if ct not in (CT_IMAGE, CT_VIDEO, CT_FILE):
+            raise MediaUnsupported(f"forwarding content type {ct} is not supported")
+        src_id = str(message.get("id") or "")
+        if not src_id.isdigit() or int(src_id) <= 0:
+            raise ValueError(f"source message has no valid server id: {src_id!r}")
+        src_meta = dict(message.get("contentMetadata") or {})
+        if src_meta.get("DOWNLOAD_URL") and not src_meta.get("OID"):
+            raise MediaUnsupported("bot-hosted external media (DOWNLOAD_URL) cannot be forwarded via OBS copy")
+
+        sid_by_ct = {CT_IMAGE: "emi", CT_VIDEO: "emv", CT_FILE: "emf"}
+        expected_sid = sid_by_ct[ct]
+        src_is_v2 = bool(src_meta.get("OID") and src_meta.get("SID") in ("emi", "emv", "emf"))
+
+        flow_of = getattr(self.c, "media_message_flow", None)
+        flow_ct = CT_VIDEO if ct == CT_FILE else ct         # kk8.h0.b() (jd13 kk8/h0.java:797): FILE uses VIDEO flow
+        flow = flow_of(to, flow_ct) if flow_of is not None else FLOW_V1
+
+        if flow == FLOW_V1 and src_is_v2:
+            raise MediaUnsupported("cannot forward an encrypted (V2) media message to a plain (V1) chat: "
+                                   "OBS copy requires matching flow (jd5 h51/d.java:89-90) and no local file is cached")
+        if flow == FLOW_V2 and not src_is_v2:
+            raise MediaUnsupported("cannot forward a plain (V1) media message to an encrypted (V2) chat: "
+                                   "OBS copy requires matching flow (jd5 h51/d.java:98) and no local file is cached")
+
+        next_id = getattr(self.c, "next_local_message_id", None)
+        if next_id is None:
+            raise MediaUnsupported("forwarding media needs the client's local message id counter")
+
+        if flow == FLOW_V1:
+            local_id = int(next_id())
+            obs_type = {CT_IMAGE: "image", CT_VIDEO: "video", CT_FILE: "file"}[ct]
+            extra = None
+            if ct == CT_VIDEO and src_meta.get("DURATION"):
+                try:
+                    dur = int(src_meta["DURATION"])
+                    if dur > 0:
+                        extra = [("duration", str(dur))]
+                except (TypeError, ValueError):
+                    pass
+            try:
+                hdrs = self._copy_v1({"obs_id": src_id, "chat_type": 0}, to, local_id, meta=None,
+                                     obs_type=obs_type, extra=extra)
+            except _CopyFallback as e:
+                raise MediaUnsupported(f"OBS V1 copy failed ({e}); no local file cached to fall back to") from None
+            new_id = _header_ci(hdrs, "x-obs-oid") or ""
+            local_meta = {k: src_meta[k] for k in ("FILE_NAME", "FILE_SIZE", "DURATION", "MEDIA_CONTENT_INFO")
+                          if src_meta.get(k)}
+            return {"id": new_id, "createdTime": str(int(time.time() * 1000)), "flow": FLOW_V1,
+                    "content_type": ct, "contentMetadata": local_meta, "name": src_meta.get("FILE_NAME"),
+                    "notes": ["forwarded via OBS V1 copy.obs"]}
+
+        # Flow V2 (encrypted source → encrypted destination)
+        if not src_meta.get("ENC_KM"):
+            raise MediaUnsupported("cannot forward encrypted media: source message has no decrypted ENC_KM keyMaterial")
+        refusal = getattr(self.c, "v2_media_refusal", lambda *a: None)(to, ct)
+        if refusal:
+            raise MediaUnsupported(f"cannot forward V2 media to this chat: {refusal}")
+        local_id = int(next_id())
+        try:
+            new_oid = self._copy_v2({"object_id": src_meta["OID"]}, src_id, sid=expected_sid)
+        except _CopyFallback as e:
+            raise MediaUnsupported(f"OBS V2 copy failed ({e}); no local file cached to fall back to") from None
+
+        # Metadata order follows jk8/p1.java p1$a.b (:107-108), p1.i (:682) / :1585-1590 / :1710, p1$c.a (:188-194)
+        meta: dict[str, str] = {}
+        if ct == CT_FILE and src_meta.get("FILE_NAME"):
+            meta["FILE_NAME"] = str(src_meta["FILE_NAME"])
+        if src_meta.get("FILE_SIZE"):
+            try:
+                fs = int(src_meta["FILE_SIZE"])
+                if fs > 0:
+                    meta["FILE_SIZE"] = str(fs)
+            except (TypeError, ValueError):
+                pass
+        if ct == CT_IMAGE and src_meta.get("MEDIA_CONTENT_INFO"):
+            meta["MEDIA_CONTENT_INFO"] = str(src_meta["MEDIA_CONTENT_INFO"])
+        if ct == CT_VIDEO and src_meta.get("DURATION"):
+            try:
+                dur = int(src_meta["DURATION"])
+                if dur > 0:
+                    meta["DURATION"] = str(dur)
+            except (TypeError, ValueError):
+                pass
+        meta["ENC_KM"] = str(src_meta["ENC_KM"])
+        meta["OID"] = new_oid
+        meta["SID"] = expected_sid
+
+        sent = self.c.send_message(to, None, content_type=ct, metadata=meta, require_encrypted=True,
+                                   seq=local_id, forward_from=src_id)
+        local_meta = {**meta, "e2eeVersion": "2"}
+        local_msg = {"from": self.c.mid, "to": to, "contentType": ct, "contentMetadata": local_meta,
+                     "relatedMessageId": src_id, "messageRelationType": 0, "relatedMessageServiceCode": 1}
+        return {"id": sent.get("id"), "createdTime": sent.get("createdTime"), "flow": FLOW_V2,
+                "content_type": ct, "contentMetadata": sent.get("contentMetadata") or {},
+                "local_message": local_msg, "name": src_meta.get("FILE_NAME"),
+                "notes": ["forwarded via OBS V2 copy.obs + E2EE sendMessage"]}
 
     def send_android_image(self, to: str, data: bytes, original: bool) -> dict:
         """LINE for Android image (jk8.p1 → kk8.h0.b()): preprocess and make the thumbnail (both

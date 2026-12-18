@@ -135,6 +135,12 @@ class Backend:
     def unsend_time_limit_ms(self) -> int:
         return 24 * 60 * 60 * 1000
 
+    def react(self, chat_id: str, message_id: str, reaction: str | None) -> None:
+        raise NotImplementedError("message reactions are only supported on LINE for Android")
+
+    def forward_message(self, from_chat_id: str, message: dict, to_chat_id: str) -> dict:
+        raise NotImplementedError("forwarding messages is only supported on LINE for Android")
+
     # ── media ──
 
     def send_media(self, chat_id: str, data: bytes, name: str, quality: str, as_file: bool) -> dict:

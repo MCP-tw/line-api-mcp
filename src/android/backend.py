@@ -342,6 +342,70 @@ class AndroidBackend(NativeBackend):
         except (NotImplementedError, CompactError) as e:
             raise LineError(str(e)) from None
 
+    # ── reactions (ke8/m1.java) & forward (jk8/o.java) ──
+
+    def react(self, chat_id: str, message_id: str, reaction: str | None) -> None:
+        """MessageDataManager$updateMessageReaction$2 (jd13 ke8/m1.java:42-123):
+        calls TalkService react / cancelReaction on /S4 (client.react), then updates the local
+        reactions table (me8.a1.a insert or DELETE WHERE server_message_id=? AND member_id=?).
+        Square chats (m… / t…) use SquareService reactToMessage on /SQ1 (not implemented) and are refused."""
+        import time
+        if chat_id[:1] in ("m", "t"):
+            raise LineError("reactions are not supported on Square chats")
+        try:
+            self.c.react(message_id, reaction)
+        except NativeError as e:
+            if e.code == 64:                          # l9.MESSAGE_NOT_FOUND (jd13 jm8/l9.java:69, ke8/m1.java:107)
+                raise LineError("MESSAGE_NOT_FOUND: the message no longer exists on the server", code=64) from None
+            raise
+        sid = int(message_id)
+        if reaction:
+            self.db.put_reaction(sid, self.mid, chat_id, reaction, None, int(time.time() * 1000))
+        else:
+            self.db.delete_reaction(sid, self.mid)
+
+    def forward_message(self, from_chat_id: str, message: dict, to_chat_id: str) -> dict:
+        """Forward a message following jk8.o.run() (jd13 jk8/o.java:138-415):
+          - Text (ct 0, jk8/o.java:151-180 → jk8/p1.java:1037-1052 → kk8/e4.java:1177-1181):
+            drops mentions (ne8.z first arg null), sends text via /S4 sendMessage with
+            relatedMessageId = source server id, messageRelationType = 0 (FORWARD, jd11 jm8/rd.java:7),
+            relatedMessageServiceCode = 1 (TALK, jd11 jm8/tg.java:8), encrypted for to_chat_id if E2EE.
+          - Sticker (ct 7): refused — jk8/o.java does not handle ne8.g.q (jd5 ne8/g$q.java:8-42).
+          - Image (1) / Video (2) / File (14): server-side OBS copy via NativeMedia.forward_android_media
+            (jd5 h51/d.java:84-119, h51/v.java, h51/h.java; V2 copy also sends E2EE sendMessage with
+            FORWARD relation).
+        Square chats (m… / t…) as source or destination are refused."""
+        from ..native.media import MediaUnsupported
+        if from_chat_id[:1] in ("m", "t") or to_chat_id[:1] in ("m", "t"):
+            raise LineError("forwarding to or from Square chats is not supported")
+        ct = int(message.get("contentType") or 0)
+        src_id = str(message.get("id") or "")
+        if not src_id.isdigit() or int(src_id) <= 0:
+            raise LineError(f"source message has no valid server id: {src_id!r}")
+        if ct == 0:
+            text = message.get("text")
+            if text is None:
+                raise LineError("cannot forward text message with empty/undecrypted text")
+            try:
+                res = self.c.send_message(to_chat_id, text, content_type=0, metadata=None,
+                                          forward_from=src_id) or {}
+            except (NotImplementedError, CompactError) as e:
+                raise LineError(str(e)) from None
+            return {**res, "content_type": 0, "text": text,
+                    "local_message": {"from": self.mid, "to": to_chat_id, "contentType": 0, "text": text,
+                                      "contentMetadata": res.get("contentMetadata") or {},
+                                      "relatedMessageId": src_id, "messageRelationType": 0,
+                                      "relatedMessageServiceCode": 1}}
+        if ct == 7:
+            raise LineError("forwarding sticker messages is not supported on LINE for Android "
+                            "(jk8/o.java does not forward ne8.g.q sticker messages)")
+        if ct in (1, 2, 14):
+            try:
+                return self.c.media.forward_android_media(message, to_chat_id)
+            except (MediaUnsupported, NotImplementedError, CompactError) as e:
+                raise LineError(str(e)) from None
+        raise LineError(f"forwarding content type {ct} is not supported")
+
 
 class AndroidPlatform(NativePlatform):
     name = "android"

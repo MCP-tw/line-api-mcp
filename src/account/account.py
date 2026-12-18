@@ -166,8 +166,9 @@ def format_message(m: dict, names: dict[str, str], me: str) -> dict:
         out["text"] = m["text"]
     if ct in (1, 2, 3, 14):
         out["media"] = True  # open with get_media(chat_id, id)
-    if m.get("relatedMessageId"):
-        out["reply_to"] = m["relatedMessageId"]
+    if m.get("relatedMessageId"):              # messageRelationType 0 FORWARD, 3 REPLY (jm8.rd)
+        key = "forwarded_from" if m.get("messageRelationType") == 0 else "reply_to"
+        out[key] = m["relatedMessageId"]
     ms = mentionees(m)
     if ms:
         out["mentions"] = [("@all" if "A" in x else names.get(x.get("M"), x.get("M"))) for x in ms]
@@ -1036,3 +1037,70 @@ class Account:
                 at, page = self._recent[chat_id]
                 self._recent[chat_id] = (at, [m for m in page if m.get("id") != message_id])
             return {"unsent": True, "message_id": message_id}
+
+    def react(self, chat_id: str, message_id: str, reaction: str | None = None) -> dict:
+        """React to a message with one of the 6 predefined reactions (nice / love / fun / amazing /
+        sad / omg), or cancel your reaction when reaction is empty / None. Android login only;
+        Square chats (m… / t…) are refused. Real action from the user's account."""
+        allowed = ("nice", "love", "fun", "amazing", "sad", "omg")
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"message reactions are only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if chat_kind(chat_id) == "square" or chat_id[:1] in ("m", "t"):
+                raise ValueError("reactions are not supported on Square chats")
+            r = (reaction or "").strip().lower() or None
+            if r is not None and r not in allowed:
+                raise ValueError(f"unsupported reaction {reaction!r}; use one of {', '.join(allowed)} "
+                                 "or empty string to cancel (paid/custom emoji reactions are not supported)")
+            msg = self.find_message(chat_id, message_id)
+            if msg is None:
+                raise LookupError("message not found in this chat's local history; "
+                                  "read the chat with get_messages first")
+            self.b.react(chat_id, message_id, r)
+            if r is None:
+                return {"cancelled": True, "chat_id": chat_id, "message_id": message_id}
+            return {"reacted": True, "chat_id": chat_id, "message_id": message_id, "reaction": r}
+
+    def forward_message(self, from_chat_id: str, message_id: str, to_chat_id: str) -> dict:
+        """Forward a message (text, image, video, or file) to another chat. Android login only;
+        Square chats (m… / t…) and stickers are refused. Real action from the user's account."""
+        with self._lock:
+            if self.platform != "android":
+                raise NotImplementedError(f"forwarding messages is only supported on LINE for Android "
+                                          f"(current login: {self.platform})")
+            if (chat_kind(from_chat_id) == "square" or chat_kind(to_chat_id) == "square"
+                    or from_chat_id[:1] in ("m", "t") or to_chat_id[:1] in ("m", "t")):
+                raise ValueError("forwarding to or from Square chats is not supported")
+            msg = self.find_message(from_chat_id, message_id)
+            if msg is None:
+                raise LookupError("source message not found in this chat's local history; "
+                                  "read the chat with get_messages first")
+            ct = int(msg.get("contentType") or 0)
+            if ct == 7:
+                raise ValueError("forwarding sticker messages is not supported on LINE for Android")
+            if ct not in (0, 1, 2, 14):
+                raise ValueError(f"forwarding content type {ct} is not supported (only text, image, video, file)")
+            if ct == 0:
+                self.pacer.before_send(to_chat_id, msg.get("text") or "[forward]")
+            else:
+                self.pacer.before_attach(to_chat_id)
+            res = self.b.forward_message(from_chat_id, msg, to_chat_id) or {}
+            if res.get("id"):
+                local = res.get("local_message") or {"from": self.mid, "to": to_chat_id,
+                                                     "toType": to_type(to_chat_id),
+                                                     "contentType": res.get("content_type", ct),
+                                                     "contentMetadata": res.get("contentMetadata") or {}}
+                self._remember_sent(to_chat_id, {**local, "id": res["id"],
+                                                 "createdTime": res.get("createdTime") or str(int(time.time() * 1000))})
+            out = {"forwarded": True, "from_chat_id": from_chat_id, "source_message_id": message_id,
+                   "to_chat_id": to_chat_id, "message_id": res.get("id"),
+                   "time": iso_time(res.get("createdTime")),
+                   "content_type": {0: "text", 1: "image", 2: "video", 14: "file"}.get(ct, str(ct))}
+            if res.get("flow") in (1, 2):
+                out["encrypted_media"] = res["flow"] == 2
+            if res.get("name"):
+                out["name"] = res["name"]
+            if res.get("notes"):
+                out["notes"] = res["notes"]
+            return out

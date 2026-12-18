@@ -45,6 +45,8 @@ by themselves.
 | `line_list_owned_stickers` / `line_list_package_stickers` | ❌ | ❌ | ✅ |
 | `line_list_frequent_stickers` | ❌ | ❌ | ✅ |
 | `line_send_sticker` | ❌ | ❌ | ✅ 1:1 and groups; ❌ Square, text stickers |
+| `line_react` | ❌ | ❌ | ✅ 1:1 and groups (6 predefined reactions + cancel); ❌ Square, paid emoji |
+| `line_forward_message` | ❌ | ❌ | ✅ text, image, video, file (same-flow OBS copy); ❌ Square, stickers, cross-flow media |
 | `line_subscribe` & co. (wake Claude on a message) | ❌ refused: would mean polling | ❌ refused | ✅ 1:1 and groups ([Subscriptions](#subscriptions)) |
 | Square chats (m…) | ❌ | ✅ read, send, media, read counts; ❌ `{@all}`, media in threads | ⚠️ send text / media only; reading Square history not supported |
 | Legacy rooms (R…) | ✅ | ⚠️ messages work; no name / members (like a fresh app install) | ⚠️ same as Mac |
@@ -138,7 +140,7 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_list_recent_chats(limit, refresh, exclude_official)` | chats by latest activity, unread count, last message |
 | `line_list_unread(limit, messages_per_chat, exclude_official, refresh)` | unread chats, counts, whether you were @mentioned, last ≤5 messages; official accounts hidden by default; does **not** mark read |
 | **Read** | |
-| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages oldest first, decrypted; your messages carry `read_count`; sends a read receipt for new incoming messages by default (like opening the chat) |
+| `line_get_messages(chat_id, count, before_message_id, mark_as_read, refresh)` | messages oldest first, decrypted; your messages carry `read_count`; forwarded messages show `forwarded_from` (source message id) and replies show `reply_to` (`messageRelationType` 0 = `FORWARD`, 3 = `REPLY`); sends a read receipt for new incoming messages by default (like opening the chat) |
 | `line_search_messages(chat_id, query, max_pages, limit)` | text search by scrolling back (50 per page, ≤10 pages) |
 | `line_get_read_status(chat_id, message_ids, count, mine_only, refresh)` | who read a message and who did not (groups: current members only) |
 | `line_get_media(chat_id, message_id, original, save)` | image thumbnail / original shown to the model; files, video, audio saved to `~/Downloads/LINE/<chat>/` (small text files inline) |
@@ -152,6 +154,8 @@ stops, and events come through the Monitor tool only (no channel), on the same c
 | `line_send_sticker(chat_id, package_id, sticker_id, reply_to_message_id)` | send a sticker of an owned package (Android; 1:1 and groups) |
 | `line_send_media(chat_id, file_path, quality, as_file)` | send an image (`"original"` default, GPS removed; or `"standard"` ≈1280² JPEG) or a file (video/audio are sent as files) |
 | `line_unsend_message(chat_id, message_id)` | retract your own message (within the server limit, 24 h default) |
+| `line_react(chat_id, message_id, reaction)` | react (`nice` / `love` / `fun` / `amazing` / `sad` / `omg`) or cancel (`""`) on a message (Android; 1:1 and groups); paid / custom emoji reactions are not supported; received reactions appear in the message's `reactions` field |
+| `line_forward_message(from_chat_id, message_id, to_chat_id)` | forward text, image, video, or file to another chat via OBS copy (Android; 1:1 and groups); stickers cannot be forwarded (LINE for Android itself does not forward stickers — use `line_send_sticker` to send the same sticker); media cannot be forwarded between encrypted and unencrypted chats; forwarding text drops `@mention` |
 | **Subscribe** (Android) | |
 | `line_subscribe(chat_id, from_mids, only_mentions, auto_reply, instructions, keywords, include_official)` | get woken when the chat gets a message (Claude Code: channel / Monitor; other clients: poll) |
 | `line_unsubscribe(chat_id)` / `line_list_subscriptions()` | end one or all; show them |

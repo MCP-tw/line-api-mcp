@@ -673,6 +673,39 @@ def line_describe_sticker(package_id: str, sticker_id: str, description: str) ->
         return {"error": str(e)}
 
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=True, open_world_hint=True))
+def line_react(chat_id: str, message_id: str, reaction: str = "") -> dict:
+    """React to a message in a 1:1 (U...) or group (C...) chat, or cancel your reaction when
+    reaction is empty (Android login only; Chrome / Mac and Square m... chats are refused).
+
+    reaction: one of "nice", "love", "fun", "amazing", "sad", "omg", or "" to cancel your existing
+    reaction (paid / custom emoji reactions are not supported). message_id comes from
+    line_get_messages / line_list_unread / line_search_messages.
+
+    This is a real action sent from the user's account: ALWAYS confirm the chat, message, and
+    reaction (or cancellation) with the user first before calling.
+    """
+    return _call(Account.react, chat_id, message_id, reaction)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                      idempotent_hint=False, open_world_hint=True))
+def line_forward_message(from_chat_id: str, message_id: str, to_chat_id: str) -> dict:
+    """Forward a message (text, image, video, or file) from one 1:1 (U...) or group (C...) chat to
+    another (Android login only; Chrome / Mac and Square m... chats are refused; sticker messages
+    are refused because LINE for Android does not forward stickers).
+
+    Media is forwarded via server-side OBS copy without re-uploading when source and destination
+    use the same encryption flow (V1→V1 or V2→V2); cross-flow media forwarding is refused.
+    message_id comes from line_get_messages / line_list_unread / line_search_messages.
+
+    This is a real action sent from the user's account: ALWAYS confirm the source message and the
+    destination chat with the user first before calling. Not idempotent: do not retry blindly.
+    """
+    return _call(Account.forward_message, from_chat_id, message_id, to_chat_id)
+
+
 async def _serve_with_channel() -> None:
     """stdio server that declares the `claude/channel` capability. It answers only the `initialize`
     handshake: Claude Code does not register a channel on protocol revision 2026-07-28, which the

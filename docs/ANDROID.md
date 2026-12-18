@@ -33,12 +33,14 @@ side confirmed what arrived.
 | Contact / group / message search, group members, recent chats, unread, older history | ✅ |
 | `get_media`: image (thumbnail, original), video (+ preview), voice, file | ✅ the file is identical to the one sent; voice has the same sound (its index is moved to the front before sending) |
 | Logout, then logging in again | ✅ server accepted `logoutV2`; token, E2EE keys, local state and database removed; the push stream held by another MCP process ended too |
+| Reactions (`line_react`, 2026-12-18): react `nice`, read back and see it, then cancel | ✅ |
+| Forward (`line_forward_message`, 2026-12-18): text to group (E2EE), image to group (server-side `copy.obs` V2, no re-upload, opens as original); sent `messageRelationType` 0 (`FORWARD`) | ✅ |
 
 Subscriptions (`line_subscribe`, auto-reply) were tested the same day: [MCP.md](MCP.md#subscriptions).
 
 Not tested live: token refresh, reconnecting after sleep / network loss, a newly created
 group appearing, a group of different new images, quality "standard", unencrypted (V1) uploads and downloads,
-Square chats.
+forwarding video / file, unencrypted (V1) media forwarding, Square chats.
 
 Files are sent only when their extension is in the server's `function.file.extension.whitelist`
 (no `exe`, `sh`, `py`, `js`, `html`, `apk`, `yaml`, … at the time of the test); others are refused as

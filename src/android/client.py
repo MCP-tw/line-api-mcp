@@ -114,6 +114,14 @@ from .local_store import AndroidLocalStore, local_file
 from .settings import FLOW_FIELDS, FLOW_KEYS, AndroidAccountState, AndroidDeviceState, device_file, state_file
 from .transport import AndroidTransport
 
+# jm8.se (jd13 jm8/se.java:6-12) mapped by ke8.i3.a (jd13 ke8/i3.java:57-76) from on3.f$b$a dbValue
+PREDEFINED_REACTION_CODES = {"nice": 2, "love": 3, "fun": 4, "amazing": 5, "sad": 6, "omg": 7}
+# jm8.rd (jd11 jm8/rd.java:6-10) and jm8.tg (jd11 jm8/tg.java:6-9)
+MESSAGE_RELATION_FORWARD = 0
+MESSAGE_RELATION_REPLY = 3
+SERVICE_CODE_TALK = 1
+SERVICE_CODE_SQUARE = 2
+
 # jm8.nh
 SYNC_REASON_UNKNOWN = 1                      # UNSURE
 SYNC_REASON_INITIALIZATION = 2               # REGISTRATION (ew3.l.d, rh5.n.g, settings.d.d)
@@ -1088,11 +1096,14 @@ class AndroidClient(NativeClient):
 
     # ── send ──
 
-    def _build_message(self, to, text, content_type, metadata, reply_to) -> dict:
-        """kk8.e4.k(): new nd(from, to, toType null, id null, createdTime 0, deliveredTime 0, text,
-        location, hasContent = IMAGE, contentType, metadata without empty values, …, sessionId 0,
-        chunks null, reactions = empty list); reply: relatedMessageServiceCode / messageRelationType
-        / relatedMessageId. nd$a writes 5, 6, 14, 19 always, 18 and 27 when not null."""
+    def _build_message(self, to, text, content_type, metadata, reply_to, *,
+                       forward_from: str | None = None) -> dict:
+        """kk8.e4.k() (jd13 kk8/e4.java:1100-1182): new nd(from, to, toType null, id null, createdTime 0,
+        deliveredTime 0, text, location, hasContent = IMAGE, contentType, metadata without empty values,
+        …, sessionId 0, chunks null, reactions = empty list); reply (da1.b.f) or forward (jk8/o.java:149,
+        jk8/p1.java:357): relatedMessageServiceCode (24, jm8.tg.TALK=1) / messageRelationType (22,
+        jm8.rd.REPLY=3 or jm8.rd.FORWARD=0) / relatedMessageId (21). nd$a writes 5, 6, 14, 19 always,
+        18 and 27 when not null."""
         meta = {k: v for k, v in (metadata or {}).items() if v not in (None, "")}
         if content_type == 7:
             # eh8.b.v(): STKPKGID, STKVER, STKID, [STKOPT], [STKHASH] in the caller's order, then the same
@@ -1115,13 +1126,19 @@ class AndroidClient(NativeClient):
         msg = {"from": self.mid, "to": to, "createdTime": 0, "deliveredTime": 0, "text": text,
                "hasContent": content_type == CONTENT_TYPE_IMAGE, "contentType": content_type,
                "contentMetadata": meta, "sessionId": 0, "reactions": []}
-        if reply_to:
-            msg.update({"relatedMessageId": reply_to, "messageRelationType": 3, "relatedMessageServiceCode": 1})
+        if forward_from:
+            # jd13 jk8/o.java:149, jd13 kk8/e4.java:1177-1181, jd11 jm8/rd.java:7, jd11 jm8/tg.java:8
+            msg.update({"relatedMessageId": str(forward_from), "messageRelationType": MESSAGE_RELATION_FORWARD,
+                        "relatedMessageServiceCode": SERVICE_CODE_TALK})
+        elif reply_to:
+            msg.update({"relatedMessageId": reply_to, "messageRelationType": MESSAGE_RELATION_REPLY,
+                        "relatedMessageServiceCode": SERVICE_CODE_TALK})
         return msg
 
     def send_message(self, to: str, text: str | None = None, *, content_type: int = 0,
                      metadata: dict | None = None, reply_to: str | None = None, _plain: bool = False,
-                     require_encrypted: bool = False, seq: int | None = None) -> dict:
+                     require_encrypted: bool = False, seq: int | None = None,
+                     forward_from: str | None = None) -> dict:
         """kk8.e4 → LegacyTalkServiceClientImpl.S(seq, message): /CA5, /ECA5 or sendMessage on /S4
         (compact.classify, re-run for every attempt). Every attempt decides plain / encrypted as
         mk8.b.a() does (lh8.c.b() and the chat's stored state; `force` after 82/84/86/88/90). A
@@ -1130,12 +1147,15 @@ class AndroidClient(NativeClient):
         no query, lh8.k.f()). The app sets no limit on these resends (kk8.e4.l passes i = 0 every
         time); here a message is sent at most ANDROID_E2EE_POLICY.max_attempts (3) times.
         `seq`: the local message id already taken for this message (a V2 media message: kk8.e4 uses
-        (int) iVar.a, the id its upload was named after); a new one otherwise."""
+        (int) iVar.a, the id its upload was named after); a new one otherwise.
+        `forward_from`: source server message id for a forwarded message (sets relatedMessageId 21,
+        messageRelationType 22 = FORWARD 0, relatedMessageServiceCode 24 = TALK 1; compact.classify
+        routes any messageRelationType != None to /S4 sendMessage)."""
         if to[:1] in ("m", "t"):
             # kk8.e4: `if (!SquareChatUtils.b(to))` → LegacyTalkService; else u() → SquareService
             return self.send_square_message(to, text, content_type=content_type, metadata=metadata,
                                             reply_to=reply_to, seq=seq)
-        msg = self._build_message(to, text, content_type, metadata, reply_to)
+        msg = self._build_message(to, text, content_type, metadata, reply_to, forward_from=forward_from)
         policy = self.e2ee_policy
         seq = self._next_seq() if seq is None else int(seq)
         force, last_error = False, None
@@ -1429,6 +1449,47 @@ class AndroidClient(NativeClient):
         """LegacyTalkServiceClientImpl$e.b(): {1 seq (wk8.n0), 2 chatMid, 3 lastMessageId, 4 sessionId 0}."""
         self.call("sendChatChecked", [[8, 1, self._req_seq()], [11, 2, chat_mid], [11, 3, last_message_id],
                                       [3, 4, 0]])
+
+    def react(self, message_id: str | int, reaction: str | None) -> None:
+        """TalkService react / cancelReaction on /S4 (TalkServiceClientImpl i0.TYPE_TALK,
+        jd1 jp/naver/line/android/thrift/client/impl/TalkServiceClientImpl.java:47-48, 166-170, 208-212;
+        caller MessageDataManager$updateMessageReaction$2, jd13 ke8/m1.java:48-108).
+
+        - Pre-check: server message id != -1 and != 0 (ne8.b$a.a, jd13 ne8/b$a.java:5-7).
+        - React (reaction is one of nice / love / fun / amazing / sad / omg):
+            method "react" (jd14 jp/naver/line/android/thrift/client/impl/l2.java:21-35)
+            args jm8.tm (jd14 jm8/tm.java:18, 75-86):
+              1 struct reactRequest jm8.ff (jd14 jm8/ff.java:17-48):
+                1 i32 reqSeq        wk8.n0.a(ctx) (jd13 ke8/z.java:118 → jadx_base ie4/g.java:31-32)
+                2 i64 messageId     server message id
+                3 struct reactionType jm8.hf (jd14 jm8/hf.java:16-44):
+                  1 i32 predefinedReactionType jm8.se (jd13 jm8/se.java:6-12, jd13 ke8/i3.java:57-76):
+                    nice=2, love=3, fun=4, amazing=5, sad=6, omg=7
+            Paid reactions (jm8.hf field 2 jm8.je, jd14 jm8/je.java:16-54) are not exposed because
+            this client does not sync owned sticon/emoji packages.
+        - Cancel (reaction is None or ""):
+            method "cancelReaction" (jd14 jp/naver/line/android/thrift/client/impl/i2.java:17-30)
+            args jm8.ei (jd14 jm8/ei.java:18, 75-86):
+              1 struct cancelReactionRequest jm8.s4 (jd14 jm8/s4.java:17-40):
+                1 i32 reqSeq        wk8.n0.a(ctx)
+                2 i64 messageId     server message id
+        """
+        try:
+            mid_int = int(message_id)
+        except (TypeError, ValueError):
+            raise ValueError(f"invalid server message id: {message_id!r}") from None
+        if mid_int in (-1, 0):
+            raise ValueError(f"invalid server message id: {message_id!r}")
+        if reaction:
+            code = PREDEFINED_REACTION_CODES.get(reaction)
+            if code is None:
+                raise ValueError(f"unsupported reaction {reaction!r}; must be one of "
+                                 f"{', '.join(PREDEFINED_REACTION_CODES)} or empty to cancel")
+            req = [[8, 1, self._req_seq()], [10, 2, mid_int], [12, 3, [[8, 1, code]]]]
+            self.call("react", [[12, 1, req]])
+        else:
+            req = [[8, 1, self._req_seq()], [10, 2, mid_int]]
+            self.call("cancelReaction", [[12, 1, req]])
 
     # ── events: the push stream (push.py; the MCP server runs it through events.py) ──
 
