@@ -5,6 +5,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -26,22 +27,26 @@ def start(transport, token="", platform="android", via_env=False):
     if via_env:
         env.update(LINE_MCP_TRANSPORT=transport, LINE_MCP_PORT=str(port))
         args = []
+    err_file = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
     p = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "mcp_server.py"), *args], env=env,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err_file)
+    p._err_file = err_file
     end = time.monotonic() + 20
     while True:
         try:
             socket.create_connection(("127.0.0.1", port), 0.5).close()
             return p, port
         except OSError:
-            assert p.poll() is None and time.monotonic() < end, p.stderr.read()
+            if p.poll() is not None or time.monotonic() >= end:
+                err_file.seek(0)
+                raise AssertionError(err_file.read())
             time.sleep(0.1)
 
 
 def stop(p):
     p.terminate()
     p.wait(timeout=15)
-    p.stderr.close()
+    p._err_file.close()
 
 
 @asynccontextmanager
@@ -103,17 +108,16 @@ def test_web_pages_are_refused():
             for bad in ({"Host": f"evil.example:{port}"}, {"Origin": "https://evil.example"},
                         {"Origin": "http://localhost:3000"}):
                 if transport == "sse":
-                    with httpx.stream("GET", url, headers=bad, timeout=15) as r:
+                    with httpx.stream("GET", url, headers=bad, timeout=10) as r:
                         code, hdrs = r.status_code, dict(r.headers)
                 else:
-                    r = httpx.post(url, headers={**bad, **accept}, json=body, timeout=15)
+                    r = httpx.post(url, headers={**bad, **accept}, json=body, timeout=10)
                     code, hdrs = r.status_code, dict(r.headers)
                 if code not in (403, 421):
                     p.terminate()
-                    try:
-                        err = p.stderr.read()
-                    except Exception:
-                        err = ""
+                    p.wait(timeout=5)
+                    p._err_file.seek(0)
+                    err = p._err_file.read()
                     raise AssertionError(f"{transport} {bad} -> {code} headers={hdrs} stderr={err!r}")
         finally:
             stop(p)
