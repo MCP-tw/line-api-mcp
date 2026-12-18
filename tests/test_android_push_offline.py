@@ -937,7 +937,10 @@ def _h2_server(sock, log):
     sock.sendall(srv.data_to_send())
     raw = bytearray()
     while True:
-        data = sock.recv(65535)
+        try:
+            data = sock.recv(65535)
+        except OSError:
+            return
         if not data:
             return
         raw += data
@@ -959,7 +962,10 @@ def _h2_server(sock, log):
                     srv.send_data(ev.stream_id, _gz.compress(b"ok"), end_stream=True)
         out = srv.data_to_send()
         if out:
-            sock.sendall(out)
+            try:
+                sock.sendall(out)
+            except OSError:
+                return
 
 
 def test_shared_h2_connection():

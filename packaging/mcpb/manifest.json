@@ -9,9 +9,9 @@
   },
   "server": {
     "type": "binary",
-    "entry_point": "server/line-mcp-darwin",
+    "entry_point": "server/darwin-arm64/line-mcp",
     "mcp_config": {
-      "command": "${__dirname}/server/line-mcp-darwin",
+      "command": "${__dirname}/server/darwin-arm64/line-mcp",
       "args": [],
       "env": {
         "LINE_PLATFORM": "${user_config.line_platform}",
@@ -22,7 +22,7 @@
       },
       "platform_overrides": {
         "darwin": {
-          "command": "${__dirname}/server/line-mcp-darwin",
+          "command": "${__dirname}/server/darwin-arm64/line-mcp",
           "args": []
         },
         "win32": {

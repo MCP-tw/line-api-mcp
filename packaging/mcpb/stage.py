@@ -70,6 +70,7 @@ def main() -> None:
 
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     shutil.copy2(HERE / ".mcpbignore", out / ".mcpbignore")
+    shutil.copy2(HERE / "THIRD_PARTY_NOTICES.txt", out / "THIRD_PARTY_NOTICES.txt")
 
     print(f"Staged {args.target} .mcpb directory at {out} (version={manifest['version']}, entry={entry})")
 

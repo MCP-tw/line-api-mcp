@@ -329,7 +329,8 @@ def test_safe_filename_windows_reserved_and_length():
     assert _safe("LPT9") == "_LPT9"
     assert _safe("CONSOLE") == "CONSOLE"
     long_name = "a" * 150
-    assert len(_safe(long_name)) == 80
+    expected_len = 80 if sys.platform == "win32" else 120
+    assert len(_safe(long_name)) == expected_len
     assert _safe("   ...  ") == "file"
 
 

@@ -196,8 +196,10 @@ _WIN_RESERVED = frozenset(
 
 
 def _safe(name: str) -> str:
+    import sys
+    limit = 80 if sys.platform == "win32" else 120
     keep = "".join(ch if ch.isalnum() or ch in " ._-()[]" else "_" for ch in name).strip(" .")
-    keep = keep[:80].strip(" .") or "file"
+    keep = keep[:limit].strip(" .") or "file"
     if keep.split(".", 1)[0].upper() in _WIN_RESERVED:
         keep = "_" + keep
     return keep

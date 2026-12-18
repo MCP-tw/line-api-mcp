@@ -1,0 +1,36 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+This bundle includes third-party binary components distributed under their own licenses.
+
+================================================================================
+FFmpeg and ffprobe (static builds)
+================================================================================
+
+License: GNU General Public License v3.0 (GPL-3.0)
+License text: https://www.gnu.org/licenses/gpl-3.0.txt
+Upstream project: https://ffmpeg.org/
+Upstream source code: https://ffmpeg.org/download.html#releases
+
+macOS (arm64 / x86_64) builds:
+- Version: FFmpeg 9.1 (static GPL build)
+- Provider: Martin Riedl (https://ffmpeg.martin-riedl.de/)
+- arm64 binaries:
+  - https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip
+    SHA256: 1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1
+  - https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip
+    SHA256: 6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd
+- x86_64 binaries:
+  - https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffmpeg.zip
+    SHA256: 35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e
+  - https://ffmpeg.martin-riedl.de/download/macos/amd64/1795212433_9.1/ffprobe.zip
+    SHA256: 41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad
+- Build scripts & source references: https://ffmpeg.martin-riedl.de/
+
+Windows (x64) build:
+- Version: FFmpeg N-130109-g56e11dfd4e (static GPL build, autobuild-2026-12-17-12-44)
+- Provider: BtbN/FFmpeg-Builds (https://github.com/BtbN/FFmpeg-Builds)
+- Binary archive:
+  - https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-17-12-44/ffmpeg-N-130109-g56e11dfd4e-win64-gpl.zip
+    SHA256: d2dc94a644b9f9fbaa443c6eae7672af47ed34c7dfd4d2ec5f1889d83c7a614b
+- Source commit: https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/56e11dfd4e
+- Build scripts: https://github.com/BtbN/FFmpeg-Builds

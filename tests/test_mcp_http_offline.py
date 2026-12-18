@@ -102,9 +102,19 @@ def test_web_pages_are_refused():
             accept = {"Accept": "application/json, text/event-stream"}
             for bad in ({"Host": f"evil.example:{port}"}, {"Origin": "https://evil.example"},
                         {"Origin": "http://localhost:3000"}):
-                r = (httpx.get(url, headers=bad) if transport == "sse" else
-                     httpx.post(url, headers={**bad, **accept}, json=body))
-                assert r.status_code in (403, 421), (transport, bad, r.status_code)
+                if transport == "sse":
+                    with httpx.stream("GET", url, headers=bad, timeout=15) as r:
+                        code, hdrs = r.status_code, dict(r.headers)
+                else:
+                    r = httpx.post(url, headers={**bad, **accept}, json=body, timeout=15)
+                    code, hdrs = r.status_code, dict(r.headers)
+                if code not in (403, 421):
+                    p.terminate()
+                    try:
+                        err = p.stderr.read()
+                    except Exception:
+                        err = ""
+                    raise AssertionError(f"{transport} {bad} -> {code} headers={hdrs} stderr={err!r}")
         finally:
             stop(p)
 
