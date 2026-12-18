@@ -374,8 +374,20 @@ def test_poll_clients_independent_of_each_other_and_monitor():
     # the Monitor script keeps its own offset: it still prints what the pollers took
     p = subprocess.Popen([sys.executable, str(W.SCRIPT), str(PID)], stdout=subprocess.PIPE, text=True)
     assert "hi" in p.stdout.readline()
+    pos_file = W.state_dir() / f"{PID}.pos"
+    want = W.events_file(PID).stat().st_size
+    deadline = time.monotonic() + 5.0
+    got = ""
+    while time.monotonic() < deadline:
+        try:
+            got = pos_file.read_text(encoding="utf-8").strip()
+            if got.isdigit() and int(got) == want:
+                break
+        except OSError:
+            pass
+        time.sleep(0.05)
     p.kill(); p.wait()
-    assert int((W.state_dir() / f"{PID}.pos").read_text(encoding="utf-8")) == W.events_file(PID).stat().st_size
+    assert got.isdigit() and int(got) == want, f"expected .pos={want}, got {got!r}"
     msg(acct, A, A, "next"); w.tick()
     assert len(w.wait_events("session:1", 0)["events"]) == 1        # the monitor did not move this offset
     w.unsubscribe()
