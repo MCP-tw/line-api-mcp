@@ -482,6 +482,7 @@ class AndroidPlatform(NativePlatform):
         the token, login certificate, E2EE keys, counters, configurations, android_local.json and
         android_local.db of this account, without any server call."""
         import json
+        from ..common.filelock import unlink_retry
         from ..native.client import SeqStore
         from .local_db import AndroidLocalDB, db_file
         from .local_store import local_file
@@ -490,7 +491,8 @@ class AndroidPlatform(NativePlatform):
         removed = []
         for f, name in ((d.tokens_file, "token"), (d.cert_file, "login_certificate")):
             if f.exists():
-                f.unlink()
+                if not unlink_retry(f):          # Windows: another process is reading it; never leave it
+                    raise PermissionError(f"{f.name} is in use by another process; close it and log out again")
                 removed.append(name)
         for f, name in ((d.e2ee_keys_file, "e2ee_keys"), (local_file(d.tokens_file), "local_state"),
                         (state_file(d.tokens_file), "configurations"),
@@ -501,7 +503,7 @@ class AndroidPlatform(NativePlatform):
                     if SeqStore(f).update(lambda data: any([data.pop(k, None) is not None for k in (mid, "@app")])):
                         removed.append(name)
                 except (ValueError, json.JSONDecodeError):
-                    f.unlink()
+                    unlink_retry(f)
                     removed.append(name)
         if AndroidLocalDB(db_file(d.tokens_file), mid).forget():
             removed.append("local_db")

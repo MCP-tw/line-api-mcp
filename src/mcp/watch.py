@@ -36,7 +36,7 @@ import time
 from pathlib import Path
 
 from ..account.account import format_message, is_group, is_user
-from ..common.filelock import atomic_replace
+from ..common.filelock import atomic_replace, unlink_retry
 
 CHANNEL_FLAGS = ("--dangerously-load-development-channels", "--channels")
 CHANNEL_METHOD = "notifications/claude/channel"
@@ -103,6 +103,9 @@ def process_start(pid: int) -> str:
         from ctypes import wintypes
         PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
         kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = wintypes.HANDLE        # default c_int would truncate it
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
         handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
         if not handle:
             return ""
@@ -115,6 +118,8 @@ def process_start(pid: int) -> str:
                 handle, ctypes.byref(creation), ctypes.byref(exit_t),
                 ctypes.byref(kernel_t), ctypes.byref(user_t),
             ):
+                return ""
+            if exit_t.dwHighDateTime or exit_t.dwLowDateTime:  # ended; a handle kept it findable
                 return ""
             ticks = (creation.dwHighDateTime << 32) | creation.dwLowDateTime
             return str(ticks)
@@ -181,12 +186,11 @@ def save_state(claude_pid: int, state: dict) -> None:
 
 
 def forget_files(claude_pid: int) -> None:
-    state_file(claude_pid).unlink(missing_ok=True)    # remove state first so line_watch exits
+    # Windows: the monitor script reads the state and events files for a moment each tick (retried)
+    # and holds its .pos open while it runs (it deletes that one itself when it ends).
+    unlink_retry(state_file(claude_pid))              # remove state first so line_watch exits
     for p in state_dir().glob(f"{claude_pid}.*"):
-        try:
-            p.unlink(missing_ok=True)
-        except PermissionError:                       # Windows: monitor script may still hold .pos open
-            pass
+        unlink_retry(p, 1 if p.name == f"{claude_pid}.pos" else 10)
 
 
 def clean_stale() -> None:
