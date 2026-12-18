@@ -431,6 +431,7 @@ jobs:
               subdir="${pair##*:}"
               VERIFY_DIR="build/verify/${target}"
               rm -rf "$VERIFY_DIR"
+              mkdir -p "$VERIFY_DIR"
               unzip -q "dist/line-mcp-${VERSION}-${target}.mcpb" -d "$VERIFY_DIR"
 
               test -f "$VERIFY_DIR/THIRD_PARTY_NOTICES.txt"
@@ -455,6 +456,7 @@ jobs:
           if [ "$HAS_WINDOWS" = "true" ]; then
             VERIFY_WIN="build/verify/windows-x64"
             rm -rf "$VERIFY_WIN"
+            mkdir -p "$VERIFY_WIN"
             unzip -q "dist/line-mcp-${VERSION}-windows-x64.mcpb" -d "$VERIFY_WIN"
             test -f "$VERIFY_WIN/THIRD_PARTY_NOTICES.txt"
             test -f "$VERIFY_WIN/server/win32-x64/line-mcp.exe"
