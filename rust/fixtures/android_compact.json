@@ -1,0 +1,219 @@
+{
+  "text_cases": [
+    {
+      "text": "hello",
+      "encoded_hex": "efbbbf68656c6c6f"
+    },
+    {
+      "text": "你好世界",
+      "encoded_hex": "feff4f60597d4e16754c"
+    },
+    {
+      "text": "你好世界！這是一段比較長的繁體中文測試",
+      "encoded_hex": "feff4f60597d4e16754cff019019662f4e006bb56bd48f03957776847e419ad44e2d65876e2c8a66"
+    },
+    {
+      "text": "emoji 😀🎉",
+      "encoded_hex": "efbbbf656d6f6a6920f09f9880f09f8e89"
+    },
+    {
+      "text": "",
+      "encoded_hex": "efbbbf"
+    }
+  ],
+  "to_type_cases": [
+    {
+      "to": "u0123456789abcdef0123456789abcdef",
+      "to_type": 0,
+      "mid_bytes_hex": "0123456789abcdef0123456789abcdef"
+    },
+    {
+      "to": "cdeadbeef00112233445566778899aabb",
+      "to_type": 2,
+      "mid_bytes_hex": "deadbeef00112233445566778899aabb"
+    },
+    {
+      "to": "r11223344556677889900aabbccddeeff",
+      "to_type": 1,
+      "mid_bytes_hex": "11223344556677889900aabbccddeeff"
+    },
+    {
+      "to": "mabcdef0123456789abcdef0123456789",
+      "to_type": 4,
+      "mid_bytes_hex": "abcdef0123456789abcdef0123456789"
+    },
+    {
+      "to": "t00001111222233334444555566667777",
+      "to_type": 7,
+      "mid_bytes_hex": "00001111222233334444555566667777"
+    }
+  ],
+  "classify_cases": [
+    {
+      "name": "plain_text",
+      "msg": {
+        "contentType": 0,
+        "text": "hi"
+      },
+      "expected": 2
+    },
+    {
+      "name": "plain_with_location",
+      "msg": {
+        "contentType": 0,
+        "location": {
+          "title": "home"
+        }
+      },
+      "expected": -1
+    },
+    {
+      "name": "sticker",
+      "msg": {
+        "contentType": 7
+      },
+      "expected": 4
+    },
+    {
+      "name": "e2ee_text",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "e2ee_location",
+      "msg": {
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        }
+      },
+      "expected": 6
+    },
+    {
+      "name": "e2ee_image",
+      "msg": {
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        }
+      },
+      "expected": -1
+    },
+    {
+      "name": "reply_relation",
+      "msg": {
+        "contentType": 0,
+        "messageRelationType": 3
+      },
+      "expected": -1
+    },
+    {
+      "name": "mention_nonempty",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "MENTION": "{\"MENTIONEES\": [{\"S\": \"0\", \"E\": \"3\", \"M\": \"u0123456789abcdef0123456789abcdef\"}]}"
+        }
+      },
+      "expected": -1
+    },
+    {
+      "name": "mention_empty",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "MENTION": "{\"MENTIONEES\": []}"
+        }
+      },
+      "expected": 2
+    },
+    {
+      "name": "notif_disabled",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "NOTIFICATION_DISABLED": "true"
+        }
+      },
+      "expected": -1
+    },
+    {
+      "name": "premium_mute_1",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "PREMIUM_MUTE_MESSAGE": "1"
+        }
+      },
+      "expected": -1
+    },
+    {
+      "name": "sticon_empty",
+      "msg": {
+        "contentType": 0,
+        "contentMetadata": {
+          "STICON_OWNERSHIP": ""
+        }
+      },
+      "expected": -1
+    }
+  ],
+  "text_v2_cases": [
+    {
+      "seq": 1001,
+      "to": "u0123456789abcdef0123456789abcdef",
+      "text": "hi 你好",
+      "meta": null,
+      "body_hex": "0200d20f0123456789abcdef0123456789abcdef0cefbbbf686920e4bda0e5a5bd02"
+    },
+    {
+      "seq": -5,
+      "to": "cdeadbeef00112233445566778899aabb",
+      "text": "中文測試",
+      "meta": {
+        "EMTVER": "3"
+      },
+      "body_hex": "020209deadbeef00112233445566778899aabb0afeff4e2d65876e2c8a6606"
+    }
+  ],
+  "e2ee_cases": [
+    {
+      "type_id": 5,
+      "seq": 2002,
+      "to": "cdeadbeef00112233445566778899aabb",
+      "meta": {
+        "e2eeVersion": "2"
+      },
+      "chunks_hex": [
+        "01020304",
+        "636970686572746578742d62797465732d68657265",
+        "6d61632d31323334",
+        "00000064",
+        "000000c8"
+      ],
+      "body_hex": "0502a41fdeadbeef00112233445566778899aabb02040102030415636970686572746578742d62797465732d68657265086d61632d31323334c8019003"
+    }
+  ],
+  "reply_cases": [
+    {
+      "hex": "010ea4bbeaf58fc302f6a1abfef962",
+      "parsed": {
+        "ok": true,
+        "id": "5551234567890",
+        "createdTime": 1700000000123
+      }
+    },
+    {
+      "hex": "00a401",
+      "parsed": {
+        "ok": false,
+        "code": 82
+      }
+    }
+  ]
+}

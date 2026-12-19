@@ -1,0 +1,121 @@
+{
+  "defaults": {
+    "name": "android",
+    "device_type": "ANDROIDSECONDARY",
+    "host": "https://legy.line-apps.com",
+    "app_version": "26.19.0",
+    "os_version": "14",
+    "model": "SM-X710",
+    "build_id": "UP1A.231005.007",
+    "talk_path": "/S4",
+    "relation_path": "/RE4",
+    "channel_path": "/CH4",
+    "square_path": "/SQ1",
+    "shop_path": "/TSHOP4",
+    "user_setting_path": "/US4",
+    "auth_path": "/RS4",
+    "sync_path": "/SYNC4",
+    "token_refresh_path": "/EXT/auth/tokenrefresh/v1",
+    "sqr_path": "/acct/lgn/sq/v1",
+    "sqr_lp_path": "/acct/lp/lgn/sq/v1",
+    "thrift_seqid": 1,
+    "send_saved_certificate": false,
+    "auto_login_required": true,
+    "honor_retry_after": true,
+    "honor_x_lc": true,
+    "honor_next_access": false,
+    "honor_refresh_required": true,
+    "keychain_strict": true,
+    "pin_poll_timeout": 120,
+    "app_name": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14",
+    "user_agent": "Line/26.19.0",
+    "headers": {
+      "accept-encoding": "gzip",
+      "content-type": "application/x-thrift",
+      "user-agent": "Line/26.19.0",
+      "x-line-application": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14",
+      "x-lal": "zh-Hant_TW",
+      "x-lpv": "1"
+    },
+    "label": "LINE for Android 26.19.0 (tablet)"
+  },
+  "locale_cases": [
+    {
+      "locale": "zh_TW",
+      "lal": "zh-Hant_TW",
+      "locale_country": "TW",
+      "shop_language": "zh_TW",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "zh_CN",
+      "lal": "zh-Hans_CN",
+      "locale_country": "CN",
+      "shop_language": "zh_CN",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; zh-CN; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "zh_HK",
+      "lal": "zh_HK",
+      "locale_country": "HK",
+      "shop_language": "zh_HK",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; zh-HK; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "en_US",
+      "lal": "en_US",
+      "locale_country": "US",
+      "shop_language": "en",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; en-US; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "ja_JP",
+      "lal": "ja_JP",
+      "locale_country": "JP",
+      "shop_language": "ja",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; ja-JP; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "in_ID",
+      "lal": "id_ID",
+      "locale_country": "ID",
+      "shop_language": "in",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; in-ID; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "id_ID",
+      "lal": "id_ID",
+      "locale_country": "ID",
+      "shop_language": "id",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; id-ID; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "pt_BR",
+      "lal": "pt_BR",
+      "locale_country": "BR",
+      "shop_language": "pt_BR",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; pt-BR; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "es_ES",
+      "lal": "es_ES",
+      "locale_country": "ES",
+      "shop_language": "es_ES",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; es-ES; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "es_MX",
+      "lal": "es_MX",
+      "locale_country": "MX",
+      "shop_language": "es",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; es-MX; SM-X710 Build/UP1A.231005.007)"
+    },
+    {
+      "locale": "ko",
+      "lal": "ko",
+      "locale_country": "",
+      "shop_language": "ko",
+      "note_user_agent": "androidapp.line/26.19.0 (Linux; U; Android 14; ko-; SM-X710 Build/UP1A.231005.007)"
+    }
+  ]
+}

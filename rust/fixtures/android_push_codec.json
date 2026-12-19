@@ -1,0 +1,46 @@
+{
+  "subscription_mask": 932,
+  "push_query": {
+    "m": "932"
+  },
+  "status_fg_hex": "00030000001e",
+  "status_bg_hex": "00030001003c",
+  "ping_ack_hex": "00030101002a",
+  "ping_req_hex": "000301020001",
+  "sign_on_req_hex": "000902000108000003822101",
+  "push_ack_hex": "000604010600000063",
+  "sync_request_init_hex": "8221010473796e631c160015c8011600160015021b000000",
+  "sync_request_inc_hex": "8221010473796e631c16f2c00115c8011664169a012b015604880e0000",
+  "xk_sync_result_hex": "92410106ddc1d91e51b002750123456789abcdef0123456789abcdef63deadbeef00112233445566778899aabb0102061c8a8040e80734be8802000104c29a0c80a0abfef9620be59388e59b8920307839320000",
+  "xk_expected_msg": {
+    "from": "u0123456789abcdef0123456789abcdef",
+    "to": "cdeadbeef00112233445566778899aabb",
+    "id": "100001",
+    "createdTime": 1700000000000,
+    "text": "哈囉 0x92",
+    "revision": 500,
+    "op_type": 26
+  },
+  "control_retry_cases": [
+    {
+      "payload": "{\"retry-after\": 15}",
+      "expected": 15
+    },
+    {
+      "payload": "{\"retry-after\": 0}",
+      "expected": 0
+    },
+    {
+      "payload": "{\"retry-after\": -1}",
+      "expected": null
+    },
+    {
+      "payload": "{\"retry-after\": true}",
+      "expected": null
+    },
+    {
+      "payload": "not-json",
+      "expected": null
+    }
+  ]
+}

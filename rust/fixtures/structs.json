@@ -1,0 +1,82 @@
+{
+  "message_struct": {
+    "from": "u0123456789abcdef0123456789abcdef",
+    "to": "cdeadbeef00112233445566778899aabb",
+    "toType": 2,
+    "id": "123456789",
+    "createdTime": 1700000000000,
+    "text": "哈囉",
+    "contentType": 0,
+    "contentMetadata": {
+      "e2eeVersion": "2"
+    },
+    "relatedMessageId": "123456780",
+    "_99": 42
+  },
+  "message_write_fields": {
+    "from": [
+      11,
+      1
+    ],
+    "to": [
+      11,
+      2
+    ],
+    "toType": [
+      8,
+      3
+    ],
+    "id": [
+      11,
+      4
+    ],
+    "createdTime": [
+      10,
+      5
+    ],
+    "deliveredTime": [
+      10,
+      6
+    ],
+    "text": [
+      11,
+      10
+    ],
+    "hasContent": [
+      2,
+      14
+    ],
+    "contentType": [
+      8,
+      15
+    ],
+    "contentMetadata": [
+      13,
+      18
+    ],
+    "sessionId": [
+      3,
+      19
+    ],
+    "chunks": [
+      15,
+      20
+    ],
+    "relatedMessageId": [
+      11,
+      21
+    ],
+    "messageRelationType": [
+      8,
+      22
+    ],
+    "relatedMessageServiceCode": [
+      8,
+      24
+    ],
+    "reactions": [
+      15,
+      27
+    ]
+  }
+}
