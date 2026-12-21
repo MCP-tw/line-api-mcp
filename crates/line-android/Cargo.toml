@@ -11,6 +11,7 @@ aes-gcm = "0.10.3"
 base64.workspace = true
 brotli-decompressor = "6"
 cbc = { version = "0.1.2", features = ["alloc"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 crc32fast = "1.5"
 ctr.workspace = true
 flate2 = "1"
@@ -18,6 +19,7 @@ getrandom.workspace = true
 hkdf.workspace = true
 hmac.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
+indexmap = "2"
 md-5 = "0.10"
 rustls = "0.23"
 serde.workspace = true

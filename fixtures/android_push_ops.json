@@ -1,0 +1,5018 @@
+{
+  "accounts": {
+    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "keyId": 11,
+      "private": "k2LH9VuMpM3tP4BFJMMbZZSuYm9VomehWVfN55PRmFk="
+    },
+    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "keyId": 22,
+      "private": "NytU8PuhHnc1F4dqk8E+6LPX6QISyMVwYime9qK3FPQ="
+    },
+    "ucccccccccccccccccccccccccccccccc": {
+      "keyId": 33,
+      "private": "oRO4Mv1w9m6xg3G4MeI00ANn3a68sehW5u9CBHkOLsY="
+    }
+  },
+  "failed_copy_created_ms": 92464473600000,
+  "scenarios": [
+    {
+      "name": "session_operations",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80401480a0abfef96234be8812000100c80180a0abfef9620268690000",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80401680a0abfef96234be8812000100ca01e8a7abfef96205616761696e0000",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80401680a0abfef96234be8812000100ce0fb0a9abfef962036f6c640000",
+            "92410106d07647946b0002750000000000000000000000000000000075aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80401880a0abfef96232be8812000100cc01f8aaabfef962046d696e650000",
+            "92410102d04000010e1a80a0abfef962c601",
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb6311111111111111111111111111111111018e80401c80a0abfef96234be88120001049003c0acabfef9620567726f75700000"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "100",
+                  "createdTime": 1700000000000,
+                  "text": "hi",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "101",
+                  "createdTime": 1700000000500,
+                  "text": "again",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "u00000000000000000000000000000000",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "102",
+                  "createdTime": 1700000000700,
+                  "text": "mine",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": false
+              },
+              {
+                "type": "message",
+                "chat_id": "c11111111111111111111111111111111",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "c11111111111111111111111111111111",
+                  "toType": 2,
+                  "id": "200",
+                  "createdTime": 1700000000800,
+                  "text": "group",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e181e80a0abfef9625000ca01"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "read",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "101"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80401480a0abfef96234be8812000100c80180a0abfef9620268690000"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_from_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "last_message": "group",
+            "last_message_id": "200",
+            "last_created_time": 1700000000800,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "u00000000000000000000000000000000",
+            "last_message": "mine",
+            "last_message_id": "102",
+            "last_created_time": 1700000000700,
+            "message_count": 2,
+            "read_message_count": 2,
+            "read_up": "101",
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "c11111111111111111111111111111111": [
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "c11111111111111111111111111111111",
+              "toType": 2,
+              "id": "200",
+              "createdTime": 1700000000800,
+              "text": "group",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ],
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "102",
+              "createdTime": 1700000000700,
+              "text": "mine",
+              "contentType": 0,
+              "contentMetadata": {}
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "101",
+              "createdTime": 1700000000500,
+              "text": "again",
+              "contentType": 0,
+              "contentMetadata": {}
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "100",
+              "createdTime": 1700000000000,
+              "text": "hi",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 15,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "unread_rules",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "value": {
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400280a0abfef96234be8812000100d80480a0abfef962017800018806554e53454e540131",
+            "92410105d076478d600275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400480a0abfef96234be8012000100da04c8a1abfef9620c018806524553554c54064e4f524d414c",
+            "92410105d076478d600275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400680a0abfef96234be8012000100dc0490a3abfef9620c028806524553554c5404494e464f0b47435f4556545f545950450153",
+            "92410105d076478d600275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400880a0abfef96234be8012000100de04d8a4abfef9620c02880a766f6970526573756c7404494e464f0f766f697047634576656e74547970650145",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400a80a0abfef96234be8812000100e004a0a6abfef962017900018806524553554c540178"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "300",
+                  "createdTime": 1700000000000,
+                  "text": "x",
+                  "contentType": 0,
+                  "contentMetadata": {
+                    "UNSENT": "1"
+                  }
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "301",
+                  "createdTime": 1700000000100,
+                  "contentType": 6,
+                  "contentMetadata": {
+                    "RESULT": "NORMAL"
+                  }
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "302",
+                  "createdTime": 1700000000200,
+                  "contentType": 6,
+                  "contentMetadata": {
+                    "RESULT": "INFO",
+                    "GC_EVT_TYPE": "S"
+                  }
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "303",
+                  "createdTime": 1700000000300,
+                  "contentType": 6,
+                  "contentMetadata": {
+                    "voipResult": "INFO",
+                    "voipGcEventType": "E"
+                  }
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "304",
+                  "createdTime": 1700000000400,
+                  "text": "y",
+                  "contentType": 0,
+                  "contentMetadata": {
+                    "RESULT": "x"
+                  }
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "y",
+            "last_message_id": "304",
+            "last_created_time": 1700000000400,
+            "message_count": 2,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "304",
+              "createdTime": 1700000000400,
+              "text": "y",
+              "contentType": 0,
+              "contentMetadata": {
+                "RESULT": "x"
+              }
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "303",
+              "createdTime": 1700000000300,
+              "contentType": 6,
+              "contentMetadata": {
+                "voipResult": "INFO",
+                "voipGcEventType": "E"
+              }
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "302",
+              "createdTime": 1700000000200,
+              "contentType": 6,
+              "contentMetadata": {
+                "RESULT": "INFO",
+                "GC_EVT_TYPE": "S"
+              }
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "301",
+              "createdTime": 1700000000100,
+              "contentType": 6,
+              "contentMetadata": {
+                "RESULT": "NORMAL"
+              }
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "300",
+              "createdTime": 1700000000000,
+              "text": "x",
+              "contentType": 0,
+              "contentMetadata": {
+                "UNSENT": "1"
+              }
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 5,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "sender_second_sync",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400280a0abfef96234be8812000100021401610000"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "1",
+                  "createdTime": 10,
+                  "text": "a",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00190c0000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00190c0000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb7500000000000000000000000000000000018e80400480a0abfef96234be8812000100042801620000",
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb6311111111111111111111111111111111018e80400680a0abfef96234be8812000104063c01630000",
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb7500000000000000000000000000000000018e80400880a0abfef96234be8812000100085001640000"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "2",
+                  "createdTime": 20,
+                  "text": "b",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "c11111111111111111111111111111111",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "c11111111111111111111111111111111",
+                  "toType": 2,
+                  "id": "3",
+                  "createdTime": 30,
+                  "text": "c",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "id": "4",
+                  "createdTime": 40,
+                  "text": "d",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c00001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c00001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c00001c1c0000000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_from_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "last_message": "c",
+            "last_message_id": "3",
+            "last_created_time": 30,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "a",
+            "last_message_id": "1",
+            "last_created_time": 10,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": 1,
+            "last_from_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "last_message": "d",
+            "last_message_id": "4",
+            "last_created_time": 40,
+            "message_count": 2,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": [
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "4",
+              "createdTime": 40,
+              "text": "d",
+              "contentType": 0,
+              "contentMetadata": {}
+            },
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "2",
+              "createdTime": 20,
+              "text": "b",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ],
+          "c11111111111111111111111111111111": [
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "c11111111111111111111111111111111",
+              "toType": 2,
+              "id": "3",
+              "createdTime": 30,
+              "text": "c",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ],
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "1",
+              "createdTime": 10,
+              "text": "a",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 4,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": true,
+              "contactStatus": "BLOCKED"
+            }
+          },
+          "unregistered": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": true
+          },
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "unknown_room",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7222222222222222222222222222222222018e80400280a0abfef96234be8812000102021401720000",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7222222222222222222222222222222222018e80400480a0abfef96234be881200010204280272320000"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "r22222222222222222222222222222222",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "r22222222222222222222222222222222",
+                  "toType": 1,
+                  "id": "1",
+                  "createdTime": 10,
+                  "text": "r",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "r22222222222222222222222222222222",
+                "message": {
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "r22222222222222222222222222222222",
+                  "toType": 1,
+                  "id": "2",
+                  "createdTime": 20,
+                  "text": "r2",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172323232323232323232323232323232323232323232323232323232323232323200",
+              "reply": "824101017209001c18217232323232323232323232323232323232323232323232323232323232323232320950282175616161616161616161616161616161616161616161616161616161616161616121753030303030303030303030303030303030303030303030303030303030303030023e0000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "r22222222222222222222222222222222",
+            "type": 2,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "r2",
+            "last_message_id": "2",
+            "last_created_time": 20,
+            "message_count": 2,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "r22222222222222222222222222222222": [
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "r22222222222222222222222222222222",
+              "toType": 1,
+              "id": "2",
+              "createdTime": 20,
+              "text": "r2",
+              "contentType": 0,
+              "contentMetadata": {}
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "r22222222222222222222222222222222",
+              "toType": 1,
+              "id": "1",
+              "createdTime": 10,
+              "text": "r",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 2,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {
+            "r22222222222222222222222222222222": {
+              "mid": "r22222222222222222222222222222222",
+              "memberMids": [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "u00000000000000000000000000000000"
+              ],
+              "notificationDisabled": false
+            }
+          },
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "forced_logout",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "1",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 1,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d04000010e0880a0abfef962c601",
+            "92410102d04000010e0a80a0abfef9629001"
+          ],
+          "result": {
+            "error": "ForcedLogout"
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "x",
+            "last_message_id": "1",
+            "last_created_time": 1,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": "1",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 1,
+              "contentType": 0,
+              "text": "x",
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 4,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "unsend",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "10",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "a",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "11",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 200,
+            "contentType": 0,
+            "text": "b",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "12",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 300,
+            "contentType": 0,
+            "text": "c",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "clear_unread",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "read_up": "10",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "13",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 400,
+            "contentType": 0,
+            "text": "d",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180280a0abfef9628201001a"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "unsend",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "13",
+                "kind": "UNSENT_NO_MARK"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180480a0abfef9628201001a"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "config",
+          "key": "function.chatroom.message.unsend.mark",
+          "value": "Y",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d07800018e100680a0abfef962800116",
+            "92410102d07f00018e300880a0abfef96282011815",
+            "92410102d07800018e100a80a0abfef962820114",
+            "92410102d07800018e100c80a0abfef9628201ce0f"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "unsend",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "11",
+                "kind": "UNSENT"
+              },
+              {
+                "type": "unsend",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "12",
+                "kind": "UNSENT_SILENT"
+              },
+              {
+                "type": "unsend",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "10",
+                "kind": "UNSENT"
+              }
+            ]
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": "10",
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": "13",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 400,
+              "contentType": 0,
+              "contentMetadata": {},
+              "_unsent": "UNSENT_NO_MARK"
+            },
+            {
+              "id": "12",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 300,
+              "contentType": 0,
+              "contentMetadata": {},
+              "_unsent": "UNSENT_SILENT"
+            },
+            {
+              "id": "11",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 200,
+              "contentType": 0,
+              "contentMetadata": {},
+              "_unsent": "UNSENT"
+            },
+            {
+              "id": "10",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 100,
+              "contentType": 0,
+              "contentMetadata": {},
+              "_unsent": "UNSENT"
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 6,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "chat_removed_hidden",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "1",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "r22222222222222222222222222222222",
+          "message": {
+            "id": "2",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "r22222222222222222222222222222222",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "c11111111111111111111111111111111",
+          "message": {
+            "id": "3",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "c11111111111111111111111111111111",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "message": {
+            "id": "4",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0600175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e080280a0abfef9625200",
+            "92410102d060017222222222222222222222222222222222018e080480a0abfef9625200"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "chat_removed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              {
+                "type": "chat_removed",
+                "chat_id": "r22222222222222222222222222222222"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0016311111111111111111111111111111111018e380680a0abfef9629202000401"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0016311111111111111111111111111111111018e380880a0abfef9629202000603",
+            "92410103d067e0016311111111111111111111111111111111018e380a80a0abfef9629202000603"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "chat_hidden",
+                "chat_id": "c11111111111111111111111111111111",
+                "hidden": true
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d04000010e0c80a0abfef9625c"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "all_messages_removed"
+              }
+            ]
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": true
+          },
+          {
+            "chat_id": "r22222222222222222222222222222222",
+            "type": 2,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": 1,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "r22222222222222222222222222222222": [],
+          "c11111111111111111111111111111111": [],
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": []
+        },
+        "sync": {
+          "local_revision": 6,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "edit_update",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "10",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "old",
+            "contentMetadata": {
+              "A": "1",
+              "UPDATED_TIME": "5"
+            }
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "11",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 200,
+            "contentType": 0,
+            "text": "mine",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400280a0abfef962bc02be881200010014c80101780000",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa75bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e80400480a0abfef962be02be881200010014c80101780001880c555044415445445f54494d450139",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400680a0abfef962be02be881200010014c801056f6c6465720001880c555044415445445f54494d450134",
+            "92410106d07647946b000275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e80400880a0abfef962be02be881200010014c801036e65770003880c555044415445445f54494d4501391149535f4544495445445f4d4553534147450474727565015a017a",
+            "92410106d07647946b0002750000000000000000000000000000000075aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400a80a0abfef962bc02be8812000100169003066564697465640001880c555044415445445f54494d450131",
+            "92410103d077d600018e80400c80a0abfef962c60190801014018801420132",
+            "92410103d077d600018e80400e80a0abfef962c6019080109a01018801420132"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "edit",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "10",
+                "message": {
+                  "id": "10",
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "to": "u00000000000000000000000000000000",
+                  "toType": 0,
+                  "createdTime": 100,
+                  "contentType": 0,
+                  "text": "new",
+                  "contentMetadata": {
+                    "A": "1",
+                    "UPDATED_TIME": "9",
+                    "IS_EDITED_MESSAGE": "true"
+                  }
+                }
+              },
+              {
+                "type": "edit",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "11",
+                "message": {
+                  "id": "11",
+                  "from": "u00000000000000000000000000000000",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "createdTime": 200,
+                  "contentType": 0,
+                  "text": "edited",
+                  "contentMetadata": {
+                    "UPDATED_TIME": "1"
+                  }
+                }
+              },
+              {
+                "type": "message_updated",
+                "message_id": "10"
+              }
+            ]
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "u00000000000000000000000000000000",
+            "last_message": "edited",
+            "last_message_id": "11",
+            "last_created_time": 200,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": "11",
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": 200,
+              "contentType": 0,
+              "text": "edited",
+              "contentMetadata": {
+                "UPDATED_TIME": "1"
+              }
+            },
+            {
+              "id": "10",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 100,
+              "contentType": 0,
+              "text": "new",
+              "contentMetadata": {
+                "A": "1",
+                "UPDATED_TIME": "9",
+                "IS_EDITED_MESSAGE": "true",
+                "B": "2"
+              }
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 7,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "read_counts",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "save_flow",
+          "chat": "c11111111111111111111111111111111",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d064e002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380280a0abfef9626e0001c801"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "read_by",
+                "chat_id": "c11111111111111111111111111111111",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821633131313131313131313131313131313131313131313131313131313131313131150600",
+              "reply": "82410101721c15021801780000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d064e002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e3804146e0001c801"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "read_by",
+                "chat_id": "c11111111111111111111111111111111",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821633131313131313131313131313131313131313131313131313131313131313131150600",
+              "reply": "824101017209001c18216331313131313131313131313131313131313131313131313131313131313131311b0189217562626262626262626262626262626262626262626262626262626262626262621c1600166416021604000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d064e002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e3806286e0001f001",
+            "92410103d064e002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e38081e6e00018402"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "read_by",
+                "chat_id": "c11111111111111111111111111111111",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "120"
+              },
+              {
+                "type": "read_by",
+                "chat_id": "c11111111111111111111111111111111",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "130"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d064e002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380a3c780001ac02",
+            "92410102d06402631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180c80a0abfef9627a0001",
+            "92410103d064e00275aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7500000000000000000000000000000000018e380e506e00010a"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "read_by",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "member": "u00000000000000000000000000000000",
+                "message_id": "5"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821756161616161616161616161616161616161616161616161616161616161616161150600",
+              "reply": "824101017209001c18216331313131313131313131313131313131313131313131313131313131313131311b0189217562626262626262626262626262626262626262626262626262626262626262621c1600166416021604000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 7,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {
+            "c11111111111111111111111111111111": {
+              "syncedAt": true,
+              "ranges": {
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": [
+                  {
+                    "startMessageId": 0,
+                    "endMessageId": 50,
+                    "startTime": 1,
+                    "endTime": 2
+                  }
+                ],
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+                  {
+                    "startMessageId": 0,
+                    "endMessageId": 120,
+                    "_opTime": 20
+                  },
+                  {
+                    "startMessageId": 150,
+                    "endMessageId": 150,
+                    "_opTime": 30
+                  }
+                ]
+              }
+            },
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "syncedAt": true,
+              "ranges": {
+                "u00000000000000000000000000000000": [
+                  {
+                    "startMessageId": 0,
+                    "endMessageId": 5,
+                    "_opTime": 40
+                  }
+                ]
+              }
+            }
+          },
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "group_sync",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067a0016311111111111111111111111111111111018e380280a0abfef962f40100020178"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group",
+                "chat_id": "c11111111111111111111111111111111",
+                "result": "stored"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b0286217530303030303030303030303030303030303030303030303030303030303030300221756161616161616161616161616161616161616161616161616161616161616161021b018621756262626262626262626262626262626262626262626262626262626262626262020000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c192c1821756161616161616161616161616161616161616161616161616161616161616161001821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00192c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c000000182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "c11111111111111111111111111111111",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e080480a0abfef962f20100"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group",
+                "chat_id": "c11111111111111111111111111111111",
+                "result": "deleted"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            }
+          ]
+        },
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c11111111111111111111111111111111",
+          "value": {
+            "chatMid": "c11111111111111111111111111111111"
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e080680a0abfef962f00100"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group",
+                "chat_id": "c11111111111111111111111111111111",
+                "result": "deleted"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101721c1514180c6e6f742061206d656d6265720000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e080880a0abfef962f00100"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00190c0000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00190c0000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "c11111111111111111111111111111111": []
+        },
+        "sync": {
+          "local_revision": 4,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [
+          7.5
+        ],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "group_members",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e080280a0abfef962f00100"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group",
+                "chat_id": "c11111111111111111111111111111111",
+                "result": "stored"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b0286217530303030303030303030303030303030303030303030303030303030303030300221756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06402631111111111111111111111111111111175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e180480a0abfef962f6010001"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_invite",
+                "chat_id": "c11111111111111111111111111111111",
+                "mids": [
+                  "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06402631111111111111111111111111111111175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e180680a0abfef96284020001"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_member_joined",
+                "chat_id": "c11111111111111111111111111111111",
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "c11111111111111111111111111111111",
+          "message": {
+            "id": "1",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "c11111111111111111111111111111111",
+            "toType": 2,
+            "createdTime": 10,
+            "contentType": 0,
+            "text": "hi",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d0652002631111111111111111111111111111111175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e380880a0abfef9628a0200017801"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_member_removed",
+                "chat_id": "c11111111111111111111111111111111",
+                "mids": [
+                  "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0640263111111111111111111111111111111117500000000000000000000000000000000018e180a80a0abfef96280020001"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_member_left",
+                "chat_id": "c11111111111111111111111111111111",
+                "mid": "u00000000000000000000000000000000"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d064a002631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380c920cf8010001437530303030303030303030303030303030303030303030303030303030303030301e756262626262626262626262626262626262626262626262626262626262626262"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_invited",
+                "chat_id": "c11111111111111111111111111111111",
+                "inviter": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "mids": [
+                  "u00000000000000000000000000000000",
+                  "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b018621753030303030303030303030303030303030303030303030303030303030303030020000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d065200263111111111111111111111111111111117500000000000000000000000000000000018e380e80a0abfef962fc0100017801"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_invitation_cancelled",
+                "chat_id": "c11111111111111111111111111111111",
+                "mids": [
+                  "u00000000000000000000000000000000"
+                ]
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e081080a0abfef962820200"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_joined",
+                "chat_id": "c11111111111111111111111111111111"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b0286217530303030303030303030303030303030303030303030303030303030303030300221756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            }
+          ]
+        },
+        {
+          "op": "local_put",
+          "section": "messageRequestBox",
+          "key": "chatIds",
+          "value": [
+            "c11111111111111111111111111111111"
+          ],
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e081280a0abfef962fe0100"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group_left",
+                "chat_id": "c11111111111111111111111111111111"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e181480a0abfef962b6020002",
+            "92410102d0670175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e181680a0abfef962b8020004",
+            "92410103d065000175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e181880a0abfef962b802000130"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060016311111111111111111111111111111111018e081a80a0abfef962f00100",
+            "92410103d0648003631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa75bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e381c0af801000102",
+            "92410102d06402631111111111111111111111111111111175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e181e80a0abfef962fa010001",
+            "92410102d06402631111111111111111111111111111111175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e182080a0abfef96288020001",
+            "92410102d060016311111111111111111111111111111111018e082280a0abfef962860200"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "group",
+                "chat_id": "c11111111111111111111111111111111",
+                "result": "stored"
+              },
+              {
+                "type": "group_invite",
+                "chat_id": "c11111111111111111111111111111111",
+                "inviter": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "mids": [
+                  "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              },
+              {
+                "type": "group_invitation_cancelled",
+                "chat_id": "c11111111111111111111111111111111",
+                "mids": [
+                  "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              },
+              {
+                "type": "group_member_removed",
+                "chat_id": "c11111111111111111111111111111111",
+                "mids": [
+                  "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                ]
+              },
+              {
+                "type": "group_left",
+                "chat_id": "c11111111111111111111111111111111"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b0286217530303030303030303030303030303030303030303030303030303030303030300221756161616161616161616161616161616161616161616161616161616161616161021b018621756262626262626262626262626262626262626262626262626262626262626262020000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b0286217530303030303030303030303030303030303030303030303030303030303030300221756161616161616161616161616161616161616161616161616161616161616161021b018621756262626262626262626262626262626262626262626262626262626262626262020000000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 17,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {
+            "chatIds": [
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          },
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "chat_meta_sync_all",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c11111111111111111111111111111111",
+          "value": {
+            "chatMid": "c11111111111111111111111111111111",
+            "_membership": "MEMBER"
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d04000010e0280a0abfef9629402"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131121200150600",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b001b0031120000000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 1,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {
+            "c11111111111111111111111111111111": {
+              "chatMid": "c11111111111111111111111111111111",
+              "_membership": "MEMBER",
+              "_invitationEnabled": true,
+              "_autoName": true,
+              "_penalized": false
+            }
+          },
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "rooms",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "save_flow",
+          "chat": "r22222222222222222222222222222222",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060017222222222222222222222222222222222018e08026e2800"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172323232323232323232323232323232323232323232323232323232323232323200",
+              "reply": "824101017209001c18217232323232323232323232323232323232323232323232323232323232323232320950282175303030303030303030303030303030303030303030303030303030303030303021756161616161616161616161616161616161616161616161616161616161616161023e0000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06402722222222222222222222222222222222275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e180480a0abfef9622a0001"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06402722222222222222222222222222222222275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e180680a0abfef962300001"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d067017222222222222222222222222222222222018e180880a0abfef962a0010004",
+            "92410102d067017222222222222222222222222222222222018e180a80a0abfef962a0010002",
+            "92410103d06528017222222222222222222222222222222222018e380c80a0abfef9622c0001610162",
+            "92410102d060017222222222222222222222222222222222018e080e80a0abfef962c80100",
+            "92410103d065280175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e381080a0abfef962ca01000178027b7d"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172323232323232323232323232323232323232323232323232323232323232323200",
+              "reply": "824101017209001c18217232323232323232323232323232323232323232323232323232323232323232320950282175303030303030303030303030303030303030303030303030303030303030303021756161616161616161616161616161616161616161616161616161616161616161023e0000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172323232323232323232323232323232323232323232323232323232323232323200",
+              "reply": "824101017209001c18217232323232323232323232323232323232323232323232323232323232323232320950282175303030303030303030303030303030303030303030303030303030303030303021756161616161616161616161616161616161616161616161616161616161616161023e0000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060017222222222222222222222222222222222018e081280a0abfef9622e00"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d060017222222222222222222222222222222222018e081480a0abfef9622800"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172323232323232323232323232323232323232323232323232323232323232323200",
+              "reply": "82410101721c15121807696e76616c69640000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": 1,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 1700000000000,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": []
+        },
+        "sync": {
+          "local_revision": 10,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "contacts",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0600175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e080280a0abfef9620800",
+            "92410102d0600175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e080480a0abfef9620c00",
+            "92410102d0600175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e080680a0abfef9620e00"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "add"
+              },
+              {
+                "type": "contact",
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "op": "block"
+              },
+              {
+                "type": "contact",
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "op": "unblock"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0600175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e080880a0abfef9620800"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101721c15021801780000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101721c15021801780000"
+            }
+          ]
+        },
+        {
+          "op": "config",
+          "key": "function.client_internal.contact_sync_retry_count",
+          "value": "3",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "retry_worker",
+          "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": {
+            "sleeps": [
+              30,
+              60,
+              120,
+              240
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001502120000",
+              "reply": "82410101721c15021801780000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001502120000",
+              "reply": "82410101721c15021801780000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001502120000",
+              "reply": "82410101721c15021801780000"
+            }
+          ]
+        },
+        {
+          "op": "run_spawned",
+          "result": null,
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001502120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 4,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [
+          7.5
+        ],
+        "spawned": 1
+      }
+    },
+    {
+      "name": "update_contact",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180280a0abfef962620002",
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180480a0abfef962620014"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              },
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180680a0abfef962620014"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getFriendDetails",
+              "request": "82210110676574467269656e6444657461696c731c191c18217561616161616161616161616161616161616161616161616161616161616161610015060000",
+              "reply": "82410101720c001b018c217561616161616161616161616161616161616161616161616161616161616161611c150a00000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180880a0abfef962620008",
+            "92410103d065000175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180a80a0abfef962620000",
+            "92410102d0600175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e080c80a0abfef9621000",
+            "92410102d0600175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e080e80a0abfef9624200"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              },
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              },
+              {
+                "type": "contact",
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "op": "unregistered"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e181080a0abfef962620010"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "update"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getFriendDetails",
+              "request": "82210110676574467269656e6444657461696c731c191c18217561616161616161616161616161616161616161616161616161616161616161610015060000",
+              "reply": "82410101720c00191c1821756262626262626262626262626262626262626262626262626262626262626262000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 8,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": true
+          },
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "profile_settings",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "save_flow",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d07800018e080280a0abfef9620204"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "profile"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150600",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828024d65480568656c6c6f0000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821753030303030303030303030303030303030303030303030303030303030303030001506120000",
+              "reply": "82410101720c00191c182175303030303030303030303030303030303030303030303030303030303030303015021c28084e616d6520753030001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d07d0000018e180480a0abfef96202040d6f746865722d70726f66696c65",
+            "92410102d04000010e0680a0abfef96206",
+            "92410102d04000010e0880a0abfef962a401"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "profile"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150600",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828024d65480568656c6c6f0000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180a80a0abfef96204008002",
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180c80a0abfef962040010"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "profile"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d0670175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e180e80a0abfef962040004",
+            "92410102d067017500000000000000000000000000000000018e181080a0abfef962040004"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "contact",
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "op": "profile"
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getTargetProfiles",
+              "request": "8221011167657454617267657450726f66696c65731c191c18217561616161616161616161616161616161616161616161616161616161616161610015060000",
+              "reply": "82410101720c00191c18217561616161616161616161616161616161616161616161616161616161616161612c28034e65772c180273740000000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06800018e201280a0abfef962480833331e31301e3333"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "settings",
+                "attributes": [
+                  33,
+                  10,
+                  33
+                ]
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettingsAttributes2",
+              "request": "8221011667657453657474696e677341747472696275746573322a25421400",
+              "reply": "82410101720c00017a0000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d06800018e201480a0abfef962480531301e3132",
+            "92410103d0694000018e181680a0abfef962ec0101780179",
+            "92410102d04000010e1880a0abfef9629201"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "config",
+          "key": "function.premium.common.service",
+          "value": "Y",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "config",
+          "key": "function.premium.common.subprofile.enabled",
+          "value": "Y",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "subscription",
+          "key": "active",
+          "value": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d04000010e1a80a0abfef96202"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 13,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "New",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND",
+              "statusMessage": "st"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {
+            "active": true
+          }
+        },
+        "profile": {
+          "mid": "u00000000000000000000000000000000",
+          "displayName": "Me",
+          "statusMessage": "hello"
+        },
+        "e2ee_enable": true,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [
+          7.5,
+          7.5
+        ],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "uen",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "uen",
+          "now": 1000000,
+          "response": "82410101720c003c1b055c16151616001600001e151e16001602002a152a000815081600161416001100ce0f15ce0f00169a01001c19258080100216b001000000",
+          "result": null,
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 77,
+          "individual_revision": 88
+        },
+        "uen": {
+          "CHANNEL_INFO_REFRESH": 1000000,
+          "CONFIGURATION": 1000000,
+          "EXTENDED_PROFILE": 1000000,
+          "HOME_NOTIFICATION_ITEM_EXIST": 0,
+          "USER_SETTINGS": 1000001
+        },
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "reactions",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "100",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 10,
+            "contentType": 0,
+            "text": "hi",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d07d0000018e1802de019602c801577b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161222c202263757272223a207b22707265646566696e65645265616374696f6e54797065223a20337d7d"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "reaction",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100",
+                "member": "u00000000000000000000000000000000",
+                "reaction": "love"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d07d200175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e3804bc039802c801b7017b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161222c202263757272223a207b22706169645265616374696f6e54797065223a207b2270726f647563744964223a2022702f31222c2022656d6f6a694964223a20226531222c20227265736f7572636554797065223a20322c202276657273696f6e223a20312e302c202278223a20225c75323032385c74222c202266223a20322e35652d30377d7d7d00"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "reaction",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "reaction": "custom",
+                "custom": "{\"paidReactionType\":{\"productId\":\"p\\/1\",\"emojiId\":\"e1\",\"resourceType\":2,\"version\":1,\"x\":\"\\u2028\\t\",\"f\":2.5e-07}}"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d07d200175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e38069a059802c801597b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161222c202263757272223a207b22707265646566696e65645265616374696f6e54797065223a202237227d7d00"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "reaction",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100",
+                "member": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "reaction": "omg"
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d07d0000018e180880a0abfef9629602c801307b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161227d"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "reaction",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "100",
+                "member": "u00000000000000000000000000000000",
+                "removed": true
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d07d0000018e180a80a0abfef9629602c801027b7d",
+          "result": {
+            "error": "ValueError"
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d07d0000018e180a80a0abfef9629602c8010178",
+          "result": {
+            "error": "ValueError"
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d07d0000018e180a80a0abfef9629602c80100",
+          "result": {
+            "error": "ValueError"
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d0694000018e180a80a0abfef962960203616263577b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161222c202263757272223a207b22707265646566696e65645265616374696f6e54797065223a20327d7d",
+          "result": {
+            "error": "ValueError"
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d07d0000018e180a80a0abfef9629802c801577b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161222c202263757272223a207b22707265646566696e65645265616374696f6e54797065223a20327d7d",
+          "result": {
+            "error": "ValueError"
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d0694000018e180a80a0abfef96296020130307b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161227d",
+          "result": {
+            "event": null
+          },
+          "log": []
+        },
+        {
+          "op": "handle",
+          "operation": "92410103d0694000018e180a80a0abfef9629602022d31307b22636861744d6964223a2022756161616161616161616161616161616161616161616161616161616161616161227d",
+          "result": {
+            "event": null
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "hi",
+            "last_message_id": "100",
+            "last_created_time": 10,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": "100",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 10,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {},
+              "_reactions": [
+                {
+                  "member_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "reaction_time_millis": 333,
+                  "reaction_type": "omg",
+                  "custom_reaction": null
+                }
+              ]
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 4,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "failed_delivery",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "10",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "hi",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "11",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 200,
+            "contentType": 0,
+            "text": "mine",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "12",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 300,
+            "contentType": 1,
+            "text": null,
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "clear_unread",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "read_up": "12",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380280a0abfef9629c02001613",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380480a0abfef9629c02001813"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message_failed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "11",
+                "resendable": false
+              },
+              {
+                "type": "message_failed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "12",
+                "resendable": true
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "20",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 400,
+            "contentType": 0,
+            "text": "theirs",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "21",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 410,
+            "contentType": 0,
+            "text": "x",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "unsend",
+          "id": "21",
+          "kind": "UNSENT",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "22",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 420,
+            "contentType": 4,
+            "text": null,
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "23",
+            "from": "u00000000000000000000000000000000",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "createdTime": 430,
+            "contentType": 6,
+            "text": null,
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380680a0abfef9629c02002825",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380880a0abfef9629c02002a27",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380a80a0abfef9629c02002c29",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380c80a0abfef9629c02002e2b",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e380e80a0abfef9629c02002e27",
+            "92410103d069f800018e381080a0abfef9629c0201202e29",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e381280a0abfef9629c0200c601c101",
+            "92410103d067e00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e381480a0abfef9629c02002e29"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message_failed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message_id": "23",
+                "resendable": true
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "message": {
+            "id": "30",
+            "from": "u00000000000000000000000000000000",
+            "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "toType": 0,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "y",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "unregistered",
+          "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "value": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e00175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e381680a0abfef9629c02003c39"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "unregistered",
+          "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "value": null,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "value": {
+            "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "capableBuddy": true
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e00175bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb018e381880a0abfef9629c02003c39"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "c11111111111111111111111111111111",
+          "message": {
+            "id": "40",
+            "from": "u00000000000000000000000000000000",
+            "to": "c11111111111111111111111111111111",
+            "toType": 2,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "g",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c11111111111111111111111111111111",
+          "value": {
+            "chatMid": "c11111111111111111111111111111111",
+            "_membership": "INVITED"
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0016311111111111111111111111111111111018e381a80a0abfef9629c0200504d"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c11111111111111111111111111111111",
+          "value": {
+            "chatMid": "c11111111111111111111111111111111",
+            "_membership": "MEMBER"
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0016311111111111111111111111111111111018e381c80a0abfef9629c0200504d"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message_failed",
+                "chat_id": "c11111111111111111111111111111111",
+                "message_id": "40",
+                "resendable": false
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "r22222222222222222222222222222222",
+          "message": {
+            "id": "50",
+            "from": "u00000000000000000000000000000000",
+            "to": "r22222222222222222222222222222222",
+            "toType": 1,
+            "createdTime": 100,
+            "contentType": 0,
+            "text": "r",
+            "contentMetadata": {}
+          },
+          "count_unread": false,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0017222222222222222222222222222222222018e381e80a0abfef9629c02006461"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "local_put",
+          "section": "rooms",
+          "key": "r22222222222222222222222222222222",
+          "value": {
+            "mid": "r22222222222222222222222222222222",
+            "memberMids": [
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ]
+          },
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d067e0017222222222222222222222222222222222018e382080a0abfef9629c02006461"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message_failed",
+                "chat_id": "r22222222222222222222222222222222",
+                "message_id": "50",
+                "resendable": false
+              }
+            ]
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "r22222222222222222222222222222222",
+            "type": 2,
+            "last_from_mid": null,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "u00000000000000000000000000000000",
+            "last_message": "[type 4]",
+            "last_message_id": "22",
+            "last_created_time": 420,
+            "message_count": 2,
+            "read_message_count": 1,
+            "read_up": "10",
+            "is_archived": false
+          },
+          {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": 1,
+            "last_from_mid": "u00000000000000000000000000000000",
+            "last_message": "y",
+            "last_message_id": "30",
+            "last_created_time": 100,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": null,
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": "<failed>",
+              "contentType": 6,
+              "text": null,
+              "contentMetadata": {
+                "FAILED_MESSAGE_ID": "23",
+                "FAILED_MESSAGE_RESENDABLE": "2",
+                "FAILED_MESSAGE_CREATED_TIME_MILLIS": "430"
+              },
+              "_status": "FAILED",
+              "_failedMessageId": "23"
+            },
+            {
+              "id": null,
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": "<failed>",
+              "contentType": 1,
+              "text": null,
+              "contentMetadata": {
+                "FAILED_MESSAGE_ID": "12",
+                "FAILED_MESSAGE_RESENDABLE": "2",
+                "FAILED_MESSAGE_CREATED_TIME_MILLIS": "300",
+                "OBSCOPY_ID": "12",
+                "OBSCOPY_FROM": "LINE"
+              },
+              "_status": "FAILED",
+              "_failedMessageId": "12"
+            },
+            {
+              "id": null,
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": "<failed>",
+              "contentType": 0,
+              "text": "mine",
+              "contentMetadata": {
+                "FAILED_MESSAGE_ID": "11",
+                "FAILED_MESSAGE_RESENDABLE": "1",
+                "FAILED_MESSAGE_CREATED_TIME_MILLIS": "200"
+              },
+              "_status": "FAILED",
+              "_failedMessageId": "11"
+            },
+            {
+              "id": "22",
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": 420,
+              "contentType": 4,
+              "text": null,
+              "contentMetadata": {}
+            },
+            {
+              "id": "21",
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "createdTime": 410,
+              "contentType": 0,
+              "contentMetadata": {},
+              "_unsent": "UNSENT"
+            },
+            {
+              "id": "20",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 400,
+              "contentType": 0,
+              "text": "theirs",
+              "contentMetadata": {}
+            },
+            {
+              "id": "10",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 100,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          ],
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": [
+            {
+              "id": "30",
+              "from": "u00000000000000000000000000000000",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "createdTime": 100,
+              "contentType": 0,
+              "text": "y",
+              "contentMetadata": {}
+            }
+          ],
+          "c11111111111111111111111111111111": [
+            {
+              "id": null,
+              "from": "u00000000000000000000000000000000",
+              "to": "c11111111111111111111111111111111",
+              "toType": 2,
+              "createdTime": "<failed>",
+              "contentType": 0,
+              "text": "g",
+              "contentMetadata": {
+                "FAILED_MESSAGE_ID": "40",
+                "FAILED_MESSAGE_RESENDABLE": "1",
+                "FAILED_MESSAGE_CREATED_TIME_MILLIS": "100"
+              },
+              "_status": "FAILED",
+              "_failedMessageId": "40"
+            }
+          ],
+          "r22222222222222222222222222222222": [
+            {
+              "id": null,
+              "from": "u00000000000000000000000000000000",
+              "to": "r22222222222222222222222222222222",
+              "toType": 1,
+              "createdTime": "<failed>",
+              "contentType": 0,
+              "text": "r",
+              "contentMetadata": {
+                "FAILED_MESSAGE_ID": "50",
+                "FAILED_MESSAGE_RESENDABLE": "1",
+                "FAILED_MESSAGE_CREATED_TIME_MILLIS": "100"
+              },
+              "_status": "FAILED",
+              "_failedMessageId": "50"
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 16,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "capableBuddy": true
+            }
+          },
+          "unregistered": {},
+          "groups": {
+            "c11111111111111111111111111111111": {
+              "chatMid": "c11111111111111111111111111111111",
+              "_membership": "MEMBER"
+            }
+          },
+          "rooms": {
+            "r22222222222222222222222222222222": {
+              "mid": "r22222222222222222222222222222222",
+              "memberMids": [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              ]
+            }
+          },
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "failed_send",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a7000019e180280a0abfef9626c0e03494f53a401",
+            "92410103d05a7000019e180480a0abfef9626c0e07616e64726f6964a401"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 11,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a7000019e180680a0abfef9626c1607414e44524f4944a401",
+            "92410103d05a7000019e180880a0abfef9626c1607414e44524f4944a401"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "send_failed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "seq": 11,
+                "code": 82,
+                "resend": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "e2ee_error",
+              "code": 82,
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "result": true
+            }
+          ]
+        },
+        {
+          "op": "respond",
+          "seq": 11,
+          "result": {
+            "decision": {
+              "resend": true,
+              "code": 82
+            }
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 12,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a7000019e180a80a0abfef9626c1807414e44524f494414"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "send_failed",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "seq": 12,
+                "code": 10,
+                "resend": false
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "respond",
+          "seq": 12,
+          "result": {
+            "decision": {
+              "failed": 10
+            }
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 13,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "respond",
+          "seq": 13,
+          "result": {
+            "decision": null
+          },
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a7000019e180c80a0abfef9626c1a07414e44524f4944a401"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 14,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d05d91e51ac002750000000000000000000000000000000075aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa019e80400e80a0abfef962321cbe8812000100b4010201740000"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "message": {
+                  "from": "u00000000000000000000000000000000",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "90",
+                  "createdTime": 1,
+                  "text": "t",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": false
+              }
+            ]
+          },
+          "log": []
+        },
+        {
+          "op": "respond",
+          "seq": 14,
+          "result": {
+            "decision": null
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 15,
+          "to": "c11111111111111111111111111111111",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a7000019e181080a0abfef9626c1e07414e44524f4944a601"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "send_failed",
+                "chat_id": "c11111111111111111111111111111111",
+                "seq": 15,
+                "code": 83,
+                "resend": false
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "e2ee_error",
+              "code": 83,
+              "to": "c11111111111111111111111111111111",
+              "result": null
+            }
+          ]
+        },
+        {
+          "op": "respond",
+          "seq": 15,
+          "result": {
+            "decision": {
+              "failed": 83
+            }
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 16,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410103d05a5000019e181280a0abfef9626c2007414e44524f49440178"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": []
+        },
+        {
+          "op": "respond",
+          "seq": 16,
+          "result": {
+            "decision": null
+          },
+          "log": []
+        },
+        {
+          "op": "register",
+          "seq": 21,
+          "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "claim",
+          "seq": 21,
+          "result": {
+            "claimed": true
+          },
+          "log": []
+        },
+        {
+          "op": "claim",
+          "seq": 21,
+          "result": {
+            "claimed": false
+          },
+          "log": []
+        },
+        {
+          "op": "decide",
+          "seq": 21,
+          "decision": 91,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "respond",
+          "seq": 21,
+          "result": {
+            "decision": {
+              "failed": 91
+            }
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "u00000000000000000000000000000000",
+            "last_message": "t",
+            "last_message_id": "90",
+            "last_created_time": 1,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "90",
+              "createdTime": 1,
+              "text": "t",
+              "contentType": 0,
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 9,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [
+          7.5
+        ],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "key_backup",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "key_backup",
+          "keys": [
+            1234,
+            1300
+          ],
+          "result": {
+            "result": "master key is null but reached here unexpectedly.",
+            "sleeps": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601292c1c16a41300001c16a81400000000",
+              "reply": "82410101720c00190c0000"
+            }
+          ]
+        },
+        {
+          "op": "key_backup",
+          "keys": [
+            1
+          ],
+          "result": {
+            "result": "validate lifetime key backup failed",
+            "sleeps": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601291c1c160200000000",
+              "reply": "82410101721c151418000000"
+            }
+          ]
+        },
+        {
+          "op": "key_backup",
+          "keys": [],
+          "result": {
+            "result": "validate lifetime key backup failed",
+            "sleeps": [
+              1,
+              2,
+              4
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601290c0000",
+              "reply": "82410101721c150418000000"
+            },
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601290c0000",
+              "reply": "82410101721c150418000000"
+            },
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601290c0000",
+              "reply": "82410101721c150418000000"
+            },
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601290c0000",
+              "reply": "82410101721c150418000000"
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d04000010e0280a0abfef962b202"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/LKBS4",
+              "method": "validateLifetimeKeyBackup",
+              "request": "8221011976616c69646174654c69666574696d654b65794261636b75702c1601290c0000",
+              "reply": "82410101720c000000"
+            }
+          ]
+        },
+        {
+          "op": "local_put",
+          "section": "lifetimeE2eeKeyStore",
+          "key": "initial_backup_key_byte_array",
+          "value": "x",
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "key_backup",
+          "keys": [],
+          "result": {
+            "error": "RuntimeError"
+          },
+          "log": []
+        }
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 1,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {
+            "has_master_key_conflict": true,
+            "has_key_backup_header_mismatch": false,
+            "has_no_backup_error": false,
+            "last_master_key_conflict_ignored_timestamp": -1,
+            "initial_backup_key_byte_array": "x"
+          },
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "features",
+      "mid": "u00000000000000000000000000000000",
+      "e2ee": false,
+      "steps": [
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "70",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 10,
+            "contentType": 2,
+            "text": null,
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "add_message",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "message": {
+            "id": "71",
+            "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "to": "u00000000000000000000000000000000",
+            "toType": 0,
+            "createdTime": 11,
+            "contentType": 0,
+            "text": "t",
+            "contentMetadata": {}
+          },
+          "count_unread": true,
+          "result": null,
+          "log": []
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410102d07800018e200280a0abfef9625a8c01",
+            "92410102d07800018e200480a0abfef9625a8e01",
+            "92410102d07800018e200680a0abfef9625a9001",
+            "92410103d05a0000018e090880a0abfef96276022d7b2266726f6d223a2022756262626262626262626262626262626262626262626262626262626262626262227d",
+            "92410102d06800018e080a80a0abfef962762d7b2266726f6d223a2022756262626262626262626262626262626262626262626262626262626262626262227d",
+            "92410102d06800018e080c80a0abfef96276046e6f7065",
+            "92410102d06800018e080e80a0abfef96276035b315d",
+            "92410102d06800018e081080a0abfef962762d7b2266726f6d223a2022756262626262626262626262626262626262626262626262626262626262626262227d",
+            "92410103d067a0016311111111111111111111111111111111018e381280a0abfef9623c000a0163",
+            "92410102d0600175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e081480a0abfef9628c0200"
+          ],
+          "result": {
+            "events": []
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_from_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "last_message": "t",
+            "last_message_id": "71",
+            "last_created_time": 11,
+            "message_count": 2,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "id": "71",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 11,
+              "contentType": 0,
+              "text": "t",
+              "contentMetadata": {}
+            },
+            {
+              "id": "70",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "createdTime": 10,
+              "contentType": 2,
+              "text": null,
+              "contentMetadata": {}
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 10,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": null,
+        "sleeps": [],
+        "spawned": 0
+      }
+    },
+    {
+      "name": "e2ee",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "e2ee": true,
+      "steps": [
+        {
+          "op": "apply",
+          "ops": [
+            "92410105d076478d6c0275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb75aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400280a0abfef96234be8052000100e807d00f0001880b6532656556657273696f6e013258101f3f5f7f9fbfdfff1f3f5f7f9fbfdfff24575314a418c42a46a539a8fecee5ad5f41475422ad9c27849af28ae560330d54b3f286230c00000000000000010f2f4f6f0400000016040000000b"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "500",
+                  "createdTime": 1000,
+                  "contentType": 0,
+                  "contentMetadata": {
+                    "e2eeVersion": "2"
+                  },
+                  "chunks": [],
+                  "text": "加密 hi"
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            },
+            {
+              "kind": "key",
+              "method": "negotiateE2EEPublicKey",
+              "args": [
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ],
+              "answer": {
+                "ok": {
+                  "allowedTypes": [
+                    0,
+                    15
+                  ],
+                  "publicKey": {
+                    "keyId": 22,
+                    "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+                  },
+                  "specVersion": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "apply",
+          "ops": [
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb75aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400480a0abfef96234be8812000100ea07981105706c61696e0000",
+            "92410106d07647946b000275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb75aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400680a0abfef96234be8812000100ec07e01203696d670200",
+            "92410105d076478d6c0275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb75aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400880a0abfef962be02be8052000100e807d00f0002880b6532656556657273696f6e01320c555044415445445f54494d45013358101f3f5f7f9fbfdfff1f3f5f7f9fbfdfff24575314a418c42a46a539a8fecee5ad5f41475422ad9c27849af28ae560330d54b3f286230c00000000000000010f2f4f6f0400000016040000000b",
+            "92410105d076478d6c0275bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb75aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa018e80400a80a0abfef96234be8052000100ee07a8140001880b6532656556657273696f6e01325804010101010401010101040101010104010101010401010101"
+          ],
+          "result": {
+            "events": [
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "501",
+                  "createdTime": 1100,
+                  "text": "plain",
+                  "contentType": 0,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "502",
+                  "createdTime": 1200,
+                  "text": "img",
+                  "contentType": 1,
+                  "contentMetadata": {}
+                },
+                "received": true
+              },
+              {
+                "type": "edit",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message_id": "500",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "500",
+                  "createdTime": 1000,
+                  "contentType": 0,
+                  "contentMetadata": {
+                    "e2eeVersion": "2",
+                    "UPDATED_TIME": "3"
+                  },
+                  "chunks": [],
+                  "text": "加密 hi"
+                }
+              },
+              {
+                "type": "message",
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "message": {
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "toType": 0,
+                  "id": "503",
+                  "createdTime": 1300,
+                  "contentType": 0,
+                  "contentMetadata": {
+                    "e2eeVersion": "2"
+                  },
+                  "chunks": [
+                    [
+                      1,
+                      1,
+                      1,
+                      1
+                    ],
+                    [
+                      1,
+                      1,
+                      1,
+                      1
+                    ],
+                    [
+                      1,
+                      1,
+                      1,
+                      1
+                    ],
+                    [
+                      1,
+                      1,
+                      1,
+                      1
+                    ],
+                    [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  ],
+                  "_e2eeError": "E2EE private key 16843009 not available; run the native QR login again"
+                },
+                "received": true
+              }
+            ]
+          },
+          "log": [
+            {
+              "kind": "key",
+              "method": "negotiateE2EEPublicKey",
+              "args": [
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ],
+              "answer": {
+                "ok": {
+                  "allowedTypes": [
+                    0,
+                    15
+                  ],
+                  "publicKey": {
+                    "keyId": 22,
+                    "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+                  },
+                  "specVersion": 2
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": 1,
+            "last_from_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "last_message": "[type 0]",
+            "last_message_id": "503",
+            "last_created_time": 1300,
+            "message_count": 4,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": [
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "503",
+              "createdTime": 1300,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              ],
+              "_e2eeError": "E2EE private key 16843009 not available; run the native QR login again"
+            },
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "502",
+              "createdTime": 1200,
+              "text": "img",
+              "contentType": 1,
+              "contentMetadata": {}
+            },
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "501",
+              "createdTime": 1100,
+              "text": "plain",
+              "contentType": 0,
+              "contentMetadata": {}
+            },
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "500",
+              "createdTime": 1000,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "2",
+                "UPDATED_TIME": "3"
+              },
+              "chunks": [],
+              "text": "加密 hi"
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 5,
+          "global_revision": 0,
+          "individual_revision": 0
+        },
+        "uen": {},
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "messageRequestBox": {},
+          "readRanges": {},
+          "lifetimeE2eeKeyStore": {},
+          "subscription": {}
+        },
+        "profile": null,
+        "e2ee_enable": false,
+        "flows": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": false,
+          "c11111111111111111111111111111111": false,
+          "r22222222222222222222222222222222": false
+        },
+        "negotiation": {
+          "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          }
+        },
+        "sleeps": [],
+        "spawned": 0
+      }
+    }
+  ]
+}
