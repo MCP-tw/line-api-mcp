@@ -85,7 +85,7 @@ def ff(*args):
 
 def make_videos(tmp: Path) -> dict:
     src = {}
-    base = ["-c:v", "libx264", "-preset", "ultrafast", "-threads", "1", "-b:v", "150k"]
+    base = ["-c:v", "libx264", "-preset", "ultrafast", "-threads", "1", "-pix_fmt", "yuv420p", "-b:v", "150k"]
     aac = ["-c:a", "aac", "-b:a", "64k"]
     ff("-f", "lavfi", "-i", "testsrc=size=1280x720:rate=60", "-f", "lavfi", "-i",
        "sine=frequency=440:sample_rate=44100", "-ac", "2", *aac, "-shortest", "-t", "1", *base,
