@@ -278,9 +278,9 @@ function.e2ee == \"Y\" are both needed"
             let sent_msg = match e2ee {
                 Some(mut e2ee) => {
                     if force {
-                        e2ee.negotiate(&self.session, to, true)?;
+                        e2ee.negotiate(&*self.session, to, true)?;
                     }
-                    e2ee.encrypt_message(&self.session, &msg)?
+                    e2ee.encrypt_message(&*self.session, &msg)?
                 }
                 None => msg.clone(),
             };
@@ -357,6 +357,10 @@ function.e2ee == \"Y\" are both needed"
         unreachable!()
     }
 
+    pub fn resend_after_e2ee_error(&self, code: i64, to: &str) -> Option<bool> {
+        self.handle_e2ee_error(Some(code), to, 0).ok().flatten()
+    }
+
     fn handle_e2ee_error(&self, code: Option<i64>, to: &str, depth: u32) -> Result<Option<bool>> {
         if depth > 3 {
             return Ok(None);
@@ -404,7 +408,7 @@ function.e2ee == \"Y\" are both needed"
             }
             RECREATE_GROUP_KEY => {
                 let Some(mut e2ee) = self.e2ee() else { return Ok(None) };
-                match e2ee.register_group_key(&self.session, to) {
+                match e2ee.register_group_key(&*self.session, to) {
                     Ok(_) => Ok(Some(false)),
                     Err(E2eeError::OwnKeyMissing(_)) => {
                         e2ee.drop_own_key();
@@ -552,7 +556,7 @@ function.e2ee == \"Y\" are both needed"
             return false;
         }
         self.e2ee()
-            .and_then(|mut e| e.negotiate(&self.session, chat, false).ok())
+            .and_then(|mut e| e.negotiate(&*self.session, chat, false).ok())
             .flatten()
             .is_some()
     }

@@ -32,11 +32,7 @@ pub fn handle(request: &Value) -> Option<Value> {
         "ping" => result(id, json!({})),
         "tools/list" => result(id, json!({"tools": []})),
         "tools/call" => {
-            let text = match line_sdk::open_account() {
-                Ok(_) => "not implemented yet".to_string(),
-                Err(e) => e.message,
-            };
-            result(id, json!({"content": [{"type": "text", "text": text}], "isError": true}))
+            result(id, json!({"content": [{"type": "text", "text": "not implemented yet"}], "isError": true}))
         }
         _ => error(id, -32601, "Method not found"),
     })

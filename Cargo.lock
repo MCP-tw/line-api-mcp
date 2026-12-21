@@ -697,8 +697,14 @@ dependencies = [
 name = "line-sdk"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "hex",
  "line-android",
  "line-core",
+ "line-store",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
