@@ -52,3 +52,44 @@ fn cover_art_is_found() {
     assert_eq!((image.width(), image.height()), (64, 48));
     assert!(mp4::cover(&file("land_audio.mp4")).is_none());
 }
+
+fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    [&(body.len() as u32 + 8).to_be_bytes()[..], kind, body].concat()
+}
+
+fn parse_all(data: &[u8]) {
+    let _ = mp4::audio_duration_ms(data);
+    let _ = mp4::has_video(data);
+    let _ = mp4::faststart(data);
+    let _ = mp4::probe(data);
+    let _ = mp4::sync_frame_seconds(data, 1.0);
+    let _ = mp4::cover(data);
+    let _ = mp4::video_format(data);
+    let _ = mp4::audio_format(data);
+}
+
+#[test]
+fn malformed_files_do_not_panic() {
+    let hdlr = bx(b"hdlr", &[0; 12]);
+    for empty in [b"tkhd", b"elst", b"mdhd"] {
+        let mdia = |tail: &[u8]| bx(b"mdia", &[&hdlr[..], tail].concat());
+        let trak = match empty {
+            b"tkhd" => bx(
+                b"trak",
+                &[mdia(&bx(b"mdhd", &[0; 24])), bx(b"tkhd", &[])].concat(),
+            ),
+            b"elst" => bx(
+                b"trak",
+                &[mdia(&bx(b"mdhd", &[0; 24])), bx(b"edts", &bx(b"elst", &[]))].concat(),
+            ),
+            _ => bx(b"trak", &mdia(&bx(b"mdhd", &[]))),
+        };
+        parse_all(&[bx(b"ftyp", b"isom"), bx(b"moov", &trak)].concat());
+    }
+    for name in ["land_audio.mp4", "rot90.mp4", "mono.mov"] {
+        let data = file(name);
+        for end in (0..data.len()).step_by(97) {
+            parse_all(&data[..end]);
+        }
+    }
+}
