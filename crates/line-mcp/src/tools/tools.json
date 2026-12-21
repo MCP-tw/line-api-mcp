@@ -781,7 +781,7 @@
    "openWorldHint": true,
    "readOnlyHint": true
   },
-  "description": "Look at a sticker's picture (Android login). Give exactly one form: chat_id + message_id (a\n    sticker message) or package_id + sticker_id (a sticker of an owned package, to look at it before\n    sending it with line_send_sticker). Only when the sticker has no description yet (\"described\":\n    false) and what it shows matters; then save it with line_describe_sticker so it is never looked at\n    again. Fetched once from LINE's sticker CDN like the app does, then kept in ~/.line-client/stickers/.\n    Animated stickers show their first frame.",
+  "description": "Look at a sticker's picture (Android login). Give exactly one form: chat_id + message_id (a\n    sticker message) or package_id + sticker_id (a sticker of an owned package, to look at it before\n    sending it with line_send_sticker). Only when the sticker has no description yet (\"described\":\n    false) and what it shows matters; then save it with line_describe_sticker so it is never looked at\n    again. Fetched once from LINE's sticker CDN like the app does, then kept in ~/.line-client/line.db.\n    Animated stickers show their first frame.",
   "inputSchema": {
    "properties": {
     "chat_id": {
@@ -874,7 +874,7 @@
    "openWorldHint": true,
    "readOnlyHint": true
   },
-  "description": "List the sticker packages the user's account owns (Android login): package_id, name, type\n    (static / animation / sound / ...; text stickers are not sendable). Cached locally in\n    ~/.line-client/stickers.db; refresh=true asks LINE again. Next: line_list_package_stickers.",
+  "description": "List the sticker packages the user's account owns (Android login): package_id, name, type\n    (static / animation / sound / ...; text stickers are not sendable). Cached locally in\n    ~/.line-client/line.db; refresh=true asks LINE again. Next: line_list_package_stickers.",
   "inputSchema": {
    "properties": {
     "refresh": {
@@ -961,7 +961,7 @@
    "openWorldHint": false,
    "readOnlyHint": false
   },
-  "description": "Save what a sticker shows, in a few words (max 200 characters), e.g. \"brown bear bowing,\n    text: 謝謝\". From then on messages with this sticker read \"[sticker: <description>]\", so it\n    never has to be looked at again. Only describe a sticker after seeing its picture\n    (line_get_sticker_image); correct a wrong description by calling this again. Stored locally in\n    ~/.line-client/stickers.db, shared by every platform and account; nothing is sent to LINE.",
+  "description": "Save what a sticker shows, in a few words (max 200 characters), e.g. \"brown bear bowing,\n    text: 謝謝\". From then on messages with this sticker read \"[sticker: <description>]\", so it\n    never has to be looked at again. Only describe a sticker after seeing its picture\n    (line_get_sticker_image); correct a wrong description by calling this again. Stored locally in\n    ~/.line-client/line.db, shared by every platform and account; nothing is sent to LINE.",
   "inputSchema": {
    "properties": {
     "package_id": {

@@ -34,7 +34,7 @@ use crate::Result;
 
 const EVENTS_STOP: Duration = Duration::from_secs(5);
 const CACHE_SOURCE: &str =
-    "local database android_local.db (full sync, push stream and messages sent here)";
+    "local database line.db (full sync, push stream and messages sent here)";
 
 fn ttl(name: &str, default: f64) -> Duration {
     let secs = std::env::var(name)
