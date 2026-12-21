@@ -7603,6 +7603,412 @@
         "obs_cache": {},
         "media_flow": {}
       }
+    },
+    {
+      "name": "talk_forward_v1",
+      "setup": {
+        "config": {},
+        "obs_cache": [],
+        "media_flow": [],
+        "refusal": null,
+        "density": null
+      },
+      "calls": [
+        {
+          "op": "talk_forward",
+          "from": "u11111111111111111111111111111111",
+          "to": "c22222222222222222222222222222222",
+          "message": {
+            "id": "3001",
+            "contentType": 1,
+            "contentMetadata": {}
+          }
+        },
+        {
+          "op": "talk_forward",
+          "from": "u11111111111111111111111111111111",
+          "to": "c22222222222222222222222222222222",
+          "message": {
+            "id": "3002",
+            "contentType": 2,
+            "contentMetadata": {
+              "DURATION": "12345"
+            }
+          }
+        },
+        {
+          "op": "talk_forward",
+          "from": "c22222222222222222222222222222222",
+          "to": "u11111111111111111111111111111111",
+          "message": {
+            "id": "3003",
+            "contentType": 14,
+            "contentMetadata": {
+              "FILE_NAME": "r.pdf",
+              "FILE_SIZE": "10"
+            }
+          }
+        }
+      ],
+      "results": [
+        {
+          "ok": {
+            "id": "70001",
+            "createdTime": "1800000000000",
+            "flow": 1,
+            "content_type": 1,
+            "contentMetadata": {},
+            "notes": [
+              "forwarded via OBS V1 copy.obs"
+            ]
+          }
+        },
+        {
+          "ok": {
+            "id": "70002",
+            "createdTime": "1800000000000",
+            "flow": 1,
+            "content_type": 2,
+            "contentMetadata": {
+              "DURATION": "12345"
+            },
+            "notes": [
+              "forwarded via OBS V1 copy.obs"
+            ]
+          }
+        },
+        {
+          "ok": {
+            "id": "70003",
+            "createdTime": "1800000000000",
+            "flow": 1,
+            "content_type": 14,
+            "contentMetadata": {
+              "FILE_NAME": "r.pdf",
+              "FILE_SIZE": "10"
+            },
+            "name": "r.pdf",
+            "notes": [
+              "forwarded via OBS V1 copy.obs"
+            ]
+          }
+        }
+      ],
+      "events": [
+        {
+          "kind": "rpc",
+          "path": "/S4",
+          "method": "acquireEncryptedAccessToken",
+          "body": "8221011b61637175697265456e63727970746564416363657373546f6b656e250400",
+          "reply": "8241001b61637175697265456e63727970746564416363657373546f6b656e080010333630301e4f42532d544f4b454e2d3100"
+        },
+        {
+          "kind": "copy",
+          "path": "/oa/r/talk/m/reqseq/copy.obs",
+          "headers": [
+            [
+              "x-obs-channeltype",
+              "legy"
+            ],
+            [
+              "x-obs-host",
+              "obs.line-apps.com"
+            ],
+            [
+              "x-line-access",
+              "OBS-TOKEN-1"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "content-length",
+              "442"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "{\"src\":{\"svcCode\":\"talk\",\"sid\":\"m\",\"oid\":\"3001\",\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-1\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{},\"commonHeaders\":[\"x-real-ip\"]}},\"dst\":{\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-1\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{\"reqseq\":\"1\",\"oid\":\"reqseq\",\"tomid\":\"c22222222222222222222222222222222\",\"type\":\"image\"},\"commonHeaders\":[\"x-real-ip\"]}},\"options\":{}}",
+          "timeout": 120.0,
+          "reply": {
+            "status": 401,
+            "headers": []
+          }
+        },
+        {
+          "kind": "rpc",
+          "path": "/S4",
+          "method": "acquireEncryptedAccessToken",
+          "body": "8221011b61637175697265456e63727970746564416363657373546f6b656e250400",
+          "reply": "8241001b61637175697265456e63727970746564416363657373546f6b656e080010333630301e4f42532d544f4b454e2d3200"
+        },
+        {
+          "kind": "copy",
+          "path": "/oa/r/talk/m/reqseq/copy.obs",
+          "headers": [
+            [
+              "x-obs-channeltype",
+              "legy"
+            ],
+            [
+              "x-obs-host",
+              "obs.line-apps.com"
+            ],
+            [
+              "x-line-access",
+              "OBS-TOKEN-2"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "content-length",
+              "442"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "{\"src\":{\"svcCode\":\"talk\",\"sid\":\"m\",\"oid\":\"3001\",\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{},\"commonHeaders\":[\"x-real-ip\"]}},\"dst\":{\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{\"reqseq\":\"1\",\"oid\":\"reqseq\",\"tomid\":\"c22222222222222222222222222222222\",\"type\":\"image\"},\"commonHeaders\":[\"x-real-ip\"]}},\"options\":{}}",
+          "timeout": 120.0,
+          "reply": {
+            "status": 200,
+            "headers": [
+              [
+                "x-obs-oid",
+                "70001"
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "copy",
+          "path": "/oa/r/talk/m/reqseq/copy.obs",
+          "headers": [
+            [
+              "x-obs-channeltype",
+              "legy"
+            ],
+            [
+              "x-obs-host",
+              "obs.line-apps.com"
+            ],
+            [
+              "x-line-access",
+              "OBS-TOKEN-2"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "content-length",
+              "461"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "{\"src\":{\"svcCode\":\"talk\",\"sid\":\"m\",\"oid\":\"3002\",\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{},\"commonHeaders\":[\"x-real-ip\"]}},\"dst\":{\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{\"reqseq\":\"2\",\"oid\":\"reqseq\",\"tomid\":\"c22222222222222222222222222222222\",\"type\":\"video\",\"duration\":\"12345\"},\"commonHeaders\":[\"x-real-ip\"]}},\"options\":{}}",
+          "timeout": 120.0,
+          "reply": {
+            "status": 200,
+            "headers": [
+              [
+                "x-obs-oid",
+                "70002"
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "copy",
+          "path": "/oa/r/talk/m/reqseq/copy.obs",
+          "headers": [
+            [
+              "x-obs-channeltype",
+              "legy"
+            ],
+            [
+              "x-obs-host",
+              "obs.line-apps.com"
+            ],
+            [
+              "x-line-access",
+              "OBS-TOKEN-2"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "content-type",
+              "application/json"
+            ],
+            [
+              "content-length",
+              "441"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "{\"src\":{\"svcCode\":\"talk\",\"sid\":\"m\",\"oid\":\"3003\",\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{},\"commonHeaders\":[\"x-real-ip\"]}},\"dst\":{\"relay\":{\"headers\":{\"X-Line-Access\":\"OBS-TOKEN-2\",\"X-Line-Mid\":\"u00000000000000000000000000000000\"},\"params\":{\"reqseq\":\"3\",\"oid\":\"reqseq\",\"tomid\":\"u11111111111111111111111111111111\",\"type\":\"file\"},\"commonHeaders\":[\"x-real-ip\"]}},\"options\":{}}",
+          "timeout": 120.0,
+          "reply": {
+            "status": 200,
+            "headers": [
+              [
+                "x-obs-oid",
+                "70003"
+              ]
+            ]
+          }
+        }
+      ],
+      "after": {
+        "obs_cache": {},
+        "media_flow": {}
+      }
+    },
+    {
+      "name": "talk_forward_refusals",
+      "setup": {
+        "config": {
+          "function.media.message.flow.v2.image": "Y",
+          "function.media.message.flow.v2.video": "Y",
+          "function.media.message.flow.v2.audio": "Y",
+          "function.media.message.flow.v2.file": "Y"
+        },
+        "obs_cache": [],
+        "media_flow": [
+          [
+            "u11111111111111111111111111111111",
+            {
+              "image": 2,
+              "video": 2,
+              "audio": 2,
+              "file": 2
+            },
+            1800000005000
+          ]
+        ],
+        "refusal": null,
+        "density": null
+      },
+      "calls": [
+        {
+          "op": "talk_forward",
+          "from": "u11111111111111111111111111111111",
+          "to": "u11111111111111111111111111111111",
+          "message": {
+            "id": "3001",
+            "contentType": 1,
+            "contentMetadata": {
+              "ENC_KM": "S00=",
+              "OID": "O",
+              "SID": "emi",
+              "e2eeVersion": "2"
+            }
+          }
+        },
+        {
+          "op": "talk_forward",
+          "from": "u11111111111111111111111111111111",
+          "to": "u11111111111111111111111111111111",
+          "message": {
+            "id": "3002",
+            "contentType": 1,
+            "contentMetadata": {}
+          }
+        },
+        {
+          "op": "talk_forward",
+          "from": "m33333333333333333333333333333333",
+          "to": "u11111111111111111111111111111111",
+          "message": {
+            "id": "3003",
+            "contentType": 1,
+            "contentMetadata": {}
+          }
+        },
+        {
+          "op": "talk_forward",
+          "from": "u11111111111111111111111111111111",
+          "to": "u11111111111111111111111111111111",
+          "message": {
+            "id": "x",
+            "contentType": 2,
+            "contentMetadata": {}
+          }
+        }
+      ],
+      "results": [
+        {
+          "error": "cannot forward V2 media to this chat: no E2EE keys are loaded for this account",
+          "type": "LineError"
+        },
+        {
+          "error": "cannot forward a plain (V1) media message to an encrypted (V2) chat: OBS copy requires matching flow and no local file is cached",
+          "type": "LineError"
+        },
+        {
+          "error": "forwarding to or from Square chats is not supported",
+          "type": "LineError"
+        },
+        {
+          "error": "source message has no valid server id: 'x'",
+          "type": "LineError"
+        }
+      ],
+      "events": [],
+      "after": {
+        "obs_cache": {},
+        "media_flow": {
+          "u11111111111111111111111111111111": {
+            "image": 2,
+            "video": 2,
+            "audio": 2,
+            "file": 2,
+            "expiresAt": 1800000005000
+          }
+        }
+      }
     }
   ]
 }

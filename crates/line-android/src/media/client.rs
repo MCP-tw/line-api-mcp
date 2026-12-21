@@ -272,9 +272,10 @@ impl Media {
         let id = Identity { token: &token, app: &app, ua: &ua };
         let headers = obs::copy_headers(body.len(), &id, meta);
         let timeout = Duration::from_secs_f64(obs::COPY_TIMEOUT_S);
+        let host = self.session.rpc().config().host.trim_end_matches('/').to_string();
         self.session
             .rpc()
-            .post_exact(&format!("/oa{path}"), &body, &borrowed(&headers), timeout)
+            .post_exact(&format!("{host}/oa{path}"), &body, &borrowed(&headers), timeout)
             .map_err(|e| match e.kind() {
                 io::ErrorKind::Unsupported => MediaError::Unsupported(
                     "the OBS copy goes over the legy HTTP/2 connection (s44.c); this client's transport cannot send it"

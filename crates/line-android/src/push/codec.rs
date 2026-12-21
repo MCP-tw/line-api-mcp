@@ -714,3 +714,25 @@ pub fn decode_sync_result(data: &[u8]) -> Result<BTreeMap<i32, XkValue>, SyncErr
         message: "sync failed: unknown result".to_string(),
     })
 }
+
+impl From<&XkValue> for ThriftValue {
+    fn from(v: &XkValue) -> Self {
+        match v {
+            XkValue::Bool(b) => ThriftValue::Bool(*b),
+            XkValue::Byte(n) => ThriftValue::Byte(*n),
+            XkValue::Double(d) => ThriftValue::Double(*d),
+            XkValue::I16(n) => ThriftValue::I16(*n),
+            XkValue::I32(n) => ThriftValue::I32(*n),
+            XkValue::I64(n) => ThriftValue::I64(*n),
+            XkValue::Bytes(b) => ThriftValue::Binary(b.clone()),
+            XkValue::Str(s) => ThriftValue::String(s.clone()),
+            XkValue::Struct(fields) => ThriftValue::Struct(fields.iter().map(|(id, v)| (*id as i16, v.into())).collect()),
+            XkValue::Map(entries) => ThriftValue::Map(
+                CompactType::Binary,
+                CompactType::Binary,
+                entries.iter().map(|(k, v)| (k.into(), v.into())).collect(),
+            ),
+            XkValue::List(items) => ThriftValue::List(CompactType::Binary, items.iter().map(Into::into).collect()),
+        }
+    }
+}

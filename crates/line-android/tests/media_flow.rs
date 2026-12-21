@@ -6,16 +6,16 @@ use std::time::Duration;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use image::DynamicImage;
 use line_android::config::AndroidConfig;
-use line_android::e2ee::E2ee;
 use line_android::media::os::MediaBackend;
 use line_android::media::video::{AudioSpec, TranscodeSpec, VideoInfo};
-use line_android::media::{flow, video, Media, MediaError, MessageRequest, Messenger, PreparedImage};
+use line_android::media::{video, Media, MediaError, MessageRequest, Messenger, PreparedImage};
 use line_android::session::{Clock, Params, RefreshRequired, Rpc, Session};
+use line_android::talk::Talk;
 use line_android::transport::http1::Http1Client;
 use line_android::transport::wire::Wire;
 use line_android::transport::{self, unwrap_result, Response};
 use line_core::thrift::{compact, ThriftValue};
-use line_store::{KeyPair, MediaFlow, ObsTable, Store, Tokens};
+use line_store::{MediaFlow, ObsTable, Store, Tokens};
 use serde_json::{json, Map, Value};
 use tempfile::TempDir;
 
@@ -76,10 +76,10 @@ impl Rpc for Fake {
 
     fn on_refresh_required(&self, _: RefreshRequired) {}
 
-    fn post_exact(&self, path: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
         let ev = self.0.next("copy");
         let case = &self.0.case;
-        assert_eq!(ev["path"], path, "{case}");
+        assert_eq!(format!("https://legy.line-apps.com{}", ev["path"].as_str().unwrap()), url, "{case}");
         let sent: Vec<Value> = headers.iter().map(|(k, v)| json!([k, v])).collect();
         assert_eq!(Value::Array(sent), ev["headers"], "{case}: copy headers");
         assert_eq!(ev["body"].as_str().unwrap().as_bytes(), body, "{case}: copy body");
@@ -228,6 +228,7 @@ fn error_kind(e: &MediaError) -> &'static str {
         MediaError::Denied(_) => "PermissionError",
         MediaError::NotFound(_) => "FileNotFoundError",
         MediaError::FlowFailed(_) => "MediaFlowError",
+        MediaError::Talk(_) => "LineError",
         other => panic!("unexpected error {other:?}"),
     }
 }
@@ -250,7 +251,7 @@ fn prepared(call: &Value) -> Option<Vec<PreparedImage>> {
     )
 }
 
-fn run_call(media: &Media, talk: &Fake, call: &Value) -> Result<Value, MediaError> {
+fn run_call(media: &Media, talk: &Fake, client: &Talk, call: &Value) -> Result<Value, MediaError> {
     let to = call["to"].as_str().unwrap_or_default();
     let original = call["original"].as_bool().unwrap_or(true);
     if let Some(images) = prepared(call) {
@@ -288,6 +289,9 @@ fn run_call(media: &Media, talk: &Fake, call: &Value) -> Result<Value, MediaErro
             Ok(out)
         }
         "forward" => Ok(serde_json::to_value(media.forward(talk, &call["message"], to)?).unwrap()),
+        "talk_forward" => client
+            .forward_message(call["from"].as_str().unwrap(), &call["message"], to)
+            .map_err(|e| MediaError::Talk(Box::new(e))),
         op => panic!("op {op}"),
     }
 }
@@ -334,7 +338,8 @@ fn run_case(c: &Value) {
     let fake = Fake(shared.clone());
     let clock = Arc::new(TestClock(Mutex::new(fixture()["now"].as_f64().unwrap())));
     let tokens = Tokens { mid: Some(me().into()), auth_token: Some("TOKEN".into()), ..Tokens::default() };
-    let session = Session::new(store.clone(), Arc::new(fake.clone()), tokens).unwrap().with_clock(clock.clone());
+    let session = Session::new(store.clone(), Arc::new(fake.clone()), tokens.clone()).unwrap().with_clock(clock.clone());
+    let talk_session = Session::new(store.clone(), Arc::new(fake.clone()), tokens).unwrap().with_clock(clock.clone());
     let wire_shared = shared.clone();
     let http = Http1Client::with_connector(Box::new(move |scheme, host, _| {
         Ok(Box::new(ObsWire {
@@ -345,7 +350,7 @@ fn run_case(c: &Value) {
         }) as Box<dyn Wire>)
     }));
     let counter = Mutex::new(0u8);
-    let media = Media::new(Arc::new(session))
+    let media = Arc::new(Media::new(Arc::new(session))
         .with_http(http)
         .with_backend(&BACKEND)
         .with_clock(clock.clone())
@@ -355,12 +360,14 @@ fn run_case(c: &Value) {
                 *b = *n;
                 *n = n.wrapping_add(1);
             }
-        });
+        }));
+    let mut client = Talk::new(talk_session, None);
+    client.set_media_forward(media.clone());
     for (call, want) in c["calls"].as_array().unwrap().iter().zip(c["results"].as_array().unwrap()) {
         if let Some(now) = call["now"].as_f64() {
             *clock.0.lock().unwrap() = now;
         }
-        match run_call(&media, &fake, call) {
+        match run_call(&media, &fake, &client, call) {
             Ok(got) => {
                 let ok = want.get("ok").unwrap_or_else(|| panic!("{name}: expected error {want}, got {got}"));
                 assert_eq!(without_nulls(&got), without_nulls(ok), "{name}");
@@ -405,23 +412,3 @@ fn flows_match_python() {
     }
 }
 
-#[test]
-fn v2_refusal_reasons() {
-    let dir = TempDir::new().unwrap();
-    let store = Store::open_with_key(dir.path().join("line.db"), &[7; 32]).unwrap();
-    let key = KeyPair { key_id: 1, version: 1, public_key: vec![1; 32], private_key: vec![2; 32], created_time: 0 };
-    store.e2ee_keys(me()).save(&[key]).unwrap();
-    let local = store.local(me());
-    local.put("e2eeNegotiation", "uplain", Some(&Value::Null)).unwrap();
-    local.put("e2eeNegotiation", "uimage", Some(&json!({"specVersion": 2, "allowedTypes": [0, 1], "keyId": 3}))).unwrap();
-    let e2ee = E2ee::load(store, me()).unwrap();
-    assert_eq!(flow::v2_refusal(None, true, "u1", 1).unwrap(), "no E2EE keys are loaded for this account");
-    assert_eq!(flow::v2_refusal(Some(&e2ee), false, "u1", 1).unwrap(), "E2EE is off for this account");
-    assert_eq!(flow::v2_refusal(Some(&e2ee), true, "u1", 1), None);
-    assert_eq!(flow::v2_refusal(Some(&e2ee), true, "uplain", 1).unwrap(), "the chat negotiated as not encrypted");
-    assert_eq!(flow::v2_refusal(Some(&e2ee), true, "uimage", 1), None);
-    assert_eq!(
-        flow::v2_refusal(Some(&e2ee), true, "uimage", 14).unwrap(),
-        "the chat's E2EE negotiation does not allow content type 14"
-    );
-}

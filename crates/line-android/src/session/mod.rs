@@ -14,7 +14,7 @@ use thiserror::Error;
 
 use crate::compact::{self, CompactError, CompactReply};
 use crate::config::{AndroidConfig, TALK_PATH};
-use crate::transport::{self, NativeError, Response, Transport};
+use crate::transport::{self, NativeError, Response, Transport, READ_TIMEOUT};
 
 pub use refresh::SavedState;
 pub use settings::{bulk_setting_chunks, Configurations, BULK_SETTING_KEYS};
@@ -49,8 +49,8 @@ impl From<NativeError> for Error {
     }
 }
 
-impl From<std::io::Error> for Error {
-    fn from(e: std::io::Error) -> Self {
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self {
         Self::Call(transport::Error::Io(e))
     }
 }
@@ -92,8 +92,11 @@ pub trait Rpc: Send + Sync {
 
     fn on_refresh_required(&self, f: RefreshRequired);
 
-    fn post_exact(&self, path: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
-        let _ = (path, body, headers, timeout);
+    fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> io::Result<Response> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+
+    fn post_exact(&self, _url: &str, _body: &[u8], _headers: &[(&str, &str)], _timeout: Duration) -> io::Result<Response> {
         Err(io::ErrorKind::Unsupported.into())
     }
 }
@@ -121,8 +124,12 @@ impl Rpc for Transport {
         self.set_on_refresh_required(f);
     }
 
-    fn post_exact(&self, path: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
-        self.client.post_exact(&format!("{}{path}", self.host), body, headers, Some(timeout))
+    fn get(&self, url: &str, headers: &[(&str, &str)]) -> io::Result<Response> {
+        self.client.get(url, headers, Some(READ_TIMEOUT))
+    }
+
+    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+        self.client.post_exact(url, body, headers, Some(timeout))
     }
 }
 
@@ -260,6 +267,10 @@ impl Session {
 
     pub fn mid(&self) -> &str {
         &self.mid
+    }
+
+    pub fn now(&self) -> f64 {
+        self.clock.now()
     }
 
     pub fn store(&self) -> &Store {

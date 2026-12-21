@@ -1,6 +1,5 @@
 use line_core::thrift::ThriftValue;
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Spec {
@@ -259,26 +258,24 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
     }
 }
 
-pub fn message_write_fields() -> BTreeMap<&'static str, (u8, i16)> {
-    let mut m = BTreeMap::new();
-    m.insert("from", (11, 1));
-    m.insert("to", (11, 2));
-    m.insert("toType", (8, 3));
-    m.insert("id", (11, 4));
-    m.insert("createdTime", (10, 5));
-    m.insert("deliveredTime", (10, 6));
-    m.insert("text", (11, 10));
-    m.insert("hasContent", (2, 14));
-    m.insert("contentType", (8, 15));
-    m.insert("contentMetadata", (13, 18));
-    m.insert("sessionId", (3, 19));
-    m.insert("chunks", (15, 20));
-    m.insert("relatedMessageId", (11, 21));
-    m.insert("messageRelationType", (8, 22));
-    m.insert("relatedMessageServiceCode", (8, 24));
-    m.insert("reactions", (15, 27));
-    m
-}
+pub const MESSAGE_WRITE: [(&str, u8, i16); 16] = [
+    ("from", 11, 1),
+    ("to", 11, 2),
+    ("toType", 8, 3),
+    ("id", 11, 4),
+    ("createdTime", 10, 5),
+    ("deliveredTime", 10, 6),
+    ("text", 11, 10),
+    ("hasContent", 2, 14),
+    ("contentType", 8, 15),
+    ("contentMetadata", 13, 18),
+    ("sessionId", 3, 19),
+    ("chunks", 15, 20),
+    ("relatedMessageId", 11, 21),
+    ("messageRelationType", 8, 22),
+    ("relatedMessageServiceCode", 8, 24),
+    ("reactions", 15, 27),
+];
 
 fn thrift_key_to_string(v: &ThriftValue) -> String {
     match v {

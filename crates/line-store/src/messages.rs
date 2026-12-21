@@ -1036,7 +1036,9 @@ fn parse(s: &str) -> Result<Value> {
 
 fn field<'v>(v: &'v Value, id: u32, name: &str) -> Option<&'v Value> {
     let obj = v.as_object()?;
-    obj.get(&id.to_string()).or_else(|| obj.get(name))
+    obj.get(&format!("_{id}"))
+        .or_else(|| obj.get(&id.to_string()))
+        .or_else(|| obj.get(name))
 }
 
 fn text(v: Option<&Value>) -> Option<String> {

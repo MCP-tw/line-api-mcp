@@ -5,7 +5,6 @@ use serde_json::Value;
 use super::client::{pair, Pairs, Result};
 use super::obs::{AUDIO, FILE, FLOW_V1, IMAGE, VIDEO};
 use super::{Media, MediaError};
-use crate::e2ee::E2ee;
 use crate::structs;
 
 pub const WHITELIST_KEY: &str = "function.file.extension.whitelist";
@@ -79,20 +78,4 @@ pub fn mute_metadata(config: &AccountConfig) -> Pairs {
     }
     meta.push(pair("NOTIFICATION_DISABLED", "null"));
     meta
-}
-
-pub fn v2_refusal(e2ee: Option<&E2ee>, send_enabled: bool, chat_mid: &str, content_type: i32) -> Option<String> {
-    let Some(e2ee) = e2ee else {
-        return Some("no E2EE keys are loaded for this account".into());
-    };
-    if !send_enabled {
-        return Some("E2EE is off for this account".into());
-    }
-    match e2ee.chat_state(chat_mid)? {
-        None => Some("the chat negotiated as not encrypted".into()),
-        Some(state) if !state.allowed_types.contains(&content_type) => {
-            Some(format!("the chat's E2EE negotiation does not allow content type {content_type}"))
-        }
-        Some(_) => None,
-    }
 }
