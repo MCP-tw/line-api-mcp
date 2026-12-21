@@ -24,12 +24,13 @@ impl Inline {
 }
 
 pub fn inline(data: &[u8]) -> Result<Inline, String> {
-    let reader = ImageReader::new(Cursor::new(data))
-        .with_guessed_format()
-        .map_err(|e| e.to_string())?;
-    let format = reader.format();
-    let img = reader.decode().map_err(|e| e.to_string())?;
-    let (width, height) = (img.width(), img.height());
+    let reader = || {
+        ImageReader::new(Cursor::new(data))
+            .with_guessed_format()
+            .map_err(|e| e.to_string())
+    };
+    let format = reader()?.format();
+    let (width, height) = reader()?.into_dimensions().map_err(|e| e.to_string())?;
     let name = match format {
         Some(ImageFormat::Png) => Some("png"),
         Some(ImageFormat::Jpeg) => Some("jpeg"),
@@ -45,6 +46,7 @@ pub fn inline(data: &[u8]) -> Result<Inline, String> {
             height,
         });
     }
+    let img = reader()?.decode().map_err(|e| e.to_string())?;
     let (w, h) = thumbnail_size(width, height);
     let img = if (w, h) == (width, height) {
         img

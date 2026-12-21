@@ -107,7 +107,7 @@ fn page_and_flow() {
     });
     let session =
         LoginSession::with_flow(flow, Box::new(|| {}), false, Duration::from_secs(60)).unwrap();
-    let url = session.url();
+    let url = session.url().unwrap();
     for _ in 0..50 {
         if session.state() == LoginState::WaitingScan {
             break;
@@ -161,4 +161,14 @@ fn failures() {
         assert_eq!(st, fx[label], "{label}");
         session.shutdown();
     }
+}
+
+#[test]
+fn unstarted_session_reports_starting_without_url() {
+    let session = LoginSession::unstarted();
+    assert!(session.active());
+    assert_eq!(session.url(), None);
+    let st = session.status();
+    assert_eq!(st["state"], "starting");
+    assert_eq!(st["url"], Value::Null);
 }

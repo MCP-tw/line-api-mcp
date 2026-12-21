@@ -26,7 +26,7 @@ pub type OnSuccess = Box<dyn FnOnce() + Send>;
 
 pub struct LoginSession {
     token: String,
-    addr: SocketAddr,
+    addr: Option<SocketAddr>,
     status: SharedStatus,
     stopped: AtomicBool,
 }
@@ -45,6 +45,15 @@ impl LoginSession {
         )
     }
 
+    pub fn unstarted() -> Arc<Self> {
+        Arc::new(Self {
+            token: String::new(),
+            addr: None,
+            status: SharedStatus::default(),
+            stopped: AtomicBool::new(false),
+        })
+    }
+
     pub fn with_flow(
         flow: Flow,
         on_success: OnSuccess,
@@ -56,7 +65,7 @@ impl LoginSession {
         getrandom::fill(&mut raw).expect("OS random source");
         let session = Arc::new(Self {
             token: URL_SAFE_NO_PAD.encode(raw),
-            addr: listener.local_addr()?,
+            addr: Some(listener.local_addr()?),
             status: SharedStatus::default(),
             stopped: AtomicBool::new(false),
         });
@@ -107,7 +116,9 @@ impl LoginSession {
             runner.shutdown();
         });
         if open_browser {
-            browser::open(&session.url());
+            if let Some(url) = session.url() {
+                browser::open(&url);
+            }
         }
         Ok(session)
     }
@@ -120,8 +131,9 @@ impl LoginSession {
         &self.token
     }
 
-    pub fn url(&self) -> String {
-        format!("http://{}/{}/", self.addr, self.token)
+    pub fn url(&self) -> Option<String> {
+        self.addr
+            .map(|addr| format!("http://{addr}/{}/", self.token))
     }
 
     pub fn active(&self) -> bool {
@@ -133,7 +145,7 @@ impl LoginSession {
     }
 
     pub fn status(&self) -> Value {
-        self.lock().status(Some(&self.url()))
+        self.lock().status(self.url().as_deref())
     }
 
     pub fn qr_text(&self, theme: &str) -> Option<String> {
@@ -142,7 +154,9 @@ impl LoginSession {
 
     pub fn shutdown(&self) {
         if !self.stopped.swap(true, Ordering::SeqCst) {
-            let _ = TcpStream::connect(self.addr);
+            if let Some(addr) = self.addr {
+                let _ = TcpStream::connect(addr);
+            }
         }
     }
 

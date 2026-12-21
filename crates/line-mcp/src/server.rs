@@ -218,7 +218,10 @@ impl Server {
         let json_call = |call| Output::Json(self.call(call).0);
         match name {
             "line_login" => Output::Json(self.login(&s("mode"), &s("theme"), flag("open_browser"))),
-            "line_logout" => Output::Json(self.logout(flag("forget_certificate"))),
+            "line_logout" => match self.logout(flag("forget_certificate")) {
+                Ok(v) => Output::Json(v),
+                Err(e) => Output::Failed(format!("Error executing tool line_logout: {e}")),
+            },
             "line_login_status" => Output::Json(self.login_status(flag("include_qr"), &s("theme"))),
             "line_whoami" => json_call(Call::Whoami {}),
             "line_search_contacts" => json_call(Call::SearchContacts {
@@ -464,11 +467,14 @@ impl Server {
             open_browser && mode != "terminal",
         ) {
             Ok(l) => l,
-            Err(e) => return json!({"error": e.to_string()}),
+            Err(e) => {
+                lock(&self.state).login = Some(LoginSession::unstarted());
+                return json!({"error": e.to_string()});
+            }
         };
         lock(&self.state).login = Some(login.clone());
         let mut out = Map::new();
-        out.insert("url".into(), login.url().into());
+        out.insert("url".into(), json!(login.url()));
         out.insert("state".into(), json!(login.state()));
         if mode == "web" {
             out.insert("instructions".into(), WEB_INSTRUCTIONS.into());
@@ -486,7 +492,7 @@ impl Server {
         Value::Object(out)
     }
 
-    fn logout(&self, forget_certificate: bool) -> Value {
+    fn logout(&self, forget_certificate: bool) -> std::result::Result<Value, WatchError> {
         let _window = lock(&self.window);
         let account = lock(&self.state).account.clone();
         if let Some(a) = &account {
@@ -494,11 +500,11 @@ impl Server {
             a.stop_events();
         }
         if let Some(w) = lock(&self.watcher).clone() {
-            let _ = w.unsubscribe("");
+            w.unsubscribe("")?;
         }
         let result = self.backend.logout(account, forget_certificate);
         self.reset(&mut lock(&self.state));
-        result
+        Ok(result)
     }
 
     fn login_status(&self, include_qr: bool, theme: &str) -> Value {
