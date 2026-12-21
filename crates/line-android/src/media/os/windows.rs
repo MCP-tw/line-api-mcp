@@ -9,7 +9,7 @@ use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use super::scratch::{failed, Scratch};
 use super::MediaBackend;
 use crate::media::video::{AudioSpec, AudioTrack, TranscodeSpec, VideoInfo};
-use crate::media::{mp4, MediaError};
+use crate::media::MediaError;
 
 const ANY_STREAM: u32 = MF_SOURCE_READER_ANY_STREAM.0 as u32;
 const ALL_STREAMS: u32 = MF_SOURCE_READER_ALL_STREAMS.0 as u32;
@@ -307,40 +307,6 @@ fn bgra(sample: &IMFSample, l: &Layout) -> Result<Vec<u8>, MediaError> {
     copy_rows(sample, l.pitch, &[(l.y, l.height, l.x * 4, l.width * 4)])
 }
 
-fn rotate(src: &[u8], w: usize, h: usize, unit: usize, degrees: u32) -> Vec<u8> {
-    if degrees == 0 {
-        return src.to_vec();
-    }
-    let mut out = vec![0u8; w * h * unit];
-    let ow = if degrees == 180 { w } else { h };
-    for y in 0..h {
-        for x in 0..w {
-            let (nx, ny) = match degrees {
-                90 => (h - 1 - y, x),
-                180 => (w - 1 - x, h - 1 - y),
-                _ => (y, w - 1 - x),
-            };
-            let s = (y * w + x) * unit;
-            let d = (ny * ow + nx) * unit;
-            out[d..d + unit].copy_from_slice(&src[s..s + unit]);
-        }
-    }
-    out
-}
-
-fn rotate_nv12(src: &[u8], w: usize, h: usize, degrees: u32) -> Vec<u8> {
-    let luma = w * h;
-    let mut out = rotate(&src[..luma], w, h, 1, degrees);
-    out.extend(rotate(
-        &src[luma..luma + luma / 2],
-        w / 2,
-        h / 2,
-        2,
-        degrees,
-    ));
-    out
-}
-
 fn memory_sample(data: &[u8], time: i64, duration: i64) -> Result<IMFSample, MediaError> {
     unsafe {
         let buffer = MFCreateMemoryBuffer(data.len() as u32).map_err(mf("MFCreateMemoryBuffer"))?;
@@ -517,11 +483,6 @@ impl MediaBackend for System {
         let source = Source::open(&scratch.file("source.mp4", data)?)?;
         let dst = scratch.path("out.mp4");
         let video = source.video()?;
-        let (dw, dh) = if matches!(spec.rotation, 90 | 270) {
-            (spec.height, spec.width)
-        } else {
-            (spec.width, spec.height)
-        };
         let source_rate = unsafe { source.native(video)?.GetUINT64(&MF_MT_FRAME_RATE) }
             .map(unpack)
             .ok()
@@ -533,7 +494,7 @@ impl MediaBackend for System {
             &MFMediaType_Video,
             &MFVideoFormat_NV12,
             &[
-                (&MF_MT_FRAME_SIZE, pack(dw, dh)),
+                (&MF_MT_FRAME_SIZE, pack(spec.width, spec.height)),
                 (&MF_MT_INTERLACE_MODE, progressive),
             ],
         )?;
@@ -572,7 +533,7 @@ impl MediaBackend for System {
             let (pcm, aac) = audio_types(&source, stream, audio)?;
             writer.add(stream, &aac, &pcm, None, "AAC encoder setup")?;
         }
-        let (w, h) = (dw as usize, dh as usize);
+        let (w, h) = (spec.width as usize, spec.height as usize);
         let mut last_slot = None;
         writer.run(&source, |stream, sample| {
             if stream != video {
@@ -598,8 +559,7 @@ impl MediaBackend for System {
                     layout.width, layout.height
                 )));
             }
-            let pixels = rotate_nv12(&nv12(&sample, &layout)?, w, h, spec.rotation);
-            memory_sample(&pixels, time, duration).map(Some)
+            memory_sample(&nv12(&sample, &layout)?, time, duration).map(Some)
         })?;
         Scratch::read(&dst)
     }
@@ -610,7 +570,6 @@ impl MediaBackend for System {
         let source = Source::open(&scratch.file("source.mp4", data)?)?;
         let video = source.video()?;
         source.select(&[Some(video)])?;
-        let degrees = mp4::probe(data).map_or_else(|| source.rotation(), |i| i.rotation);
         let rgb = media_type(&MFMediaType_Video, &MFVideoFormat_RGB32, &[])?;
         source.set_output(video, &rgb, "SetCurrentMediaType(video RGB32)")?;
         let target = (seconds * SECOND as f64) as i64;
@@ -635,24 +594,10 @@ impl MediaBackend for System {
         };
         let layout = Layout::current(&source, video, 4)?;
         let (w, h) = (layout.width as u32, layout.height as u32);
-        let (nw, nh) = unpack(
-            unsafe { source.native(video)?.GetUINT64(&MF_MT_FRAME_SIZE) }
-                .map_err(mf("MF_MT_FRAME_SIZE"))?,
-        );
-        let degrees = if matches!(degrees, 90 | 270) && nw != nh && (w, h) == (nh, nw) {
-            0
-        } else {
-            degrees
-        };
-        let upright = rotate(&bgra(&sample, &layout)?, w as usize, h as usize, 4, degrees);
-        let (ow, oh) = if matches!(degrees, 90 | 270) {
-            (h, w)
-        } else {
-            (w, h)
-        };
-        let image = RgbaImage::from_fn(ow, oh, |x, y| {
-            let p = (y * ow + x) as usize * 4;
-            image::Rgba([upright[p + 2], upright[p + 1], upright[p], 255])
+        let pixels = bgra(&sample, &layout)?;
+        let image = RgbaImage::from_fn(w, h, |x, y| {
+            let p = (y * w + x) as usize * 4;
+            image::Rgba([pixels[p + 2], pixels[p + 1], pixels[p], 255])
         });
         Ok(DynamicImage::ImageRgba8(image))
     }
