@@ -23,7 +23,6 @@ impl MediaBackend for System {
         Err(unsupported())
     }
 
-
     fn frame(&self, _: &[u8], _: f64) -> Result<DynamicImage, MediaError> {
         Err(unsupported())
     }
