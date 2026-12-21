@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
@@ -270,8 +271,9 @@ impl Session {
     }
 
     fn renew(&self, wait: Duration) -> Result<()> {
+        let held = AtomicBool::new(true);
         if !self.shared {
-            return self.refresh_token_pair();
+            return self.refresh_token_pair(&held);
         }
         let lease = self
             .store
@@ -284,21 +286,23 @@ impl Session {
                 ))
             })?;
         let (done, stop) = mpsc::channel::<()>();
+        let holding = &held;
         thread::scope(|s| {
             s.spawn(move || {
                 while let Err(RecvTimeoutError::Timeout) = stop.recv_timeout(LEASE_RENEW) {
                     if !lease.renew().unwrap_or(false) {
+                        holding.store(false, Ordering::SeqCst);
                         break;
                     }
                 }
             });
-            let result = self.refresh_token_pair();
+            let result = self.refresh_token_pair(&held);
             drop(done);
             result
         })
     }
 
-    fn refresh_token_pair(&self) -> Result<()> {
+    fn refresh_token_pair(&self, held: &AtomicBool) -> Result<()> {
         if self.adopt_saved_token()? {
             return Ok(());
         }
@@ -318,6 +322,13 @@ impl Session {
             )
         };
         self.with_retry(true, || self.report_token(&old))?;
+        if !held.load(Ordering::SeqCst) {
+            return Err(Error::RefreshBusy(NativeError::new(
+                "refresh",
+                None,
+                "lost the refresh lease to another process",
+            )));
+        }
         let res = self
             .with_retry(false, || {
                 self.rpc.call(
