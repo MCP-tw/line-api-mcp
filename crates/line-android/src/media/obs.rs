@@ -235,8 +235,8 @@ pub fn v2_upload_path(sid: &str, object_name: &str) -> String {
     format!("/r/talk/{sid}/{object_name}")
 }
 
-pub fn v2_reqid() -> String {
-    format!("reqid-{}", uuid::Uuid::new_v4())
+pub fn v2_reqid(id: uuid::Uuid) -> String {
+    format!("reqid-{id}")
 }
 
 pub fn parse_obs_token(raw: &str) -> Result<(Option<u64>, String), MediaError> {
@@ -255,7 +255,7 @@ pub fn parse_obs_token(raw: &str) -> Result<(Option<u64>, String), MediaError> {
     Ok((ttl, token.to_string()))
 }
 
-fn py_repr(s: &str) -> String {
+pub(super) fn py_repr(s: &str) -> String {
     let quote = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
     let mut out = String::from(quote);
     for c in s.chars() {

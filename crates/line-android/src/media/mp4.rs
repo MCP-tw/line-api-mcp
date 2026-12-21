@@ -130,6 +130,15 @@ pub fn audio_duration_ms(data: &[u8]) -> Option<u64> {
     Some(((us + 500) / 1000) as u64)
 }
 
+pub fn has_video(data: &[u8]) -> bool {
+    let Some((ms, me)) = last_top(&top_level(data), b"moov") else { return false };
+    boxes(data, ms, me)
+        .filter(|(k, ..)| k == b"trak")
+        .flat_map(|(_, a, b)| boxes(data, a, b).filter(|(k, ..)| k == b"mdia"))
+        .flat_map(|(_, a, b)| boxes(data, a, b).filter(|(k, ..)| k == b"hdlr"))
+        .any(|(_, a, _)| data.get(a + 8..a + 12) == Some(b"vide".as_slice()))
+}
+
 const QT_KNOWN: [&Fourcc; 10] = [b"free", b"junk", b"mdat", b"moov", b"pnot", b"skip", b"wide", b"PICT", b"ftyp", b"uuid"];
 
 pub fn faststart(data: &[u8]) -> Option<Vec<u8>> {

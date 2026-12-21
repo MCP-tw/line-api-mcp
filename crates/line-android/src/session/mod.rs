@@ -2,6 +2,7 @@ mod refresh;
 mod settings;
 mod startup;
 
+use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -13,7 +14,7 @@ use thiserror::Error;
 
 use crate::compact::{self, CompactError, CompactReply};
 use crate::config::{AndroidConfig, TALK_PATH};
-use crate::transport::{self, NativeError, Transport};
+use crate::transport::{self, NativeError, Response, Transport};
 
 pub use refresh::SavedState;
 pub use settings::{bulk_setting_chunks, Configurations, BULK_SETTING_KEYS};
@@ -90,6 +91,11 @@ pub trait Rpc: Send + Sync {
     fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>>;
 
     fn on_refresh_required(&self, f: RefreshRequired);
+
+    fn post_exact(&self, path: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+        let _ = (path, body, headers, timeout);
+        Err(io::ErrorKind::Unsupported.into())
+    }
 }
 
 impl Rpc for Transport {
@@ -113,6 +119,10 @@ impl Rpc for Transport {
 
     fn on_refresh_required(&self, f: RefreshRequired) {
         self.set_on_refresh_required(f);
+    }
+
+    fn post_exact(&self, path: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+        self.client.post_exact(&format!("{}{path}", self.host), body, headers, Some(timeout))
     }
 }
 

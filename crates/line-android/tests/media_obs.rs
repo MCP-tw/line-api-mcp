@@ -160,7 +160,7 @@ fn names_paths_and_whitelist_match_python() {
         assert_eq!(got, case[3].as_bool().unwrap(), "{case}");
     }
     assert_eq!(obs::v2_upload_path("emv", "OID__ud-hash"), "/r/talk/emv/OID__ud-hash");
-    let reqid = obs::v2_reqid();
+    let reqid = obs::v2_reqid(uuid::Uuid::new_v4());
     assert!(reqid.starts_with("reqid-") && reqid.len() == 42 && reqid.as_bytes()[20] == b'4');
 }
 
