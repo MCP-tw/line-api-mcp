@@ -70,20 +70,16 @@ pub fn to_type(to: &str) -> u8 {
 }
 
 pub fn mid_bytes(to: &str) -> Result<[u8; 16], CompactError> {
-    let bytes = to.as_bytes();
-    if bytes.len() < 33 {
-        return Err(CompactError::Invalid(format!(
-            "chat id {to:?} is not one letter + 32 hex digits"
-        )));
-    }
+    let invalid =
+        || CompactError::Invalid(format!("chat id {to:?} is not one letter + 32 hex digits"));
+    let mut chars = to.chars();
+    let digits = chars
+        .next()
+        .filter(|&c| c != '\n')
+        .and_then(|_| chars.as_str().get(..32))
+        .ok_or_else(invalid)?;
     let mut out = [0u8; 16];
-    for (i, slot) in out.iter_mut().enumerate() {
-        let start = i * 2 + 1;
-        let pair = &to[start..start + 2];
-        *slot = u8::from_str_radix(pair, 16).map_err(|_| {
-            CompactError::Invalid(format!("chat id {to:?} is not one letter + 32 hex digits"))
-        })?;
-    }
+    hex::decode_to_slice(digits, &mut out).map_err(|_| invalid())?;
     Ok(out)
 }
 

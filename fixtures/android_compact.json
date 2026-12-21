@@ -215,5 +215,39 @@
         "code": 82
       }
     }
+  ],
+  "mid_bytes_cases": [
+    {
+      "to": "é0123456789abcdefABCDEF0123456789",
+      "mid_bytes_hex": "0123456789abcdefabcdef0123456789"
+    },
+    {
+      "to": "u+f3456789abcdefABCDEF0123456789",
+      "mid_bytes_hex": null
+    },
+    {
+      "to": "u0123456789abcdefABCDEF012345678",
+      "mid_bytes_hex": null
+    },
+    {
+      "to": "\n0123456789abcdefABCDEF0123456789",
+      "mid_bytes_hex": null
+    },
+    {
+      "to": "u0123456789abcdefABCDEF0123456789zz",
+      "mid_bytes_hex": "0123456789abcdefabcdef0123456789"
+    },
+    {
+      "to": "u0123456789abcdefABCDEF012345678é",
+      "mid_bytes_hex": null
+    },
+    {
+      "to": "",
+      "mid_bytes_hex": null
+    },
+    {
+      "to": "u0123456789abcdefABCDEF01234567 1",
+      "mid_bytes_hex": null
+    }
   ]
 }
