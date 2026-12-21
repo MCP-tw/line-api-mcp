@@ -171,6 +171,23 @@ pub enum Call {
         post_id: String,
         text: String,
     },
+    CallStart {
+        chat_id: String,
+        audio_file: Option<String>,
+        record_to: Option<String>,
+        max_seconds: Option<i64>,
+    },
+    CallAnswer {
+        call_id: String,
+        audio_file: Option<String>,
+        record_to: Option<String>,
+        max_seconds: Option<i64>,
+    },
+    CallDecline {
+        call_id: String,
+    },
+    CallHangup,
+    CallStatus,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
