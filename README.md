@@ -1,35 +1,63 @@
 # line-mcp
 
-以 LINE for Android（平板副裝置）身分運作的 LINE 用戶端與 MCP server，Rust 實作。
+English | [繁體中文](README.zh-TW.md)
 
-Python 版保留在 `python` 分支。
+A LINE client and MCP server, written in Rust, that runs as a LINE for Android tablet (secondary device). It lets Claude and other MCP clients read and send on your LINE: chats, stickers, media, notes, announcements, posts, albums, locations, and voice calls.
 
-> **非官方專案，使用前請先閱讀 [DISCLAIMER.md](DISCLAIMER.md)。** 使用非官方用戶端可能違反 LINE 服務條款並導致帳號被停權，所有操作都會以你的帳號真實送出。安全問題請依 [SECURITY.md](SECURITY.md) 私下回報。
+> **Unofficial project. Read [DISCLAIMER.md](DISCLAIMER.md) before use.** Using an unofficial client may violate LINE's Terms of Use and get your account suspended, and everything is sent for real from your account. Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
-## 結構
+## Install
+
+### Claude Desktop
+
+Download the `.mcpb` for your platform from [Releases](https://github.com/MCP-tw/line-api-mcp/releases) and open it with Claude Desktop.
+
+| Platform | File |
+|---|---|
+| macOS Apple Silicon | `line-mcp-<version>-macos-arm64.mcpb` |
+| macOS Intel | `line-mcp-<version>-macos-x86_64.mcpb` |
+| Windows x64 | `line-mcp-<version>-windows-x64.mcpb` |
+
+### Claude Code
+
+```sh
+cargo build --release -p line-mcp
+claude mcp add line -- /path/to/target/release/line-mcp
+```
+
+### Log in
+
+Ask Claude to call `line_login`, then scan the QR code with LINE on your phone and enter the PIN there if one appears. Logging in takes over the account's tablet slot.
+
+## Layout
 
 ```
 Cargo.toml        workspace
 crates/
-  line-core/      Thrift compact 與 binary、pacing、錯誤型別
-  line-android/   Android 平板用戶端
-  line-sdk/       給程式呼叫的高階 API
-  line-mcp/       MCP server，只呼叫 line-sdk
-fixtures/         Python 版產生的對照資料，產生腳本在 python 分支 tests/fixtures_gen/
+  line-core/      Thrift compact and binary, pacing, error types
+  line-store/     SQLCipher-encrypted local database
+  line-android/   Android tablet client
+  line-sdk/       high-level API for programs
+  line-mcp/       MCP server, calls only line-sdk
+fixtures/         reference data produced by the Python version; generators on the python branch in tests/fixtures_gen/
+packaging/        .mcpb bundle assets
 ```
 
-## 建置與測試
+The Python version is kept on the `python` branch.
+
+## Build and test
 
 ```sh
 cargo build --release -p line-mcp
 cargo test
 ```
 
-CI 在 Linux 跑 fmt、clippy 與測試；macOS 與 Windows 只在平台相關程式碼變動或手動觸發時才跑。
-`.mcpb` 套件由 Release workflow 手動觸發產生，素材在 `packaging/`。
+No ffmpeg or other external programs are needed: video and voice go through the OS frameworks, AVFoundation on macOS and Media Foundation on Windows.
 
-## 授權
+CI runs fmt, clippy and the tests on Linux; macOS and Windows run only when platform-specific code changes or on manual dispatch. The `.mcpb` bundles are built by the manually triggered Release workflow.
 
-[MIT](LICENSE)。內含的第三方元件授權見 [packaging/THIRD_PARTY_NOTICES.txt](packaging/THIRD_PARTY_NOTICES.txt)。
+## License
 
-「LINE」是 LY Corporation 的商標，本專案與 LY Corporation 無關。
+[MIT](LICENSE). Licenses of bundled third-party components are in [packaging/THIRD_PARTY_NOTICES.txt](packaging/THIRD_PARTY_NOTICES.txt).
+
+"LINE" is a trademark of LY Corporation. This project is not affiliated with LY Corporation.

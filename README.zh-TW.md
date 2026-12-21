@@ -1,0 +1,63 @@
+# line-mcp
+
+[English](README.md) | 繁體中文
+
+以 LINE for Android 平板副裝置身分運作的 LINE 用戶端與 MCP server，用 Rust 實作。讓 Claude 等 MCP 用戶端能讀寫你的 LINE：聊天、貼圖、媒體、記事本、公告、貼文、相簿、位置訊息與語音通話。
+
+> **非官方專案，使用前請先閱讀 [DISCLAIMER.zh-TW.md](DISCLAIMER.zh-TW.md)。** 使用非官方用戶端可能違反 LINE 服務條款並導致帳號被停權，所有操作都會以你的帳號真實送出。安全問題請依 [SECURITY.zh-TW.md](SECURITY.zh-TW.md) 私下回報。
+
+## 安裝
+
+### Claude Desktop
+
+從 [Releases](https://github.com/MCP-tw/line-api-mcp/releases) 下載對應平台的 `.mcpb`，用 Claude Desktop 開啟即可安裝。
+
+| 平台 | 檔案 |
+|---|---|
+| macOS Apple Silicon | `line-mcp-<version>-macos-arm64.mcpb` |
+| macOS Intel | `line-mcp-<version>-macos-x86_64.mcpb` |
+| Windows x64 | `line-mcp-<version>-windows-x64.mcpb` |
+
+### Claude Code
+
+```sh
+cargo build --release -p line-mcp
+claude mcp add line -- /path/to/target/release/line-mcp
+```
+
+### 登入
+
+請 Claude 呼叫 `line_login`，用手機 LINE 掃描 QR code；出現 PIN 碼時在手機上輸入。登入會佔用帳號的平板副裝置位置。
+
+## 結構
+
+```
+Cargo.toml        workspace
+crates/
+  line-core/      Thrift compact 與 binary、pacing、錯誤型別
+  line-store/     SQLCipher 加密的本機資料庫
+  line-android/   Android 平板用戶端
+  line-sdk/       給程式呼叫的高階 API
+  line-mcp/       MCP server，只呼叫 line-sdk
+fixtures/         Python 版產生的對照資料，產生腳本在 python 分支 tests/fixtures_gen/
+packaging/        .mcpb 套件素材
+```
+
+Python 版保留在 `python` 分支。
+
+## 建置與測試
+
+```sh
+cargo build --release -p line-mcp
+cargo test
+```
+
+不需要 ffmpeg 或其他外部程式：影片與語音用作業系統內建的 AVFoundation（macOS）與 Media Foundation（Windows）處理。
+
+CI 在 Linux 跑 fmt、clippy 與測試；macOS 與 Windows 只在平台相關程式碼變動或手動觸發時才跑。`.mcpb` 套件由 Release workflow 手動觸發產生。
+
+## 授權
+
+[MIT](LICENSE)。內含的第三方元件授權見 [packaging/THIRD_PARTY_NOTICES.txt](packaging/THIRD_PARTY_NOTICES.txt)。
+
+「LINE」是 LY Corporation 的商標，本專案與 LY Corporation 無關。
