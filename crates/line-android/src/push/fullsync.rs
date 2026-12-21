@@ -410,7 +410,7 @@ impl<'a, T: Link> FullSync<'a, T> {
                 local.put("fullSyncProgress", "message", None)?;
                 return Ok(());
             };
-            min_chat = Some(field(last, 1).and_then(text).unwrap_or_default());
+            min_chat = field(last, 1).and_then(text);
         }
     }
 

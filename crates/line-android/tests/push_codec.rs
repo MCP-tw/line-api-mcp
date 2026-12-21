@@ -105,3 +105,20 @@ fn sync_result_decodes_like_python() {
         expected["text"].as_str().unwrap()
     );
 }
+
+#[test]
+fn control_push_is_delivered_before_retry_after() {
+    let body = br#"{"retry-after": "5"}"#;
+    let mut packet = vec![codec::ACK_REQUIRED, codec::SERVICE_CONTROL, 0, 0, 0, 9];
+    packet.extend_from_slice(body);
+    let mut state = codec::SessionState::new(codec::SERVICES);
+    let (out, events) = state.handle(codec::T_PUSH, &packet);
+    assert_eq!(out, [codec::push_ack(codec::SERVICE_CONTROL, 9)]);
+    assert_eq!(
+        events,
+        [
+            codec::SessionEvent::Push(codec::SERVICE_CONTROL, body.to_vec()),
+            codec::SessionEvent::RetryAfter(5),
+        ]
+    );
+}
