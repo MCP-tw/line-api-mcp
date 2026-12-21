@@ -2,18 +2,31 @@ use super::crypto::{generate_key, shared_secret, unwrap_group_key, wrap_group_ke
 use super::keys::{ChatState, GroupSharedKey, KeyServer};
 use super::state::E2ee;
 use super::{
-    talk_code, E2eeError, Result, CREATOR_KEY_UNAVAILABLE, KEY_VERSION, MY_KEY_MISSING, NOT_FOUND, RETRY_PLAIN_CODES,
-    SHARED_KEY_UNDECRYPTABLE, UNRESOLVABLE_KEY_CODES,
+    talk_code, E2eeError, Result, CREATOR_KEY_UNAVAILABLE, KEY_VERSION, MY_KEY_MISSING, NOT_FOUND,
+    RETRY_PLAIN_CODES, SHARED_KEY_UNDECRYPTABLE, UNRESOLVABLE_KEY_CODES,
 };
 
 impl E2ee {
-    fn store_group_key(&mut self, chat_mid: &str, group_key_id: i32, private: [u8; 32]) -> Result<[u8; 32]> {
-        self.group_keys.entry(chat_mid.to_string()).or_default().insert(group_key_id, private);
+    fn store_group_key(
+        &mut self,
+        chat_mid: &str,
+        group_key_id: i32,
+        private: [u8; 32],
+    ) -> Result<[u8; 32]> {
+        self.group_keys
+            .entry(chat_mid.to_string())
+            .or_default()
+            .insert(group_key_id, private);
         self.save_group_keys(chat_mid)?;
         Ok(private)
     }
 
-    fn unwrap_for(&mut self, rpc: &impl KeyServer, chat_mid: &str, sk: &GroupSharedKey) -> Result<()> {
+    fn unwrap_for(
+        &mut self,
+        rpc: &impl KeyServer,
+        chat_mid: &str,
+        sk: &GroupSharedKey,
+    ) -> Result<()> {
         let my_key_id = sk.receiver_key_id;
         if !self.my_keys.contains_key(&my_key_id) {
             return Err(E2eeError::OwnKeyMissing(format!(
@@ -22,14 +35,25 @@ impl E2ee {
             )));
         }
         let creator = self.public_key(rpc, &sk.creator, sk.creator_key_id)?;
-        let private =
-            unwrap_group_key(&shared_secret(self.my_private(my_key_id)?, &creator)?, &sk.encrypted_shared_key)?;
+        let private = unwrap_group_key(
+            &shared_secret(self.my_private(my_key_id)?, &creator)?,
+            &sk.encrypted_shared_key,
+        )?;
         self.store_group_key(chat_mid, sk.group_key_id, private)?;
         Ok(())
     }
 
-    pub fn fetch_group_key(&mut self, rpc: &impl KeyServer, chat_mid: &str, group_key_id: i32) -> Result<[u8; 32]> {
-        if let Some(k) = self.group_keys.get(chat_mid).and_then(|g| g.get(&group_key_id)) {
+    pub fn fetch_group_key(
+        &mut self,
+        rpc: &impl KeyServer,
+        chat_mid: &str,
+        group_key_id: i32,
+    ) -> Result<[u8; 32]> {
+        if let Some(k) = self
+            .group_keys
+            .get(chat_mid)
+            .and_then(|g| g.get(&group_key_id))
+        {
             return Ok(*k);
         }
         let slot = (chat_mid.to_string(), group_key_id);
@@ -65,7 +89,11 @@ impl E2ee {
         self.store_group_key(chat_mid, sk.group_key_id, private)
     }
 
-    pub fn register_group_key(&mut self, rpc: &impl KeyServer, chat_mid: &str) -> Result<Option<GroupSharedKey>> {
+    pub fn register_group_key(
+        &mut self,
+        rpc: &impl KeyServer,
+        chat_mid: &str,
+    ) -> Result<Option<GroupSharedKey>> {
         let mine_id = self.latest_my_key_id();
         let mine = *self.my_private(mine_id)?;
         let members = rpc.get_last_e2ee_public_keys(chat_mid)?;
@@ -73,7 +101,8 @@ impl E2ee {
             return Ok(None);
         }
         let (group_private, _) = generate_key();
-        let (mut mids, mut key_ids, mut wrapped, mut own_wrapped) = (Vec::new(), Vec::new(), Vec::new(), None);
+        let (mut mids, mut key_ids, mut wrapped, mut own_wrapped) =
+            (Vec::new(), Vec::new(), Vec::new(), None);
         for (mid, pk) in &members {
             let w = wrap_group_key(&shared_secret(&mine, &pk.key_data)?, &group_private);
             if *mid == self.mid {
@@ -97,12 +126,16 @@ impl E2ee {
             self.add_public_key(&mid, pk, None, None)?;
             if let Some(Some(info)) = self.negotiation.get(&mid) {
                 if info.key_id != key_id {
-                    let info = ChatState { key_id, ..info.clone() };
+                    let info = ChatState {
+                        key_id,
+                        ..info.clone()
+                    };
                     self.set_state(&mid, Some(info))?;
                 }
             }
         }
-        let sk = match rpc.register_e2ee_group_key(KEY_VERSION, chat_mid, &mids, &key_ids, &wrapped) {
+        let sk = match rpc.register_e2ee_group_key(KEY_VERSION, chat_mid, &mids, &key_ids, &wrapped)
+        {
             Ok(sk) => sk,
             Err(e) => {
                 let e = E2eeError::from(e);
@@ -122,7 +155,11 @@ impl E2ee {
         Ok(Some(sk))
     }
 
-    pub(super) fn negotiate_group(&mut self, rpc: &impl KeyServer, chat_mid: &str) -> Result<Option<ChatState>> {
+    pub(super) fn negotiate_group(
+        &mut self,
+        rpc: &impl KeyServer,
+        chat_mid: &str,
+    ) -> Result<Option<ChatState>> {
         let sk = match rpc.get_last_e2ee_group_shared_key(KEY_VERSION, chat_mid) {
             Ok(sk) => sk,
             Err(e) if talk_code(&e) == Some(NOT_FOUND) => self.register_group_key(rpc, chat_mid)?,
@@ -144,7 +181,11 @@ impl E2ee {
         }
         let info = ChatState::of_group(&sk);
         self.set_state(chat_mid, Some(info.clone()))?;
-        if !self.group_keys.get(chat_mid).is_some_and(|g| g.contains_key(&sk.group_key_id)) {
+        if !self
+            .group_keys
+            .get(chat_mid)
+            .is_some_and(|g| g.contains_key(&sk.group_key_id))
+        {
             self.unwrap_for(rpc, chat_mid, &sk)?;
         }
         Ok(Some(info))

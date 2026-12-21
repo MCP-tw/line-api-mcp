@@ -30,7 +30,12 @@ impl E2ee {
             .e2ee_keys(mid)
             .all()?
             .into_iter()
-            .filter_map(|k| Some((i32::try_from(k.key_id).ok()?, k.private_key.try_into().ok()?)))
+            .filter_map(|k| {
+                Some((
+                    i32::try_from(k.key_id).ok()?,
+                    k.private_key.try_into().ok()?,
+                ))
+            })
             .collect();
         if my_keys.is_empty() {
             return Err(E2eeError::Failed(
@@ -38,15 +43,21 @@ impl E2ee {
             ));
         }
         let local = store.local(mid);
-        let negotiation =
-            local.section(NEGOTIATION)?.into_iter().map(|(chat, v)| (chat, serde_json::from_value(v).ok())).collect();
+        let negotiation = local
+            .section(NEGOTIATION)?
+            .into_iter()
+            .map(|(chat, v)| (chat, serde_json::from_value(v).ok()))
+            .collect();
         let public_keys = local
             .section(PUBLIC_KEYS)?
             .into_iter()
             .filter_map(|(mid, v)| Some((mid, serde_json::from_value(v).ok()?)))
             .collect();
-        let group_keys =
-            local.section(GROUP_KEYS)?.into_iter().map(|(chat, v)| (chat, decode_group_keys(&v))).collect();
+        let group_keys = local
+            .section(GROUP_KEYS)?
+            .into_iter()
+            .map(|(chat, v)| (chat, decode_group_keys(&v)))
+            .collect();
         Ok(Self {
             mid: mid.to_string(),
             store,
@@ -65,7 +76,11 @@ impl E2ee {
     }
 
     pub fn latest_my_key_id(&self) -> i32 {
-        *self.my_keys.keys().next_back().expect("at least one key is loaded")
+        *self
+            .my_keys
+            .keys()
+            .next_back()
+            .expect("at least one key is loaded")
     }
 
     pub fn my_key_ids(&self) -> impl Iterator<Item = i32> + '_ {
@@ -74,7 +89,9 @@ impl E2ee {
 
     pub(super) fn my_private(&self, key_id: i32) -> Result<&[u8; 32]> {
         self.my_keys.get(&key_id).ok_or_else(|| {
-            E2eeError::Failed(format!("E2EE private key {key_id} not available; run the native QR login again"))
+            E2eeError::Failed(format!(
+                "E2EE private key {key_id} not available; run the native QR login again"
+            ))
         })
     }
 
@@ -95,7 +112,10 @@ impl E2ee {
     pub(super) fn set_state(&mut self, chat_mid: &str, info: Option<ChatState>) -> Result<()> {
         let value = serde_json::to_value(&info).expect("chat state serializes");
         self.negotiation.insert(chat_mid.to_string(), info);
-        Ok(self.store.local(&self.mid).put(NEGOTIATION, chat_mid, Some(&value))?)
+        Ok(self
+            .store
+            .local(&self.mid)
+            .put(NEGOTIATION, chat_mid, Some(&value))?)
     }
 
     pub fn mark_plain(&mut self, chat_mid: &str) -> Result<()> {
@@ -110,7 +130,10 @@ impl E2ee {
             .flatten()
             .map(|(id, k)| (id.to_string(), Value::String(STANDARD.encode(k))))
             .collect();
-        Ok(self.store.local(&self.mid).put(GROUP_KEYS, chat_mid, Some(&Value::Object(keys)))?)
+        Ok(self
+            .store
+            .local(&self.mid)
+            .put(GROUP_KEYS, chat_mid, Some(&Value::Object(keys)))?)
     }
 
     pub(super) fn add_public_key(
@@ -130,7 +153,9 @@ impl E2ee {
         let data = entry.key_data.clone();
         slot.insert(entry.key_id, entry);
         let value = serde_json::to_value(&*slot).expect("public keys serialize");
-        self.store.local(&self.mid).put(PUBLIC_KEYS, mid, Some(&value))?;
+        self.store
+            .local(&self.mid)
+            .put(PUBLIC_KEYS, mid, Some(&value))?;
         Ok(data)
     }
 
@@ -140,10 +165,18 @@ impl E2ee {
                 return public_of(private).ok().map(Vec::from);
             }
         }
-        self.public_keys.get(mid)?.get(&key_id).map(|pk| pk.key_data.clone())
+        self.public_keys
+            .get(mid)?
+            .get(&key_id)
+            .map(|pk| pk.key_data.clone())
     }
 
-    pub(super) fn public_key(&mut self, rpc: &impl KeyServer, mid: &str, key_id: i32) -> Result<Vec<u8>> {
+    pub(super) fn public_key(
+        &mut self,
+        rpc: &impl KeyServer,
+        mid: &str,
+        key_id: i32,
+    ) -> Result<Vec<u8>> {
         if let Some(data) = self.known_public_key(mid, key_id) {
             return Ok(data);
         }
@@ -151,7 +184,12 @@ impl E2ee {
         self.add_public_key(mid, pk, None, None)
     }
 
-    pub fn fetch_public_key(&mut self, rpc: &impl KeyServer, mid: &str, key_id: i32) -> Result<Vec<u8>> {
+    pub fn fetch_public_key(
+        &mut self,
+        rpc: &impl KeyServer,
+        mid: &str,
+        key_id: i32,
+    ) -> Result<Vec<u8>> {
         if let Some(data) = self.known_public_key(mid, key_id) {
             return Ok(data);
         }
@@ -167,7 +205,12 @@ impl E2ee {
         })
     }
 
-    pub fn negotiate(&mut self, rpc: &impl KeyServer, chat_mid: &str, force: bool) -> Result<Option<ChatState>> {
+    pub fn negotiate(
+        &mut self,
+        rpc: &impl KeyServer,
+        chat_mid: &str,
+        force: bool,
+    ) -> Result<Option<ChatState>> {
         if !force {
             if let Some(info) = self.negotiation.get(chat_mid) {
                 let Some(info) = info.clone() else {
@@ -175,11 +218,26 @@ impl E2ee {
                 };
                 let key_id = info.key_id;
                 if is_user(chat_mid) {
-                    if key_id != 0 && !self.public_keys.get(chat_mid).is_some_and(|k| k.contains_key(&key_id)) {
+                    if key_id != 0
+                        && !self
+                            .public_keys
+                            .get(chat_mid)
+                            .is_some_and(|k| k.contains_key(&key_id))
+                    {
                         let pk = rpc.get_e2ee_public_key(chat_mid, KEY_VERSION, key_id)?;
-                        self.add_public_key(chat_mid, pk, Some(info.allowed_types.clone()), Some(info.spec_version))?;
+                        self.add_public_key(
+                            chat_mid,
+                            pk,
+                            Some(info.allowed_types.clone()),
+                            Some(info.spec_version),
+                        )?;
                     }
-                } else if key_id != 0 && !self.group_keys.get(chat_mid).is_some_and(|g| g.contains_key(&key_id)) {
+                } else if key_id != 0
+                    && !self
+                        .group_keys
+                        .get(chat_mid)
+                        .is_some_and(|g| g.contains_key(&key_id))
+                {
                     self.mark_plain(chat_mid)?;
                     return Ok(None);
                 }
@@ -200,23 +258,38 @@ impl E2ee {
             return Ok(None);
         };
         let spec = spec_or_default(res.spec_version);
-        let info = ChatState { spec_version: spec, allowed_types: res.allowed_types.clone(), key_id: pk.key_id };
+        let info = ChatState {
+            spec_version: spec,
+            allowed_types: res.allowed_types.clone(),
+            key_id: pk.key_id,
+        };
         self.add_public_key(mid, pk, Some(res.allowed_types), Some(spec))?;
         self.set_state(mid, Some(info.clone()))?;
         Ok(Some(info))
     }
 
-    pub(super) fn channel_secret_for_send(&self, to: &str, my_key_id: i32) -> Result<([u8; 32], i32)> {
-        let key_id = self.negotiation.get(to).and_then(|i| i.as_ref()).map(|i| i.key_id);
+    pub(super) fn channel_secret_for_send(
+        &self,
+        to: &str,
+        my_key_id: i32,
+    ) -> Result<([u8; 32], i32)> {
+        let key_id = self
+            .negotiation
+            .get(to)
+            .and_then(|i| i.as_ref())
+            .map(|i| i.key_id);
         let mine = self.my_private(my_key_id)?;
         if is_user(to) {
             let keys = self.public_keys.get(to);
             if let Some(pk) = key_id.and_then(|k| keys?.get(&k)) {
                 return Ok((shared_secret(mine, &pk.key_data)?, pk.key_id));
             }
-            let usable =
-                keys.into_iter().flatten().rfind(|(_, pk)| pk.allowed_types.as_ref().is_some_and(|a| !a.is_empty()));
-            let (&id, pk) = usable.ok_or_else(|| E2eeError::Failed(format!("No usable public key for {to}")))?;
+            let usable = keys
+                .into_iter()
+                .flatten()
+                .rfind(|(_, pk)| pk.allowed_types.as_ref().is_some_and(|a| !a.is_empty()));
+            let (&id, pk) = usable
+                .ok_or_else(|| E2eeError::Failed(format!("No usable public key for {to}")))?;
             return Ok((shared_secret(mine, &pk.key_data)?, id));
         }
         let groups = self.group_keys.get(to);
@@ -228,7 +301,10 @@ impl E2ee {
     }
 
     pub(super) fn next_nonce_counter(&self, to: &str) -> Result<i64> {
-        Ok(self.store.counters(&self.mid).next(&format!("e2eeSeq:{to}"), 1, i64::MAX, None)?)
+        Ok(self
+            .store
+            .counters(&self.mid)
+            .next(&format!("e2eeSeq:{to}"), 1, i64::MAX, None)?)
     }
 }
 

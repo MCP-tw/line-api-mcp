@@ -1,10 +1,14 @@
 use super::MediaError;
 
 pub fn string_hash(s: &str) -> i32 {
-    s.encode_utf16().fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(i32::from(u)))
+    s.encode_utf16()
+        .fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(i32::from(u)))
 }
 
-pub fn hash_order<T: PartialEq + Clone>(items: &[T], hash: impl Fn(&T) -> i32) -> Result<Vec<T>, MediaError> {
+pub fn hash_order<T: PartialEq + Clone>(
+    items: &[T],
+    hash: impl Fn(&T) -> i32,
+) -> Result<Vec<T>, MediaError> {
     let mut cap = 16usize;
     let mut out: Vec<T> = Vec::new();
     for k in items {
@@ -28,7 +32,11 @@ pub fn hash_order<T: PartialEq + Clone>(items: &[T], hash: impl Fn(&T) -> i32) -
             "HashMap bucket with 8 or more entries: iteration order not modelled".into(),
         ));
     }
-    let mut keyed: Vec<(usize, usize, T)> = out.into_iter().enumerate().map(|(i, k)| (bucket(&k), i, k)).collect();
+    let mut keyed: Vec<(usize, usize, T)> = out
+        .into_iter()
+        .enumerate()
+        .map(|(i, k)| (bucket(&k), i, k))
+        .collect();
     keyed.sort_by_key(|&(b, i, _)| (b, i));
     Ok(keyed.into_iter().map(|(_, _, k)| k).collect())
 }
@@ -83,8 +91,10 @@ pub fn json_string(s: &str) -> String {
 }
 
 pub fn json_object<K: AsRef<str>, V: AsRef<str>>(pairs: &[(K, V)]) -> String {
-    let body: Vec<String> =
-        pairs.iter().map(|(k, v)| format!("{}:{}", json_string(k.as_ref()), json_string(v.as_ref()))).collect();
+    let body: Vec<String> = pairs
+        .iter()
+        .map(|(k, v)| format!("{}:{}", json_string(k.as_ref()), json_string(v.as_ref())))
+        .collect();
     format!("{{{}}}", body.join(","))
 }
 
@@ -110,10 +120,18 @@ pub fn parse_double(s: &str) -> Option<f64> {
     let negative = t.starts_with('-');
     match unsigned {
         "NaN" => return Some(f64::NAN),
-        "Infinity" => return Some(if negative { f64::NEG_INFINITY } else { f64::INFINITY }),
+        "Infinity" => {
+            return Some(if negative {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            })
+        }
         _ => {}
     }
-    let body = unsigned.strip_suffix(['f', 'F', 'd', 'D']).unwrap_or(unsigned);
+    let body = unsigned
+        .strip_suffix(['f', 'F', 'd', 'D'])
+        .unwrap_or(unsigned);
     let (mantissa, exponent) = match body.find(['e', 'E']) {
         Some(i) => (&body[..i], Some(&body[i + 1..])),
         None => (body, None),

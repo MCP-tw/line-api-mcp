@@ -24,9 +24,11 @@ impl Store {
     pub fn token_generation(&self) -> Result<i64> {
         self.read(|c| {
             Ok(
-                c.query_row("SELECT generation FROM tokens WHERE id = 1", [], |r| r.get(0))
-                    .optional()?
-                    .unwrap_or(0),
+                c.query_row("SELECT generation FROM tokens WHERE id = 1", [], |r| {
+                    r.get(0)
+                })
+                .optional()?
+                .unwrap_or(0),
             )
         })
     }
@@ -35,10 +37,15 @@ impl Store {
         self.write(|tx| put(tx, tokens))
     }
 
-    pub fn save_token_v3(&self, token_v3: &Map<String, Value>, mid: Option<&str>) -> Result<Tokens> {
+    pub fn save_token_v3(
+        &self,
+        token_v3: &Map<String, Value>,
+        mid: Option<&str>,
+    ) -> Result<Tokens> {
         self.write(|tx| {
             let mut t = get(tx)?.unwrap_or_default();
-            t.token_v3.extend(token_v3.iter().map(|(k, v)| (k.clone(), v.clone())));
+            t.token_v3
+                .extend(token_v3.iter().map(|(k, v)| (k.clone(), v.clone())));
             let text = |k: &str| {
                 t.token_v3
                     .get(k)
@@ -98,7 +105,9 @@ fn get(c: &Connection) -> Result<Option<Tokens>> {
 
 fn put(tx: &Transaction, t: &Tokens) -> Result<Tokens> {
     let generation: i64 = tx
-        .query_row("SELECT generation FROM tokens WHERE id = 1", [], |r| r.get(0))
+        .query_row("SELECT generation FROM tokens WHERE id = 1", [], |r| {
+            r.get(0)
+        })
         .optional()?
         .unwrap_or(0)
         + 1;

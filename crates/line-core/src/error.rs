@@ -11,15 +11,25 @@ pub struct LineError {
 
 impl LineError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into(), code: None, need_login: false }
+        Self {
+            message: message.into(),
+            code: None,
+            need_login: false,
+        }
     }
 
     pub fn with_code(message: impl Into<String>, code: impl Into<Value>) -> Self {
-        Self { code: Some(code.into()), ..Self::new(message) }
+        Self {
+            code: Some(code.into()),
+            ..Self::new(message)
+        }
     }
 
     pub fn not_logged_in() -> Self {
-        Self { need_login: true, ..Self::new("Not logged in") }
+        Self {
+            need_login: true,
+            ..Self::new("Not logged in")
+        }
     }
 }
 

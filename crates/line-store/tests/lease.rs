@@ -24,7 +24,10 @@ fn one_holder_at_a_time() {
 #[test]
 fn expired_lease_is_taken_over() {
     let (_dir, store) = temp_store();
-    let stale = store.try_lease(PUSH_LEASE, Duration::from_millis(50)).unwrap().unwrap();
+    let stale = store
+        .try_lease(PUSH_LEASE, Duration::from_millis(50))
+        .unwrap()
+        .unwrap();
     std::thread::sleep(Duration::from_millis(80));
     let fresh = store.try_lease(PUSH_LEASE, TTL).unwrap().unwrap();
     assert!(!stale.renew().unwrap());

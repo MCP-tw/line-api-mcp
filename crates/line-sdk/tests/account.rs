@@ -38,13 +38,24 @@ struct Replay {
 
 impl Replay {
     fn record(&self, mut sent: Value) -> Value {
-        let reply = self.script.lock().unwrap().pop_front().unwrap_or_else(|| panic!("unexpected request {sent}"));
+        let reply = self
+            .script
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or_else(|| panic!("unexpected request {sent}"));
         sent["reply"] = reply.clone();
         self.sent.lock().unwrap().push(sent);
         reply
     }
 
-    fn post(&self, path: &str, method: &str, headers: &[(&str, &str)], body: &[u8]) -> transport::Result<Vec<u8>> {
+    fn post(
+        &self,
+        path: &str,
+        method: &str,
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> transport::Result<Vec<u8>> {
         let reply = self.record(json!({
             "kind": "post", "path": path, "method": method, "headers": pairs(headers), "body": hex::encode(body),
         }));
@@ -55,7 +66,13 @@ impl Replay {
         Ok(hex::decode(reply["body"].as_str().unwrap()).unwrap())
     }
 
-    fn rest(&self, kind: &str, url: &str, headers: &[(&str, &str)], body: &[u8]) -> io::Result<Response> {
+    fn rest(
+        &self,
+        kind: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> io::Result<Response> {
         let reply = self.record(json!({
             "kind": kind, "url": url, "method": "", "headers": pairs(headers), "body": hex::encode(body),
         }));
@@ -68,7 +85,10 @@ impl Replay {
 }
 
 fn pairs(headers: &[(&str, &str)]) -> Value {
-    let mut out: Vec<[String; 2]> = headers.iter().map(|(k, v)| [k.to_lowercase(), v.to_string()]).collect();
+    let mut out: Vec<[String; 2]> = headers
+        .iter()
+        .map(|(k, v)| [k.to_lowercase(), v.to_string()])
+        .collect();
     out.sort();
     json!(out)
 }
@@ -85,14 +105,28 @@ impl Rpc for Replay {
         params: &Params,
         headers: &[(&str, &str)],
     ) -> transport::Result<Option<ThriftValue>> {
-        let body = self.post(path, method, headers, &compact::write_request(method, params, 1))?;
+        let body = self.post(
+            path,
+            method,
+            headers,
+            &compact::write_request(method, params, 1),
+        )?;
         if body.is_empty() {
             return Ok(None);
         }
-        Ok(unwrap_result(method, compact::read_response(&body).unwrap())?)
+        Ok(unwrap_result(
+            method,
+            compact::read_response(&body).unwrap(),
+        )?)
     }
 
-    fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>> {
+    fn call_raw(
+        &self,
+        path: &str,
+        body: &[u8],
+        method: &str,
+        headers: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>> {
         self.post(path, method, headers, body)
     }
 
@@ -102,7 +136,13 @@ impl Rpc for Replay {
         self.rest("get", url, headers, b"")
     }
 
-    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], _: Duration) -> io::Result<Response> {
+    fn post_exact(
+        &self,
+        url: &str,
+        body: &[u8],
+        headers: &[(&str, &str)],
+        _: Duration,
+    ) -> io::Result<Response> {
         self.rest("post_exact", url, headers, body)
     }
 }
@@ -138,12 +178,28 @@ struct Run {
 
 fn open_account(path: &PathBuf, replay: &Arc<Replay>) -> Account {
     let store = Store::open_with_key(path, &[7; 32]).unwrap();
-    let tokens = Tokens { mid: Some(me().into()), auth_token: Some("TOKEN".into()), ..Tokens::default() };
-    let session = Arc::new(Session::new(store, replay.clone(), tokens).unwrap().with_clock(Arc::new(FixedClock)));
+    let tokens = Tokens {
+        mid: Some(me().into()),
+        auth_token: Some("TOKEN".into()),
+        ..Tokens::default()
+    };
+    let session = Arc::new(
+        Session::new(store, replay.clone(), tokens)
+            .unwrap()
+            .with_clock(Arc::new(FixedClock)),
+    );
     let media = Media::new(session.clone());
     let offline = Arc::new(|_: &str, _: &[(&str, &str)]| Err(io::Error::other("offline")));
-    let pacer = Pacer::new(Some(false), Box::new(SystemRandom), Box::new(|_| {}), Box::new(|| 0.0));
-    Account::new(session, media, offline).unwrap().with_pacer(pacer).with_cdn(Box::new(Cdn(replay.clone())))
+    let pacer = Pacer::new(
+        Some(false),
+        Box::new(SystemRandom),
+        Box::new(|_| {}),
+        Box::new(|| 0.0),
+    );
+    Account::new(session, media, offline)
+        .unwrap()
+        .with_pacer(pacer)
+        .with_cdn(Box::new(Cdn(replay.clone())))
 }
 
 impl Run {
@@ -151,15 +207,25 @@ impl Run {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("line.db");
         let replay = Arc::new(Replay::default());
-        let replies = case["exchanges"].as_array().unwrap().iter().map(|e| e["reply"].clone());
+        let replies = case["exchanges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["reply"].clone());
         replay.script.lock().unwrap().extend(replies);
         let account = open_account(&path, &replay);
-        Self { _dir: dir, path, replay, account }
+        Self {
+            _dir: dir,
+            path,
+            replay,
+            account,
+        }
     }
 }
 
 fn s<'a>(a: &'a Value, k: &str) -> &'a str {
-    a[k].as_str().unwrap_or_else(|| panic!("{k} missing in {a}"))
+    a[k].as_str()
+        .unwrap_or_else(|| panic!("{k} missing in {a}"))
 }
 
 fn opt<'a>(a: &'a Value, k: &str) -> Option<&'a str> {
@@ -175,7 +241,12 @@ fn flag(a: &Value, k: &str, default: bool) -> bool {
 }
 
 fn strs(a: &Value, k: &str) -> Vec<String> {
-    a.get(k).and_then(Value::as_array).into_iter().flatten().map(|v| v.as_str().unwrap().to_string()).collect()
+    a.get(k)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|v| v.as_str().unwrap().to_string())
+        .collect()
 }
 
 fn blob(b: line_sdk::Blob) -> Value {
@@ -199,18 +270,28 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
             null
         }
         "read_ranges_put" => {
-            store.local(me()).save_read_ranges(s(a, "chat"), &a["ranges"])?;
+            store
+                .local(me())
+                .save_read_ranges(s(a, "chat"), &a["ranges"])?;
             null
         }
         "profile" => {
-            store.local(me()).save_profile(a["value"].as_object().unwrap())?;
+            store
+                .local(me())
+                .save_profile(a["value"].as_object().unwrap())?;
             null
         }
         "add_message" => {
             let unread = flag(a, "count_unread", true);
-            Ok(store.messages(me()).add_message(s(a, "chat"), &a["message"], unread, true)?.into())
+            Ok(store
+                .messages(me())
+                .add_message(s(a, "chat"), &a["message"], unread, true)?
+                .into())
         }
-        "unsend_local" => Ok(store.messages(me()).unsend_message(s(a, "id"), "UNSENT")?.unwrap_or_default()),
+        "unsend_local" => Ok(store
+            .messages(me())
+            .unsend_message(s(a, "id"), "UNSENT")?
+            .unwrap_or_default()),
         "put_reaction" => {
             let reaction = Reaction {
                 member_id: s(a, "member").into(),
@@ -218,33 +299,56 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
                 reaction_type: s(a, "type").into(),
                 custom_reaction: None,
             };
-            store.messages(me()).put_reaction(s(a, "id").parse().unwrap(), s(a, "chat"), &reaction)?;
+            store.messages(me()).put_reaction(
+                s(a, "id").parse().unwrap(),
+                s(a, "chat"),
+                &reaction,
+            )?;
             null
         }
-        "describe" => Ok(acct.describe_sticker(s(a, "package"), s(a, "sticker"), s(a, "text"))?.into()),
+        "describe" => Ok(acct
+            .describe_sticker(s(a, "package"), s(a, "sticker"), s(a, "text"))?
+            .into()),
         "save_image" => {
-            store.stickers().save_image(s(a, "package"), s(a, "sticker"), &hex::decode(s(a, "data")).unwrap(), ".png")?;
+            store.stickers().save_image(
+                s(a, "package"),
+                s(a, "sticker"),
+                &hex::decode(s(a, "data")).unwrap(),
+                ".png",
+            )?;
             null
         }
-        "safe" => Ok(strs(a, "names").iter().map(|n| format::safe_name(n)).collect::<Vec<_>>().into()),
+        "safe" => Ok(strs(a, "names")
+            .iter()
+            .map(|n| format::safe_name(n))
+            .collect::<Vec<_>>()
+            .into()),
         "whoami" => Ok(acct.whoami()),
-        "search_contacts" => acct.search_contacts(opt(a, "query").unwrap_or(""), int(a, "limit", 20), flag(a, "refresh", false)),
+        "search_contacts" => acct.search_contacts(
+            opt(a, "query").unwrap_or(""),
+            int(a, "limit", 20),
+            flag(a, "refresh", false),
+        ),
         "search_groups" => acct.search_groups(
             opt(a, "query").unwrap_or(""),
             int(a, "limit", 20),
             flag(a, "include_invited", false),
             flag(a, "refresh", false),
         ),
-        "list_recent_chats" => {
-            acct.list_recent_chats(int(a, "limit", 20), flag(a, "refresh", false), flag(a, "exclude_official", false))
-        }
+        "list_recent_chats" => acct.list_recent_chats(
+            int(a, "limit", 20),
+            flag(a, "refresh", false),
+            flag(a, "exclude_official", false),
+        ),
         "list_unread" => acct.list_unread(
             int(a, "limit", 20),
             int(a, "messages_per_chat", 5),
             flag(a, "exclude_official", true),
             flag(a, "refresh", false),
         ),
-        "get_group_members" => acct.get_group_members(s(a, "chat_id"), flag(a, "include_invitees", false)),
+        "get_group_members" => {
+            acct.get_group_members(s(a, "chat_id"), flag(a, "include_invitees", false))
+        }
         "get_messages" => acct.get_messages(
             s(a, "chat_id"),
             int(a, "count", 20),
@@ -252,9 +356,12 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
             flag(a, "mark_as_read", true),
             flag(a, "refresh", false),
         ),
-        "search_messages" => {
-            acct.search_messages(s(a, "chat_id"), s(a, "query"), int(a, "max_pages", 4), int(a, "limit", 20))
-        }
+        "search_messages" => acct.search_messages(
+            s(a, "chat_id"),
+            s(a, "query"),
+            int(a, "max_pages", 4),
+            int(a, "limit", 20),
+        ),
         "get_read_status" => acct.get_read_status(
             s(a, "chat_id"),
             &strs(a, "message_ids"),
@@ -262,32 +369,57 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
             flag(a, "mine_only", true),
             flag(a, "refresh", false),
         ),
-        "send_message" => acct.send_message(s(a, "chat_id"), s(a, "text"), opt(a, "reply_to_message_id")),
+        "send_message" => {
+            acct.send_message(s(a, "chat_id"), s(a, "text"), opt(a, "reply_to_message_id"))
+        }
         "unsend_message" => acct.unsend_message(s(a, "chat_id"), s(a, "message_id")),
         "react" => acct.react(s(a, "chat_id"), s(a, "message_id"), opt(a, "reaction")),
-        "forward_message" => acct.forward_message(s(a, "from_chat_id"), s(a, "message_id"), s(a, "to_chat_id")),
+        "forward_message" => {
+            acct.forward_message(s(a, "from_chat_id"), s(a, "message_id"), s(a, "to_chat_id"))
+        }
         "list_owned_stickers" => acct.list_owned_stickers(flag(a, "refresh", false)),
         "list_package_stickers" => acct.list_package_stickers(s(a, "package_id")),
-        "list_frequent_stickers" => acct.list_frequent_stickers(int(a, "limit", 20), a.get("days").and_then(Value::as_i64)),
-        "send_sticker" => {
-            acct.send_sticker(s(a, "chat_id"), s(a, "package_id"), s(a, "sticker_id"), opt(a, "reply_to_message_id"))
+        "list_frequent_stickers" => {
+            acct.list_frequent_stickers(int(a, "limit", 20), a.get("days").and_then(Value::as_i64))
         }
+        "send_sticker" => acct.send_sticker(
+            s(a, "chat_id"),
+            s(a, "package_id"),
+            s(a, "sticker_id"),
+            opt(a, "reply_to_message_id"),
+        ),
         "get_sticker_image" => acct
-            .get_sticker_image(opt(a, "chat_id"), opt(a, "message_id"), opt(a, "package_id"), opt(a, "sticker_id"))
+            .get_sticker_image(
+                opt(a, "chat_id"),
+                opt(a, "message_id"),
+                opt(a, "package_id"),
+                opt(a, "sticker_id"),
+            )
             .map(blob),
-        "get_media" => {
-            acct.get_media(s(a, "chat_id"), s(a, "message_id"), flag(a, "original", false), flag(a, "save", false)).map(blob)
-        }
+        "get_media" => acct
+            .get_media(
+                s(a, "chat_id"),
+                s(a, "message_id"),
+                flag(a, "original", false),
+                flag(a, "save", false),
+            )
+            .map(blob),
         "send_media" => acct.send_media(
             s(a, "chat_id"),
             s(a, "file_path"),
             opt(a, "quality").unwrap_or("original"),
             flag(a, "as_file", false),
         ),
-        "send_images" => acct.send_images(s(a, "chat_id"), &strs(a, "file_paths"), opt(a, "quality").unwrap_or("original")),
+        "send_images" => acct.send_images(
+            s(a, "chat_id"),
+            &strs(a, "file_paths"),
+            opt(a, "quality").unwrap_or("original"),
+        ),
         "get_announcements" => acct.get_announcements(s(a, "chat_id")),
         "get_notes" => acct.get_notes(s(a, "chat_id"), int(a, "limit", 10)),
-        "get_note_comments" => acct.get_note_comments(s(a, "chat_id"), s(a, "post_id"), int(a, "limit", 20)),
+        "get_note_comments" => {
+            acct.get_note_comments(s(a, "chat_id"), s(a, "post_id"), int(a, "limit", 20))
+        }
         "comment_note" => acct.comment_note(s(a, "chat_id"), s(a, "post_id"), s(a, "text")),
         other => panic!("unknown op {other}"),
     }
@@ -330,12 +462,19 @@ fn mask_ruid(url: &str) -> String {
 }
 
 fn check_exchanges(name: &str, sent: &[Value], want: &[Value]) {
-    let methods: Vec<String> = sent.iter().map(|r| format!("{}{}{}", r["path"], r["method"], r["url"])).collect();
+    let methods: Vec<String> = sent
+        .iter()
+        .map(|r| format!("{}{}{}", r["path"], r["method"], r["url"]))
+        .collect();
     assert_eq!(sent.len(), want.len(), "{name}: {methods:?}");
     for (i, (got, want)) in sent.iter().zip(want).enumerate() {
-        let at = format!("{name} #{i} {} {}{}", want["method"], want["path"], want["url"]);
+        let at = format!(
+            "{name} #{i} {} {}{}",
+            want["method"], want["path"], want["url"]
+        );
         assert_eq!(got["kind"], want["kind"], "{at}");
-        let mut headers: Vec<[String; 2]> = serde_json::from_value(want["headers"].clone()).unwrap();
+        let mut headers: Vec<[String; 2]> =
+            serde_json::from_value(want["headers"].clone()).unwrap();
         for h in &mut headers {
             h[0] = h[0].to_lowercase();
         }
@@ -352,7 +491,12 @@ fn check_exchanges(name: &str, sent: &[Value], want: &[Value]) {
 }
 
 fn run_case(name: &str) {
-    let case = fixture()["cases"].as_array().unwrap().iter().find(|c| c["name"] == name).unwrap();
+    let case = fixture()["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == name)
+        .unwrap();
     let mut run = Run::new(case);
     for (i, step) in case["steps"].as_array().unwrap().iter().enumerate() {
         let op = s(step, "op");
@@ -368,15 +512,27 @@ fn run_case(name: &str) {
             }
             (_, Some(want)) => {
                 assert_eq!(got["error"]["message"], want["message"], "{at}: {got}");
-                assert_eq!(s(&got["error"], "kind"), expected_kind(s(want, "kind")), "{at}");
+                assert_eq!(
+                    s(&got["error"], "kind"),
+                    expected_kind(s(want, "kind")),
+                    "{at}"
+                );
             }
             _ => unreachable!(),
         }
         let sent = run.replay.sent.lock().unwrap().len();
-        let upto = case["steps"].get(i + 1).map_or(case["exchanges"].as_array().unwrap().len(), |n| n["from"].as_u64().unwrap() as usize);
+        let upto = case["steps"]
+            .get(i + 1)
+            .map_or(case["exchanges"].as_array().unwrap().len(), |n| {
+                n["from"].as_u64().unwrap() as usize
+            });
         assert_eq!(sent, upto, "{at}: request count");
     }
-    check_exchanges(name, &run.replay.sent.lock().unwrap(), case["exchanges"].as_array().unwrap());
+    check_exchanges(
+        name,
+        &run.replay.sent.lock().unwrap(),
+        case["exchanges"].as_array().unwrap(),
+    );
 }
 
 #[test]

@@ -7,23 +7,39 @@ fn fixture() -> Value {
 }
 
 fn strs(v: &Value) -> Vec<String> {
-    v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s.as_str().unwrap().to_string())
+        .collect()
 }
 
 #[test]
 fn string_hash_matches_java() {
     for case in fixture()["java"]["string_hash"].as_array().unwrap() {
-        assert_eq!(i64::from(java::string_hash(case[0].as_str().unwrap())), case[1].as_i64().unwrap(), "{case}");
+        assert_eq!(
+            i64::from(java::string_hash(case[0].as_str().unwrap())),
+            case[1].as_i64().unwrap(),
+            "{case}"
+        );
     }
 }
 
 #[test]
 fn hashmap_order_matches_java() {
     for case in fixture()["java"]["hashmap_order"].as_array().unwrap() {
-        assert_eq!(java::hashmap_order(&strs(&case[0])).unwrap(), strs(&case[1]));
+        assert_eq!(
+            java::hashmap_order(&strs(&case[0])).unwrap(),
+            strs(&case[1])
+        );
     }
-    let crowded: Vec<String> =
-        (0..8).map(|i: usize| (0..3).map(|b| if i >> b & 1 == 1 { "Aa" } else { "BB" }).collect()).collect();
+    let crowded: Vec<String> = (0..8)
+        .map(|i: usize| {
+            (0..3)
+                .map(|b| if i >> b & 1 == 1 { "Aa" } else { "BB" })
+                .collect()
+        })
+        .collect();
     assert!(java::hashmap_order(&crowded).is_err());
 }
 
@@ -41,14 +57,21 @@ fn list_hash_matches_java() {
                 _ => ListItem::Null,
             })
             .collect();
-        assert_eq!(i64::from(java::list_hash(&items)), case[1].as_i64().unwrap(), "{case}");
+        assert_eq!(
+            i64::from(java::list_hash(&items)),
+            case[1].as_i64().unwrap(),
+            "{case}"
+        );
     }
 }
 
 #[test]
 fn org_json_quoting_and_split() {
     for case in fixture()["java"]["org_json_string"].as_array().unwrap() {
-        assert_eq!(java::json_string(case[0].as_str().unwrap()), case[1].as_str().unwrap());
+        assert_eq!(
+            java::json_string(case[0].as_str().unwrap()),
+            case[1].as_str().unwrap()
+        );
     }
     for case in fixture()["java"]["split"].as_array().unwrap() {
         assert_eq!(java::split(case[0].as_str().unwrap(), "."), strs(&case[1]));

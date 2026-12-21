@@ -20,13 +20,33 @@ fn encrypt_media_matches_python() {
             Some(h) => hex::decode(h.as_str().unwrap()).unwrap(),
             None => pattern(c["size"].as_u64().unwrap() as usize),
         };
-        assert_eq!(hex::encode(Sha256::digest(&data)), c["data_sha256"], "{name}");
+        assert_eq!(
+            hex::encode(Sha256::digest(&data)),
+            c["data_sha256"],
+            "{name}"
+        );
         let blob = encrypt_media(&data, km, video).unwrap();
-        assert_eq!(hex::encode(Sha256::digest(&blob)), c["blob_sha256"], "{name}");
-        assert_eq!(hex::encode(&blob[..blob.len().min(48)]), c["blob_head_hex"], "{name}");
-        assert_eq!(hex::encode(&blob[blob.len() - 32..]), c["tag_hex"], "{name}");
+        assert_eq!(
+            hex::encode(Sha256::digest(&blob)),
+            c["blob_sha256"],
+            "{name}"
+        );
+        assert_eq!(
+            hex::encode(&blob[..blob.len().min(48)]),
+            c["blob_head_hex"],
+            "{name}"
+        );
+        assert_eq!(
+            hex::encode(&blob[blob.len() - 32..]),
+            c["tag_hex"],
+            "{name}"
+        );
         let hashes = chunk_hashes(&blob[..blob.len() - 32]);
-        assert_eq!(hex::encode(Sha256::digest(hashes)), c["chunk_hashes_sha256"], "{name}");
+        assert_eq!(
+            hex::encode(Sha256::digest(hashes)),
+            c["chunk_hashes_sha256"],
+            "{name}"
+        );
         if let Some(h) = c.get("blob_hex") {
             assert_eq!(hex::encode(&blob), *h, "{name}");
         }
@@ -41,6 +61,11 @@ fn decrypt_errors_match_python() {
     for c in fx["errors"].as_array().unwrap() {
         let blob = hex::decode(c["hex"].as_str().unwrap()).unwrap();
         let err = decrypt_media(&blob, km, false).unwrap_err();
-        assert_eq!(err.to_string(), c["error"].as_str().unwrap(), "{}", c["name"]);
+        assert_eq!(
+            err.to_string(),
+            c["error"].as_str().unwrap(),
+            "{}",
+            c["name"]
+        );
     }
 }

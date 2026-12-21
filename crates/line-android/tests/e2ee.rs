@@ -40,7 +40,10 @@ impl Server {
 
     fn next(&self, name: &str) -> LineResult<Value> {
         let mut responses = self.responses.borrow_mut();
-        let queue = responses.get_mut(name).and_then(Value::as_array_mut).expect(name);
+        let queue = responses
+            .get_mut(name)
+            .and_then(Value::as_array_mut)
+            .expect(name);
         let first = queue.remove(0);
         match first.get("err") {
             Some(code) => Err(LineError::with_code(format!("code={code}"), code.clone())),
@@ -61,16 +64,28 @@ impl KeyServer for Server {
         self.answer("negotiateE2EEPublicKey", json!([mid]))
     }
 
-    fn get_e2ee_public_key(&self, mid: &str, key_version: i32, key_id: i32) -> LineResult<PublicKey> {
+    fn get_e2ee_public_key(
+        &self,
+        mid: &str,
+        key_version: i32,
+        key_id: i32,
+    ) -> LineResult<PublicKey> {
         self.answer("getE2EEPublicKey", json!([mid, key_version, key_id]))
     }
 
     fn get_last_e2ee_public_keys(&self, chat_mid: &str) -> LineResult<Vec<(String, PublicKey)>> {
         let keys: Map<String, Value> = self.answer("getLastE2EEPublicKeys", json!([chat_mid]))?;
-        Ok(keys.into_iter().map(|(m, v)| (m, serde_json::from_value(v).unwrap())).collect())
+        Ok(keys
+            .into_iter()
+            .map(|(m, v)| (m, serde_json::from_value(v).unwrap()))
+            .collect())
     }
 
-    fn get_last_e2ee_group_shared_key(&self, key_version: i32, chat_mid: &str) -> LineResult<Option<GroupSharedKey>> {
+    fn get_last_e2ee_group_shared_key(
+        &self,
+        key_version: i32,
+        chat_mid: &str,
+    ) -> LineResult<Option<GroupSharedKey>> {
         self.answer("getLastE2EEGroupSharedKey", json!([key_version, chat_mid]))
     }
 
@@ -80,7 +95,10 @@ impl KeyServer for Server {
         chat_mid: &str,
         group_key_id: i32,
     ) -> LineResult<GroupSharedKey> {
-        self.answer("getE2EEGroupSharedKey", json!([key_version, chat_mid, group_key_id]))
+        self.answer(
+            "getE2EEGroupSharedKey",
+            json!([key_version, chat_mid, group_key_id]),
+        )
     }
 
     fn register_e2ee_group_key(
@@ -91,7 +109,13 @@ impl KeyServer for Server {
         key_ids: &[i32],
         wrapped: &[Vec<u8>],
     ) -> LineResult<GroupSharedKey> {
-        self.calls.borrow_mut().push(json!(["registerE2EEGroupKey", key_version, chat_mid, members, key_ids]));
+        self.calls.borrow_mut().push(json!([
+            "registerE2EEGroupKey",
+            key_version,
+            chat_mid,
+            members,
+            key_ids
+        ]));
         let echo = self.next("registerE2EEGroupKey")?["echo"].clone();
         let i = members.iter().position(|m| *m == self.me).unwrap();
         let mut sk: GroupSharedKey = serde_json::from_value(echo).unwrap();
@@ -147,10 +171,17 @@ fn summary(msg: &Value) -> Value {
     let mut keys: Vec<&String> = msg.as_object().unwrap().keys().collect();
     keys.sort();
     let mut out = json!({"contentMetadata": msg["contentMetadata"], "keys": keys});
-    if let Some(chunks) = msg.get("chunks").and_then(Value::as_array).filter(|c| !c.is_empty()) {
+    if let Some(chunks) = msg
+        .get("chunks")
+        .and_then(Value::as_array)
+        .filter(|c| !c.is_empty())
+    {
         let chunks: Vec<Vec<u8>> = chunks.iter().map(chunk).collect();
         out["chunkLens"] = chunks.iter().map(Vec::len).collect();
-        out["keyIds"] = chunks[3..5].iter().map(|c| i32::from_be_bytes(c[..].try_into().unwrap())).collect();
+        out["keyIds"] = chunks[3..5]
+            .iter()
+            .map(|c| i32::from_be_bytes(c[..].try_into().unwrap()))
+            .collect();
         if msg["contentMetadata"]["e2eeVersion"] == "2" {
             out["seq"] = u64::from_be_bytes(chunks[2][..8].try_into().unwrap()).into();
         }
@@ -162,9 +193,15 @@ fn run_op(e: &mut E2ee, rpc: &Server, op: &Value) -> Result<Value, E2eeError> {
     let s = |k: &str| op[k].as_str().unwrap();
     let n = |k: &str| op[k].as_i64().unwrap() as i32;
     Ok(match s("op") {
-        "negotiate" => serde_json::to_value(e.negotiate(rpc, s("chat"), op["force"] == true)?).unwrap(),
-        "fetch_public_key" => STANDARD.encode(e.fetch_public_key(rpc, s("mid"), n("keyId"))?).into(),
-        "fetch_group_key" => STANDARD.encode(e.fetch_group_key(rpc, s("chat"), n("groupKeyId"))?).into(),
+        "negotiate" => {
+            serde_json::to_value(e.negotiate(rpc, s("chat"), op["force"] == true)?).unwrap()
+        }
+        "fetch_public_key" => STANDARD
+            .encode(e.fetch_public_key(rpc, s("mid"), n("keyId"))?)
+            .into(),
+        "fetch_group_key" => STANDARD
+            .encode(e.fetch_group_key(rpc, s("chat"), n("groupKeyId"))?)
+            .into(),
         "register" => match e.register_group_key(rpc, s("chat"))? {
             Some(sk) => json!({"groupKeyId": sk.group_key_id, "receiverKeyId": sk.receiver_key_id}),
             None => Value::Null,
@@ -180,8 +217,18 @@ fn run_op(e: &mut E2ee, rpc: &Server, op: &Value) -> Result<Value, E2eeError> {
         "encrypt" => summary(&e.encrypt_message(rpc, &op["message"])?),
         "decrypt" => {
             let out = e.decrypt_messages(rpc, &[op["message"].clone()]).remove(0);
-            let keys = ["text", "location", "contentMetadata", "chunks", "_e2eeError"];
-            Value::Object(keys.iter().filter_map(|k| Some((k.to_string(), out.get(*k)?.clone()))).collect())
+            let keys = [
+                "text",
+                "location",
+                "contentMetadata",
+                "chunks",
+                "_e2eeError",
+            ];
+            Value::Object(
+                keys.iter()
+                    .filter_map(|k| Some((k.to_string(), out.get(*k)?.clone())))
+                    .collect(),
+            )
         }
         other => panic!("{other}"),
     })
@@ -232,11 +279,26 @@ fn primitives_match_python() {
     let mut tampered = ct.clone();
     *tampered.last_mut().unwrap() ^= 1;
     let cases = [
-        ("v1_mac", decrypt_v1(&shared, &hex(&v1["salt"]), &hex(&v1["ct"]), &[0; 16]).unwrap_err()),
-        ("v2_auth", decrypt_v2(&shared, &salt, &tampered, &nonce, &aad).unwrap_err()),
-        ("unwrap_length", unwrap_group_key(&shared, &wrap_group_key(&shared, b"short")).unwrap_err()),
-        ("unwrap_padding", unwrap_group_key(&shared, &[0; 32]).unwrap_err()),
-        ("unwrap_block", unwrap_group_key(&shared, &[0; 20]).unwrap_err()),
+        (
+            "v1_mac",
+            decrypt_v1(&shared, &hex(&v1["salt"]), &hex(&v1["ct"]), &[0; 16]).unwrap_err(),
+        ),
+        (
+            "v2_auth",
+            decrypt_v2(&shared, &salt, &tampered, &nonce, &aad).unwrap_err(),
+        ),
+        (
+            "unwrap_length",
+            unwrap_group_key(&shared, &wrap_group_key(&shared, b"short")).unwrap_err(),
+        ),
+        (
+            "unwrap_padding",
+            unwrap_group_key(&shared, &[0; 32]).unwrap_err(),
+        ),
+        (
+            "unwrap_block",
+            unwrap_group_key(&shared, &[0; 20]).unwrap_err(),
+        ),
     ];
     for (name, err) in cases {
         assert_eq!(err.to_string(), errors[name], "{name}");
@@ -267,9 +329,11 @@ fn negotiated(fx: &Value, store: &Store, msg: &Value, spec: i64) -> (E2ee, Serve
             "getE2EEPublicKey": [{"ok": pk(to)}],
         })
     } else {
-        let shared =
-            shared_secret(&b64(&accounts[other]["private"]), &public_of(&b64(&accounts[ME]["private"])).unwrap())
-                .unwrap();
+        let shared = shared_secret(
+            &b64(&accounts[other]["private"]),
+            &public_of(&b64(&accounts[ME]["private"])).unwrap(),
+        )
+        .unwrap();
         let wrapped = wrap_group_key(&shared, &hex(&fx["primitives"]["group"]["private"]));
         let sk = json!({"keyVersion": 1, "groupKeyId": 7, "creator": other, "creatorKeyId": 33, "receiver": ME,
                         "receiverKeyId": 11, "encryptedSharedKey": STANDARD.encode(wrapped),
@@ -290,7 +354,11 @@ fn messages_cross_decrypt_with_python() {
         let spec = case["spec"].as_i64().unwrap();
         let (mut e, server) = negotiated(&fx, &acct.store, &case["message"], spec);
         let decrypted = e.decrypt_message(&server, &case["encrypted"]).unwrap();
-        assert_eq!(decrypted, case["decrypted"], "python → rust {}", case["message"]);
+        assert_eq!(
+            decrypted, case["decrypted"],
+            "python → rust {}",
+            case["message"]
+        );
 
         let enc = e.encrypt_message(&server, &case["message"]).unwrap();
         let mut expected = summary(&case["encrypted"]);
@@ -323,24 +391,49 @@ fn scenarios_match_python() {
             }
             let start = server.calls.borrow().len();
             match run_op(&mut e, &server, op) {
-                Ok(v) => assert_eq!(Some(&v), r.get("result"), "{name} {op} {:?}", r.get("error")),
+                Ok(v) => assert_eq!(
+                    Some(&v),
+                    r.get("result"),
+                    "{name} {op} {:?}",
+                    r.get("error")
+                ),
                 Err(err) => {
-                    assert_eq!(Some(&Value::from(err.to_string())), r.get("error"), "{name} {op}");
+                    assert_eq!(
+                        Some(&Value::from(err.to_string())),
+                        r.get("error"),
+                        "{name} {op}"
+                    );
                     let kind = r["errorKind"].as_str().unwrap();
-                    let kind = if kind == "ValueError" { "E2EEError" } else { kind };
+                    let kind = if kind == "ValueError" {
+                        "E2EEError"
+                    } else {
+                        kind
+                    };
                     assert_eq!(error_kind(&err), kind, "{name} {op}");
                 }
             }
-            assert_eq!(server.calls.borrow()[start..], r["calls"].as_array().unwrap()[..], "{name} {op}");
+            assert_eq!(
+                server.calls.borrow()[start..],
+                r["calls"].as_array().unwrap()[..],
+                "{name} {op}"
+            );
         }
         let reloaded = E2ee::load(acct.store.clone(), mid).unwrap();
         for (chat, info) in sc["negotiation"].as_object().unwrap() {
             let state = serde_json::to_value(e.chat_state(chat).unwrap()).unwrap();
             assert_eq!(state, *info, "{name} {chat}");
-            assert_eq!(serde_json::to_value(reloaded.chat_state(chat).unwrap()).unwrap(), *info, "{name} {chat}");
+            assert_eq!(
+                serde_json::to_value(reloaded.chat_state(chat).unwrap()).unwrap(),
+                *info,
+                "{name} {chat}"
+            );
         }
         for (key, n) in sc["counters"].as_object().unwrap() {
-            assert_eq!(acct.store.counters(mid).get(key).unwrap(), n.as_i64(), "{name} {key}");
+            assert_eq!(
+                acct.store.counters(mid).get(key).unwrap(),
+                n.as_i64(),
+                "{name} {key}"
+            );
         }
     }
 }
@@ -356,5 +449,8 @@ fn missing_keys_fail_like_python() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open_with_key(dir.path().join("line.db"), &[7; 32]).unwrap();
     let err = E2ee::load(store, ME).err().unwrap();
-    assert_eq!(err.to_string(), "No E2EE keys stored for this account; run the native QR login again");
+    assert_eq!(
+        err.to_string(),
+        "No E2EE keys stored for this account; run the native QR login again"
+    );
 }

@@ -40,13 +40,22 @@ mod platform {
     extern "C" {
         fn IOServiceMatching(name: *const c_char) -> *mut c_void;
         fn IOServiceGetMatchingService(main_port: u32, matching: *mut c_void) -> u32;
-        fn IORegistryEntryCreateCFProperty(entry: u32, key: CFTypeRef, alloc: CFTypeRef, options: u32) -> CFTypeRef;
+        fn IORegistryEntryCreateCFProperty(
+            entry: u32,
+            key: CFTypeRef,
+            alloc: CFTypeRef,
+            options: u32,
+        ) -> CFTypeRef;
         fn IOObjectRelease(object: u32) -> i32;
     }
 
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
-        fn CFStringCreateWithCString(alloc: CFTypeRef, s: *const c_char, encoding: u32) -> CFTypeRef;
+        fn CFStringCreateWithCString(
+            alloc: CFTypeRef,
+            s: *const c_char,
+            encoding: u32,
+        ) -> CFTypeRef;
         fn CFStringGetCString(s: CFTypeRef, buf: *mut c_char, size: isize, encoding: u32) -> u8;
         fn CFGetTypeID(cf: CFTypeRef) -> usize;
         fn CFStringGetTypeID() -> usize;
@@ -55,7 +64,10 @@ mod platform {
 
     pub fn machine_id() -> Result<String> {
         unsafe {
-            let service = IOServiceGetMatchingService(0, IOServiceMatching(c"IOPlatformExpertDevice".as_ptr()));
+            let service = IOServiceGetMatchingService(
+                0,
+                IOServiceMatching(c"IOPlatformExpertDevice".as_ptr()),
+            );
             if service == 0 {
                 return Err(Error::MachineId("IOPlatformExpertDevice not found".into()));
             }
@@ -87,7 +99,10 @@ mod platform {
 
     pub fn machine_id() -> Result<String> {
         RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey_with_flags(r"SOFTWARE\Microsoft\Cryptography", KEY_READ | KEY_WOW64_64KEY)
+            .open_subkey_with_flags(
+                r"SOFTWARE\Microsoft\Cryptography",
+                KEY_READ | KEY_WOW64_64KEY,
+            )
             .and_then(|k| k.get_value::<String, _>("MachineGuid"))
             .map_err(|e| Error::MachineId(format!("MachineGuid: {e}")))
     }
@@ -100,7 +115,11 @@ mod platform {
     pub fn machine_id() -> Result<String> {
         ["/etc/machine-id", "/var/lib/dbus/machine-id"]
             .iter()
-            .find_map(|p| std::fs::read_to_string(p).ok().filter(|s| !s.trim().is_empty()))
+            .find_map(|p| {
+                std::fs::read_to_string(p)
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            })
             .ok_or_else(|| Error::MachineId("/etc/machine-id missing".into()))
     }
 }

@@ -48,8 +48,10 @@ impl<'a> DeviceState<'a> {
 
 fn get(c: &Connection, name: &str) -> Result<Option<String>> {
     Ok(
-        c.query_row("SELECT value FROM device WHERE name = ?", [name], |r| r.get(0))
-            .optional()?,
+        c.query_row("SELECT value FROM device WHERE name = ?", [name], |r| {
+            r.get(0)
+        })
+        .optional()?,
     )
 }
 

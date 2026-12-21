@@ -6,8 +6,8 @@ use std::time::Duration;
 use line_android::compact::{write_i32, PATH_PLAIN};
 use line_android::config::AndroidConfig;
 use line_android::session::{
-    bulk_setting_chunks, reset_startup, Clock, E2ee, Params, RefreshRequired, Rpc, SavedState, Session,
-    BULK_SETTING_KEYS,
+    bulk_setting_chunks, reset_startup, Clock, E2ee, Params, RefreshRequired, Rpc, SavedState,
+    Session, BULK_SETTING_KEYS,
 };
 use line_android::transport::{self, unwrap_result, NativeError};
 use line_core::thrift::{compact, ThriftValue};
@@ -50,7 +50,13 @@ struct Replay {
 impl Replay {
     fn new(exchanges: &Value) -> Arc<Self> {
         let replay = Self::default();
-        replay.push(exchanges.as_array().unwrap().iter().map(|e| e["reply"].clone()));
+        replay.push(
+            exchanges
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["reply"].clone()),
+        );
         Arc::new(replay)
     }
 
@@ -63,12 +69,20 @@ impl Replay {
         self.sent.lock().unwrap().push(json!({
             "path": path, "method": method, "headers": headers, "body": hex::encode(body),
         }));
-        let reply = self.script.lock().unwrap().pop_front().expect("unexpected request");
+        let reply = self
+            .script
+            .lock()
+            .unwrap()
+            .pop_front()
+            .expect("unexpected request");
         let refresh = reply["headers"]
             .as_array()
             .is_some_and(|h| h.iter().any(|p| p[0] == "x-line-access-refresh-required"));
         if refresh {
-            let token = headers.iter().find(|h| h[0] == "x-line-access").map(|h| h[1]);
+            let token = headers
+                .iter()
+                .find(|h| h[0] == "x-line-access")
+                .map(|h| h[1]);
             if let Some(f) = self.on_refresh_required.lock().unwrap().as_ref() {
                 f(token);
             }
@@ -106,7 +120,12 @@ impl Rpc for Replay {
         params: &Params,
         headers: &[(&str, &str)],
     ) -> transport::Result<Option<ThriftValue>> {
-        let reply = self.record(path, method, headers, &compact::write_request(method, params, 1));
+        let reply = self.record(
+            path,
+            method,
+            headers,
+            &compact::write_request(method, params, 1),
+        );
         if let Some(e) = status_error(method, &reply) {
             return Err(e);
         }
@@ -114,10 +133,19 @@ impl Rpc for Replay {
         if body.is_empty() {
             return Ok(None);
         }
-        Ok(unwrap_result(method, compact::read_response(&body).unwrap())?)
+        Ok(unwrap_result(
+            method,
+            compact::read_response(&body).unwrap(),
+        )?)
     }
 
-    fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>> {
+    fn call_raw(
+        &self,
+        path: &str,
+        body: &[u8],
+        method: &str,
+        headers: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>> {
         let reply = self.record(path, method, headers, body);
         match status_error(method, &reply) {
             Some(e) => Err(e),
@@ -202,11 +230,21 @@ impl Harness {
         };
         let sent = self.replay.sent.lock().unwrap();
         let want = c["exchanges"].as_array().unwrap();
-        assert_eq!(sent.len(), want.len(), "{}: {:?}", c["name"], self.replay.methods());
+        assert_eq!(
+            sent.len(),
+            want.len(),
+            "{}: {:?}",
+            c["name"],
+            self.replay.methods()
+        );
         for (got, want) in sent.iter().zip(want) {
             assert_eq!(got["path"], want["path"], "{}", c["name"]);
             assert_eq!(got["method"], want["method"], "{}", c["name"]);
-            assert_eq!(got["headers"], want["headers"], "{} {}", c["name"], want["method"]);
+            assert_eq!(
+                got["headers"], want["headers"],
+                "{} {}",
+                c["name"], want["method"]
+            );
             assert_eq!(
                 got["body"].as_str().unwrap(),
                 swap(want["body"].as_str().unwrap()),
@@ -215,16 +253,27 @@ impl Harness {
                 want["method"]
             );
         }
-        assert!(self.replay.script.lock().unwrap().is_empty(), "{}", c["name"]);
+        assert!(
+            self.replay.script.lock().unwrap().is_empty(),
+            "{}",
+            c["name"]
+        );
     }
 
     fn check_state(&self, want: &Value) {
         let config = self.store.config(ME).unwrap();
-        let map: BTreeMap<String, String> = serde_json::from_value(want["configMap"].clone()).unwrap();
+        let map: BTreeMap<String, String> =
+            serde_json::from_value(want["configMap"].clone()).unwrap();
         assert_eq!(config.current(), &map);
-        assert_eq!(config.e2ee_enable().unwrap(), want["e2eeEnable"].as_bool().unwrap());
         assert_eq!(
-            self.store.device().retry_notify_registration_complete().unwrap(),
+            config.e2ee_enable().unwrap(),
+            want["e2eeEnable"].as_bool().unwrap()
+        );
+        assert_eq!(
+            self.store
+                .device()
+                .retry_notify_registration_complete()
+                .unwrap(),
             want["retryNotify"].as_bool().unwrap()
         );
         let profile = self.store.local(ME).profile().unwrap().map(Value::Object);
@@ -261,16 +310,18 @@ fn tokens(refresh: Option<&str>, v3: Option<Map<String, Value>>, saved_at: Optio
 }
 
 fn v3(extra: Value) -> Map<String, Value> {
-    let mut m = json!({"accessToken": "TOKEN", "refreshToken": "REFRESH", "durationUntilRefreshInSec": 10})
-        .as_object()
-        .unwrap()
-        .clone();
+    let mut m =
+        json!({"accessToken": "TOKEN", "refreshToken": "REFRESH", "durationUntilRefreshInSec": 10})
+            .as_object()
+            .unwrap()
+            .clone();
     m.extend(extra.as_object().unwrap().clone());
     m
 }
 
 fn err_text<T>(r: line_android::session::Result<T>) -> Value {
-    r.err().map_or(Value::Null, |e| json!(format!("NativeError: {e}")))
+    r.err()
+        .map_or(Value::Null, |e| json!(format!("NativeError: {e}")))
 }
 
 fn post_login(name: &str) {
@@ -278,13 +329,19 @@ fn post_login(name: &str) {
     let h = Harness::new(&c["exchanges"]);
     if c["setup"]["preload"] == true {
         let map = BTreeMap::from([("a".to_string(), "b".to_string())]);
-        h.store.config(ME).unwrap().apply_configurations(3, &map).unwrap();
+        h.store
+            .config(ME)
+            .unwrap()
+            .apply_configurations(3, &map)
+            .unwrap();
     }
     let s = h.plain();
     let out = s.post_login_sync().unwrap();
     assert_eq!(out.to_json(), c["result"], "{name}");
     assert_eq!(
-        s.profile_region_code().map(Value::from).unwrap_or(Value::Null),
+        s.profile_region_code()
+            .map(Value::from)
+            .unwrap_or(Value::Null),
         c["profileRegionCode"]
     );
     h.check_exchanges(c);
@@ -317,10 +374,15 @@ fn startup_resends_failed_notify() {
     let next = h.plain().startup().unwrap();
     let after = h.plain().startup().unwrap();
     let as_json = |r: Option<bool>| match r {
-        Some(ok) => json!({"notifyRegistrationComplete": if ok { "ok" } else { "failed (retry kept)" }}),
+        Some(ok) => {
+            json!({"notifyRegistrationComplete": if ok { "ok" } else { "failed (retry kept)" }})
+        }
         None => json!({}),
     };
-    assert_eq!(json!([as_json(same), as_json(next), as_json(after)]), c["results"]);
+    assert_eq!(
+        json!([as_json(same), as_json(next), as_json(after)]),
+        c["results"]
+    );
     h.check_exchanges(c);
     h.check_state(&c["state"]);
 }
@@ -366,14 +428,28 @@ fn refresh(name: &str, extra: Value, saved_at: i64, calls: usize) {
         sleeps.iter().zip(&want).all(|(a, b)| (a - b).abs() < 1e-9),
         "{name}: {sleeps:?}"
     );
-    assert_eq!(s.access_token(), c["accessToken"].as_str().unwrap(), "{name}");
-    assert_eq!(s.refresh_token().as_deref(), c["refreshToken"].as_str(), "{name}");
+    assert_eq!(
+        s.access_token(),
+        c["accessToken"].as_str().unwrap(),
+        "{name}"
+    );
+    assert_eq!(
+        s.refresh_token().as_deref(),
+        c["refreshToken"].as_str(),
+        "{name}"
+    );
     h.check_exchanges(c);
     h.check_state(&c["state"]);
     if let Some(restart) = c.get("restart") {
         let t = h.store.tokens().unwrap().unwrap();
-        let again = h.session(Tokens { login_at: None, ..t });
-        assert_eq!(again.refresh_token().as_deref(), restart["refreshToken"].as_str());
+        let again = h.session(Tokens {
+            login_at: None,
+            ..t
+        });
+        assert_eq!(
+            again.refresh_token().as_deref(),
+            restart["refreshToken"].as_str()
+        );
     }
 }
 
@@ -384,7 +460,12 @@ fn refresh_rounds() {
         "initialDelayInMillis": 5000, "maxDelayInMillis": 8000, "multiplier": 2.0, "jitterRate": 0.0}});
     refresh("refresh_round", json!({}), n - 3600, 2);
     refresh("refresh_not_due", json!({}), n, 1);
-    refresh("refresh_issue_time_ignored", json!({"tokenIssueTimeEpochSec": 1}), n, 1);
+    refresh(
+        "refresh_issue_time_ignored",
+        json!({"tokenIssueTimeEpochSec": 1}),
+        n,
+        1,
+    );
     refresh("refresh_http_retry", json!({}), n - 3600, 1);
     refresh("refresh_http_persistent", json!({}), n - 3600, 2);
     refresh("refresh_io_report", json!({}), n - 3600, 1);
@@ -415,7 +496,11 @@ fn force_logout() {
         let c = case(name);
         let h = Harness::new(&c["exchanges"]);
         h.save_login(v3(json!({})));
-        let s = h.session(tokens(Some("REFRESH"), Some(v3(json!({}))), Some(now() as i64)));
+        let s = h.session(tokens(
+            Some("REFRESH"),
+            Some(v3(json!({}))),
+            Some(now() as i64),
+        ));
         let res = if path == "/S4" {
             s.get_settings(2).map(drop)
         } else {
@@ -466,11 +551,23 @@ fn zigzag64(n: i64) -> Vec<u8> {
 fn compact_send_refreshes_on_119() {
     let h = Harness::new(&json!([]));
     let error = [vec![0u8], write_i32(119)].concat();
-    let ok = [vec![1u8], write_i32(0), zigzag64(6005), zigzag64(1_700_000_000_002)].concat();
-    h.replay.push([json!({"status": 200, "body": hex::encode(&error)})]);
+    let ok = [
+        vec![1u8],
+        write_i32(0),
+        zigzag64(6005),
+        zigzag64(1_700_000_000_002),
+    ]
+    .concat();
+    h.replay
+        .push([json!({"status": 200, "body": hex::encode(&error)})]);
     h.replay.push(ok_refresh());
-    h.replay.push([json!({"status": 200, "body": hex::encode(&ok)})]);
-    let s = h.session(tokens(Some("REFRESH"), Some(v3(json!({}))), Some(now() as i64)));
+    h.replay
+        .push([json!({"status": 200, "body": hex::encode(&ok)})]);
+    let s = h.session(tokens(
+        Some("REFRESH"),
+        Some(v3(json!({}))),
+        Some(now() as i64),
+    ));
     let sent = s.send_compact(PATH_PLAIN, b"BODY", 1).unwrap();
     assert_eq!(sent, ("6005".to_string(), 1_700_000_000_002));
     assert_eq!(
@@ -485,8 +582,14 @@ fn compact_send_refreshes_on_119() {
     );
     let sent = h.replay.sent.lock().unwrap();
     assert_eq!(sent[0]["body"], sent[4]["body"]);
-    assert_eq!(sent[0]["headers"], json!([["x-line-access", "TOKEN"], ["x-lai", "1"]]));
-    assert_eq!(sent[4]["headers"], json!([["x-line-access", "TOKEN2"], ["x-lai", "1"]]));
+    assert_eq!(
+        sent[0]["headers"],
+        json!([["x-line-access", "TOKEN"], ["x-lai", "1"]])
+    );
+    assert_eq!(
+        sent[4]["headers"],
+        json!([["x-line-access", "TOKEN2"], ["x-lai", "1"]])
+    );
 }
 
 #[test]
@@ -499,7 +602,11 @@ fn shared_login_between_processes() {
     first
         .save_tokens(&Tokens {
             login_at: Some(1.0),
-            ..tokens(Some("REFRESH"), Some(v3(json!({}))), Some(now() as i64 - 3600))
+            ..tokens(
+                Some("REFRESH"),
+                Some(v3(json!({}))),
+                Some(now() as i64 - 3600),
+            )
         })
         .unwrap();
     let session = |store: Store, replay: Arc<Replay>| {
@@ -550,11 +657,16 @@ fn shared_login_between_processes() {
     let err = a.renew_token(Duration::ZERO).unwrap_err();
     assert!(err.to_string().contains("another process"));
     a.maybe_force_logout(&NativeError::new("x", Some(8), ""));
-    assert_eq!(other.tokens().unwrap().unwrap().auth_token.as_deref(), Some("NEWLOGIN"));
+    assert_eq!(
+        other.tokens().unwrap().unwrap().auth_token.as_deref(),
+        Some("NEWLOGIN")
+    );
     other.clear_tokens().unwrap();
     assert_eq!(a.saved_state().unwrap(), SavedState::Other);
 
-    other.save_tokens(&tokens(None, Some(v3(json!({}))), None)).unwrap();
+    other
+        .save_tokens(&tokens(None, Some(v3(json!({}))), None))
+        .unwrap();
     let c = session(open(), Arc::new(Replay::default()));
     c.maybe_force_logout(&NativeError::new("x", Some(8), ""));
     assert!(other.tokens().unwrap().is_none());

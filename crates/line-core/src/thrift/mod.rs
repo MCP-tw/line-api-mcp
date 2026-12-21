@@ -182,7 +182,13 @@ pub enum ThriftError {
 pub type Fields = Vec<(i16, ThriftValue)>;
 
 fn exception(fields: &Fields) -> ThriftError {
-    let get = |id: i16| fields.iter().rev().find(|(fid, _)| *fid == id).map(|(_, v)| v);
+    let get = |id: i16| {
+        fields
+            .iter()
+            .rev()
+            .find(|(fid, _)| *fid == id)
+            .map(|(_, v)| v)
+    };
     let message = match get(1) {
         Some(ThriftValue::String(s)) => s.clone(),
         Some(ThriftValue::Binary(b)) => String::from_utf8_lossy(b).into_owned(),

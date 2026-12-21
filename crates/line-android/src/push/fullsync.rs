@@ -20,9 +20,15 @@ pub const RETRY_LIMIT_KEY: &str = "function.sync.category_sync_max_retry_count";
 const RETRY_LIMIT_DEFAULT: i64 = 10;
 const NOT_AVAILABLE_API: i64 = 117;
 const MUST_REFRESH_V3_TOKEN: i64 = 119;
-const UNLIMITED_WHEN_INITIAL: [&str; 4] = ["profile", "multi_profile", "extended_profile", "settings"];
-const NOT_SYNCED: [&str; 5] =
-    ["extended_profile", "general_storage_settings", "announcement", "chat_room_bgm", "message_request_box"];
+const UNLIMITED_WHEN_INITIAL: [&str; 4] =
+    ["profile", "multi_profile", "extended_profile", "settings"];
+const NOT_SYNCED: [&str; 5] = [
+    "extended_profile",
+    "general_storage_settings",
+    "announcement",
+    "chat_room_bgm",
+    "message_request_box",
+];
 const FRIEND_LOCAL: [&str; 2] = ["FRIEND", "BLOCKED"];
 const RECOMMENDATION_LOCAL: [&str; 2] = ["RECOMMENDED", "BLOCKED_RECOMMENDED"];
 const BLOCKED_LOCAL: [&str; 2] = ["BLOCKED", "BLOCKED_RECOMMENDED"];
@@ -67,13 +73,20 @@ impl Outcome {
         if self.result == "nothing pending" {
             return json!({"ran": ran, "result": self.result});
         }
-        let results: Map<String, Value> = self.results.iter().map(|(c, r)| (c.clone(), json!(r.as_str()))).collect();
+        let results: Map<String, Value> = self
+            .results
+            .iter()
+            .map(|(c, r)| (c.clone(), json!(r.as_str())))
+            .collect();
         json!({"ran": ran, "results": results, "result": self.result})
     }
 }
 
 pub(super) fn py_results(results: &[(String, CategoryResult)]) -> String {
-    let body: Vec<String> = results.iter().map(|(c, r)| format!("'{c}': '{}'", r.as_str())).collect();
+    let body: Vec<String> = results
+        .iter()
+        .map(|(c, r)| format!("'{c}': '{}'", r.as_str()))
+        .collect();
     format!("{{{}}}", body.join(", "))
 }
 
@@ -110,7 +123,10 @@ fn pool<I: Sync, R: Send>(items: &[I], workers: usize, job: impl Fn(&I) -> R + S
             });
         }
     });
-    slots.into_iter().filter_map(|s| s.into_inner().unwrap()).collect()
+    slots
+        .into_iter()
+        .filter_map(|s| s.into_inner().unwrap())
+        .collect()
 }
 
 struct MessageBox {
@@ -145,9 +161,10 @@ impl<'a, T: Link> FullSync<'a, T> {
             "group" => self.group(),
             "message" => self.message(),
             "read_count" => self.read_count(),
-            "lyp_premium_user_status" | "multi_profile" | "premium_backup_status" | "scheduled_message" => {
-                return Ok(CategoryResult::Degraded)
-            }
+            "lyp_premium_user_status"
+            | "multi_profile"
+            | "premium_backup_status"
+            | "scheduled_message" => return Ok(CategoryResult::Degraded),
             _ => Ok(()),
         }
         .map(|()| CategoryResult::Success)
@@ -166,7 +183,11 @@ impl<'a, T: Link> FullSync<'a, T> {
             .local()
             .section("contacts")?
             .into_iter()
-            .filter(|(_, c)| c.get("contactStatus").and_then(Value::as_str).is_some_and(|s| statuses.contains(&s)))
+            .filter(|(_, c)| {
+                c.get("contactStatus")
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| statuses.contains(&s))
+            })
             .map(|(m, _)| m)
             .collect();
         mine.sort();
@@ -175,38 +196,70 @@ impl<'a, T: Link> FullSync<'a, T> {
 
     fn both(&self, user: &str, bot: &str, field2: i32) -> Result<Vec<String>> {
         let account = self.account();
-        let (a, b) = join(|| account.relation_ids(user, field2), || account.relation_ids(bot, field2));
+        let (a, b) = join(
+            || account.relation_ids(user, field2),
+            || account.relation_ids(bot, field2),
+        );
         let mut ids: IndexSet<String> = a?.into_iter().collect();
         ids.extend(b?);
         Ok(ids.into_iter().collect())
     }
 
     fn contact(&self) -> Result<()> {
-        self.sync_relation(self.both("getUserFriendIds", "getBotFriendIds", 0)?, &FRIEND_LOCAL)?;
-        self.sync_relation(self.account().relation_ids("getUserRecommendIds", 0)?, &RECOMMENDATION_LOCAL)?;
-        self.sync_relation(self.both("getUserBlockIds", "getBotBlockIds", 2)?, &BLOCKED_LOCAL)
+        self.sync_relation(
+            self.both("getUserFriendIds", "getBotFriendIds", 0)?,
+            &FRIEND_LOCAL,
+        )?;
+        self.sync_relation(
+            self.account().relation_ids("getUserRecommendIds", 0)?,
+            &RECOMMENDATION_LOCAL,
+        )?;
+        self.sync_relation(
+            self.both("getUserBlockIds", "getBotBlockIds", 2)?,
+            &BLOCKED_LOCAL,
+        )
     }
 
     fn sync_relation(&self, server: Vec<String>, statuses: &[&str]) -> Result<()> {
         let mut targets: IndexSet<String> = server.into_iter().collect();
         targets.extend(self.local_with_status(statuses)?);
-        self.account().sync_contacts(&targets.into_iter().collect::<Vec<_>>(), SYNC_REASON_FULL_SYNC)
+        self.account().sync_contacts(
+            &targets.into_iter().collect::<Vec<_>>(),
+            SYNC_REASON_FULL_SYNC,
+        )
     }
 
     fn group(&self) -> Result<()> {
         let account = self.account();
         for joined in [true, false] {
-            let request = ThriftValue::Struct(vec![(1, ThriftValue::Bool(joined)), (2, ThriftValue::Bool(!joined))]);
-            let res = account.call("getAllChatMids", &[(1, request), (2, ThriftValue::I32(SYNC_REASON_FULL_SYNC))])?;
-            let list = res.as_ref().and_then(|r| field(r, if joined { 1 } else { 2 }));
+            let request = ThriftValue::Struct(vec![
+                (1, ThriftValue::Bool(joined)),
+                (2, ThriftValue::Bool(!joined)),
+            ]);
+            let res = account.call(
+                "getAllChatMids",
+                &[(1, request), (2, ThriftValue::I32(SYNC_REASON_FULL_SYNC))],
+            )?;
+            let list = res
+                .as_ref()
+                .and_then(|r| field(r, if joined { 1 } else { 2 }));
             let want = if joined { "MEMBER" } else { "INVITED" };
-            let mut mids: IndexSet<String> = items(list).iter().map(|m| text(m).unwrap_or_default()).collect();
+            let mut mids: IndexSet<String> = items(list)
+                .iter()
+                .map(|m| text(m).unwrap_or_default())
+                .collect();
             mids.extend(
                 account
                     .local()
                     .section("groups")?
                     .into_iter()
-                    .filter(|(_, g)| g.is_object() && g.get("_membership").and_then(Value::as_str).unwrap_or("MEMBER") == want)
+                    .filter(|(_, g)| {
+                        g.is_object()
+                            && g.get("_membership")
+                                .and_then(Value::as_str)
+                                .unwrap_or("MEMBER")
+                                == want
+                    })
                     .map(|(m, _)| m),
             );
             account.sync_groups(&mids.into_iter().collect::<Vec<_>>(), SYNC_REASON_FULL_SYNC)?;
@@ -222,14 +275,25 @@ impl<'a, T: Link> FullSync<'a, T> {
         loop {
             let request = ThriftValue::Struct(vec![
                 (1, ThriftValue::String(chat.to_string())),
-                (2, ThriftValue::Struct(vec![(1, ThriftValue::I64(anchor.0)), (2, ThriftValue::I64(anchor.1))])),
+                (
+                    2,
+                    ThriftValue::Struct(vec![
+                        (1, ThriftValue::I64(anchor.0)),
+                        (2, ThriftValue::I64(anchor.1)),
+                    ]),
+                ),
                 (3, ThriftValue::I32(MESSAGE_PAGE)),
                 (6, ThriftValue::I64(rev)),
             ]);
             let params = [(2, request), (3, ThriftValue::I32(SYNC_REASON_FULL_SYNC))];
             let res = account.call("getPreviousMessagesV2WithRequest", &params)?;
-            let page: Vec<Value> = items(res.as_ref()).iter().map(|m| convert_struct(m, "Message")).collect();
-            let Some(last) = page.last() else { return Ok(senders) };
+            let page: Vec<Value> = items(res.as_ref())
+                .iter()
+                .map(|m| convert_struct(m, "Message"))
+                .collect();
+            let Some(last) = page.last() else {
+                return Ok(senders);
+            };
             for m in &page {
                 self.ops.background_negotiation(m)?;
                 let m = match &self.ops.e2ee {
@@ -241,17 +305,24 @@ impl<'a, T: Link> FullSync<'a, T> {
                     senders.insert(from.to_string());
                 }
             }
-            anchor = (json_int(last.get("deliveredTime")), json_int(last.get("id")) - 1);
+            anchor = (
+                json_int(last.get("deliveredTime")),
+                json_int(last.get("id")) - 1,
+            );
         }
     }
 
     fn sync_missing(&self, mids: impl IntoIterator<Item = String>) -> Result<()> {
         let stored = self.account().local().section("contacts")?;
-        let missing: Vec<String> = mids.into_iter().filter(|m| !stored.contains_key(m)).collect();
+        let missing: Vec<String> = mids
+            .into_iter()
+            .filter(|m| !stored.contains_key(m))
+            .collect();
         if missing.is_empty() {
             return Ok(());
         }
-        self.account().sync_contacts(&missing, SYNC_REASON_FULL_SYNC)
+        self.account()
+            .sync_contacts(&missing, SYNC_REASON_FULL_SYNC)
     }
 
     fn messages_of(&self, boxes: &[MessageBox]) -> Result<()> {
@@ -264,10 +335,19 @@ impl<'a, T: Link> FullSync<'a, T> {
 
     fn supplementary(&self, boxes: &[MessageBox]) -> Result<()> {
         let account = self.account();
-        let ids = |kind| boxes.iter().filter(|b| b.kind == kind).map(|b| b.id.clone()).collect::<Vec<_>>();
+        let ids = |kind| {
+            boxes
+                .iter()
+                .filter(|b| b.kind == kind)
+                .map(|b| b.id.clone())
+                .collect::<Vec<_>>()
+        };
         let (users, rooms) = (ids(1), ids(2));
         let stored = account.local().section("groups")?;
-        let groups: Vec<String> = ids(3).into_iter().filter(|g| !stored.contains_key(g)).collect();
+        let groups: Vec<String> = ids(3)
+            .into_iter()
+            .filter(|g| !stored.contains_key(g))
+            .collect();
         let sync_rooms = || account.sync_rooms(&rooms, SYNC_REASON_FULL_SYNC);
         let sync_users = || self.sync_missing(users.iter().cloned());
         let sync_groups = || account.sync_groups(&groups, SYNC_REASON_FULL_SYNC);
@@ -279,11 +359,16 @@ impl<'a, T: Link> FullSync<'a, T> {
     fn message(&self) -> Result<()> {
         let account = self.account();
         let local = account.local();
-        let mut min_chat = local.get("fullSyncProgress", "message")?.and_then(|v| v.as_str().map(String::from));
+        let mut min_chat = local
+            .get("fullSyncProgress", "message")?
+            .and_then(|v| v.as_str().map(String::from));
         loop {
             let rev = account.messages().sync_state()?.local_revision;
-            let mut request: Vec<(i16, ThriftValue)> =
-                min_chat.take().map(|c| (1, ThriftValue::String(c))).into_iter().collect();
+            let mut request: Vec<(i16, ThriftValue)> = min_chat
+                .take()
+                .map(|c| (1, ThriftValue::String(c)))
+                .into_iter()
+                .collect();
             request.extend([
                 (3, ThriftValue::Bool(true)),
                 (4, ThriftValue::I32(MESSAGE_PAGE)),
@@ -291,7 +376,10 @@ impl<'a, T: Link> FullSync<'a, T> {
                 (6, ThriftValue::I32(0)),
                 (8, ThriftValue::I64(rev)),
             ]);
-            let params = [(2, ThriftValue::Struct(request)), (3, ThriftValue::I32(SYNC_REASON_FULL_SYNC))];
+            let params = [
+                (2, ThriftValue::Struct(request)),
+                (3, ThriftValue::I32(SYNC_REASON_FULL_SYNC)),
+            ];
             let res = account.call("getMessageBoxes", &params)?;
             let raw = items(res.as_ref().and_then(|r| field(r, 1)));
             let boxes: Vec<MessageBox> = raw.iter().filter_map(message_box).collect();
@@ -300,11 +388,24 @@ impl<'a, T: Link> FullSync<'a, T> {
                 a?;
                 b?;
                 for b in group {
-                    account.messages().write_synced_chat(&b.id, b.kind, b.last_seen, b.delivered, b.hidden)?;
+                    account.messages().write_synced_chat(
+                        &b.id,
+                        b.kind,
+                        b.last_seen,
+                        b.delivered,
+                        b.hidden,
+                    )?;
                 }
-                local.put("fullSyncProgress", "message", Some(&json!(group[group.len() - 1].id)))?;
+                local.put(
+                    "fullSyncProgress",
+                    "message",
+                    Some(&json!(group[group.len() - 1].id)),
+                )?;
             }
-            let has_next = res.as_ref().and_then(|r| field(r, 2)).is_some_and(|v| super::raw::truthy(Some(v)));
+            let has_next = res
+                .as_ref()
+                .and_then(|r| field(r, 2))
+                .is_some_and(|v| super::raw::truthy(Some(v)));
             let Some(last) = raw.last().filter(|_| has_next) else {
                 local.put("fullSyncProgress", "message", None)?;
                 return Ok(());
@@ -318,13 +419,24 @@ impl<'a, T: Link> FullSync<'a, T> {
         let chats = account.messages().chat_ids()?;
         let mut got = Vec::new();
         for chunk in chats.chunks(READ_RANGE_CHUNK) {
-            let params = [(2, strings(chunk)), (3, ThriftValue::I32(SYNC_REASON_FULL_SYNC))];
+            let params = [
+                (2, strings(chunk)),
+                (3, ThriftValue::I32(SYNC_REASON_FULL_SYNC)),
+            ];
             let res = account.call("getMessageReadRange", &params)?;
-            got.extend(items(res.as_ref()).iter().map(|r| convert_struct(r, "TMessageReadRange")));
+            got.extend(
+                items(res.as_ref())
+                    .iter()
+                    .map(|r| convert_struct(r, "TMessageReadRange")),
+            );
         }
         for item in got {
             if let Some(chat) = json_str(&item, "chatId").filter(|c| !c.is_empty()) {
-                let ranges = item.get("ranges").filter(|r| json_truthy(Some(r))).cloned().unwrap_or(json!({}));
+                let ranges = item
+                    .get("ranges")
+                    .filter(|r| json_truthy(Some(r)))
+                    .cloned()
+                    .unwrap_or(json!({}));
                 account.local().save_read_ranges(chat, &ranges)?;
             }
         }
@@ -333,14 +445,21 @@ impl<'a, T: Link> FullSync<'a, T> {
 
     fn retry_limit(&self) -> Result<i64> {
         let config = self.account().config()?;
-        Ok(config.current().get(RETRY_LIMIT_KEY).map_or(Some(RETRY_LIMIT_DEFAULT), |v| py_int(v)).unwrap_or(RETRY_LIMIT_DEFAULT))
+        Ok(config
+            .current()
+            .get(RETRY_LIMIT_KEY)
+            .map_or(Some(RETRY_LIMIT_DEFAULT), |v| py_int(v))
+            .unwrap_or(RETRY_LIMIT_DEFAULT))
     }
 
     pub fn run(&self) -> Result<Outcome> {
         let account = self.account();
         let messages = account.messages();
         let Some(pending) = messages.full_sync()?.filter(|p| !p.categories.is_empty()) else {
-            return Ok(Outcome { results: Vec::new(), result: "nothing pending" });
+            return Ok(Outcome {
+                results: Vec::new(),
+                result: "nothing pending",
+            });
         };
         let mut progress: BTreeMap<String, SyncProgress> = pending.progress.clone();
         let initial = messages.sync_state()?.initial_full_sync_prepared;
@@ -348,18 +467,31 @@ impl<'a, T: Link> FullSync<'a, T> {
         let mut results = Vec::new();
         let mut left = pending.categories.clone();
         let save = |left: &[String], progress: &BTreeMap<String, SyncProgress>| {
-            messages.save_full_sync(pending.next_local_revision, &pending.trigger_reasons, left, Some(progress))
+            messages.save_full_sync(
+                pending.next_local_revision,
+                &pending.trigger_reasons,
+                left,
+                Some(progress),
+            )
         };
-        for c in FULL_SYNC_CATEGORIES.iter().filter(|c| pending.categories.iter().any(|p| p == *c)) {
+        for c in FULL_SYNC_CATEGORIES
+            .iter()
+            .filter(|c| pending.categories.iter().any(|p| p == *c))
+        {
             let st = *progress.entry(c.to_string()).or_default();
-            let cap = if initial && UNLIMITED_WHEN_INITIAL.contains(c) { i64::from(i32::MAX) } else { limit };
+            let cap = if initial && UNLIMITED_WHEN_INITIAL.contains(c) {
+                i64::from(i32::MAX)
+            } else {
+                limit
+            };
             if st.retry > cap || !st.api {
                 results.push((c.to_string(), CategoryResult::Skipped));
                 continue;
             }
             let r = self.category(c).unwrap_or_else(|e| {
                 let r = classify(&e);
-                if r == CategoryResult::Retryable && native_code(&e) == Some(MUST_REFRESH_V3_TOKEN) {
+                if r == CategoryResult::Retryable && native_code(&e) == Some(MUST_REFRESH_V3_TOKEN)
+                {
                     let _ = account.talk.forced_refresh();
                 }
                 r
@@ -369,19 +501,30 @@ impl<'a, T: Link> FullSync<'a, T> {
                 CategoryResult::Success => {
                     left.retain(|l| l != c);
                     progress.remove(*c);
-                    let _ = account.local().put("fullSyncDone", c, Some(&json!(now_ms())));
+                    let _ = account
+                        .local()
+                        .put("fullSyncDone", c, Some(&json!(now_ms())));
                 }
                 CategoryResult::Degraded => {
                     progress.insert(c.to_string(), SyncProgress { api: false, ..st });
                 }
                 CategoryResult::Critical => {
-                    progress.insert(c.to_string(), SyncProgress { retry: st.retry + 1, ..st });
+                    progress.insert(
+                        c.to_string(),
+                        SyncProgress {
+                            retry: st.retry + 1,
+                            ..st
+                        },
+                    );
                 }
                 _ => {}
             }
             if matches!(r, CategoryResult::Retryable | CategoryResult::Critical) {
                 save(&left, &progress)?;
-                return Ok(Outcome { results, result: "failure" });
+                return Ok(Outcome {
+                    results,
+                    result: "failure",
+                });
             }
         }
         save(&left, &progress)?;
@@ -390,7 +533,10 @@ impl<'a, T: Link> FullSync<'a, T> {
             s.initial_full_sync_prepared = false;
             s.other_full_sync_requested = false;
         })?;
-        Ok(Outcome { results, result: "success" })
+        Ok(Outcome {
+            results,
+            result: "success",
+        })
     }
 }
 
@@ -407,7 +553,10 @@ fn message_box(raw: &ThriftValue) -> Option<MessageBox> {
         id,
         kind,
         last_seen: json_int(b.get("lastSeenMessageId")),
-        delivered: b.get("lastDeliveredMessageId").and_then(|l| l.get("deliveredTime")).and_then(Value::as_i64),
+        delivered: b
+            .get("lastDeliveredMessageId")
+            .and_then(|l| l.get("deliveredTime"))
+            .and_then(Value::as_i64),
         hidden: field(raw, 10).is_some(),
     })
 }

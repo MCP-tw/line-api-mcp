@@ -4,7 +4,8 @@ use std::time::Duration;
 
 pub static INFLIGHT_SENDS: LazyLock<SendRegistry> = LazyLock::new(SendRegistry::default);
 
-pub const LH8_E2EE_CODES: [i64; 15] = [81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 98, 99, 100, 122];
+pub const LH8_E2EE_CODES: [i64; 15] =
+    [81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 98, 99, 100, 122];
 pub const RESPOND_WAIT: Duration = Duration::from_secs(20);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,7 +30,12 @@ pub struct SendEntry {
 
 impl SendEntry {
     fn new(seq: i64, to: &str) -> Self {
-        Self { seq, to: to.to_string(), state: Mutex::default(), signal: Condvar::new() }
+        Self {
+            seq,
+            to: to.to_string(),
+            state: Mutex::default(),
+            signal: Condvar::new(),
+        }
     }
 
     pub fn claim(&self) -> bool {
@@ -52,7 +58,10 @@ impl SendEntry {
 
     fn wait(&self, timeout: Duration) -> Option<Decision> {
         let st = self.state.lock().unwrap();
-        let (st, _) = self.signal.wait_timeout_while(st, timeout, |s| !s.decided).unwrap();
+        let (st, _) = self
+            .signal
+            .wait_timeout_while(st, timeout, |s| !s.decided)
+            .unwrap();
         st.decision
     }
 }
@@ -67,7 +76,11 @@ pub struct SendRegistry {
 impl SendRegistry {
     pub fn register(&self, mid: &str, seq: i64, to: &str) -> Arc<SendEntry> {
         let entry = Arc::new(SendEntry::new(seq, to));
-        let old = self.entries.lock().unwrap().insert((mid.to_string(), seq), entry.clone());
+        let old = self
+            .entries
+            .lock()
+            .unwrap()
+            .insert((mid.to_string(), seq), entry.clone());
         if let Some(old) = old {
             old.decide(None);
         }
@@ -75,7 +88,11 @@ impl SendRegistry {
     }
 
     pub fn get(&self, mid: &str, seq: i64) -> Option<Arc<SendEntry>> {
-        self.entries.lock().unwrap().get(&(mid.to_string(), seq)).cloned()
+        self.entries
+            .lock()
+            .unwrap()
+            .get(&(mid.to_string(), seq))
+            .cloned()
     }
 
     pub fn drop_entry(&self, mid: &str, seq: i64, entry: &Arc<SendEntry>) {
@@ -86,7 +103,13 @@ impl SendRegistry {
         }
     }
 
-    pub fn respond(&self, mid: &str, seq: i64, entry: &Arc<SendEntry>, wait: Duration) -> Option<Decision> {
+    pub fn respond(
+        &self,
+        mid: &str,
+        seq: i64,
+        entry: &Arc<SendEntry>,
+        wait: Duration,
+    ) -> Option<Decision> {
         let taken = entry.state.lock().unwrap().taken;
         let decision = if taken { entry.wait(wait) } else { None };
         self.drop_entry(mid, seq, entry);

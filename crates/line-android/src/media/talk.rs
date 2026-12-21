@@ -16,11 +16,13 @@ impl Messenger for Talk {
             forward_from: r.forward_from.map(String::from),
             ..Outgoing::default()
         };
-        self.send_message(&out).map_err(|e| MediaError::Talk(Box::new(e)))
+        self.send_message(&out)
+            .map_err(|e| MediaError::Talk(Box::new(e)))
     }
 
     fn v2_refusal(&self, to: &str, content_type: i32) -> Option<String> {
-        self.v2_media_refusal(to, content_type).unwrap_or_else(|e| Some(e.to_string()))
+        self.v2_media_refusal(to, content_type)
+            .unwrap_or_else(|e| Some(e.to_string()))
     }
 }
 

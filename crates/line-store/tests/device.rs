@@ -7,7 +7,9 @@ fn android_id_is_generated_once() {
     let (_dir, store) = temp_store();
     let id = store.device().android_id().unwrap();
     assert_eq!(id.len(), 16);
-    assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+    assert!(id
+        .chars()
+        .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
     assert_eq!(store.device().android_id().unwrap(), id);
 }
 

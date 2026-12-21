@@ -66,7 +66,8 @@ impl Error {
     pub fn is_request_failure(&self) -> bool {
         matches!(
             self,
-            Self::Call(transport::Error::Native(_) | transport::Error::Io(_)) | Self::RefreshBusy(_)
+            Self::Call(transport::Error::Native(_) | transport::Error::Io(_))
+                | Self::RefreshBusy(_)
         )
     }
 }
@@ -88,7 +89,13 @@ pub trait Rpc: Send + Sync {
         headers: &[(&str, &str)],
     ) -> transport::Result<Option<ThriftValue>>;
 
-    fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>>;
+    fn call_raw(
+        &self,
+        path: &str,
+        body: &[u8],
+        method: &str,
+        headers: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>>;
 
     fn on_refresh_required(&self, f: RefreshRequired);
 
@@ -96,7 +103,13 @@ pub trait Rpc: Send + Sync {
         Err(io::ErrorKind::Unsupported.into())
     }
 
-    fn post_exact(&self, _url: &str, _body: &[u8], _headers: &[(&str, &str)], _timeout: Duration) -> io::Result<Response> {
+    fn post_exact(
+        &self,
+        _url: &str,
+        _body: &[u8],
+        _headers: &[(&str, &str)],
+        _timeout: Duration,
+    ) -> io::Result<Response> {
         Err(io::ErrorKind::Unsupported.into())
     }
 }
@@ -116,7 +129,13 @@ impl Rpc for Transport {
         Transport::call(self, path, method, params, headers, None)
     }
 
-    fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>> {
+    fn call_raw(
+        &self,
+        path: &str,
+        body: &[u8],
+        method: &str,
+        headers: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>> {
         Transport::call_raw(self, path, body, method, headers, None)
     }
 
@@ -128,7 +147,13 @@ impl Rpc for Transport {
         self.client.get(url, headers, Some(READ_TIMEOUT))
     }
 
-    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+    fn post_exact(
+        &self,
+        url: &str,
+        body: &[u8],
+        headers: &[(&str, &str)],
+        timeout: Duration,
+    ) -> io::Result<Response> {
         self.client.post_exact(url, body, headers, Some(timeout))
     }
 }
@@ -211,7 +236,10 @@ impl Session {
         let mid = non_empty(tokens.mid).ok_or(Error::NoMid)?;
         let access_token = tokens.auth_token.unwrap_or_default();
         let mut token_v3 = tokens.token_v3;
-        let v3_refresh = token_v3.get("refreshToken").and_then(Value::as_str).map(String::from);
+        let v3_refresh = token_v3
+            .get("refreshToken")
+            .and_then(Value::as_str)
+            .map(String::from);
         let mut refresh_token = non_empty(tokens.refresh_token).or_else(|| non_empty(v3_refresh));
         if refresh_token.is_some()
             && token_v3.get("refreshInvalidFor").and_then(Value::as_str) == refresh_token.as_deref()
@@ -319,11 +347,18 @@ impl Session {
         self.call_path(TALK_PATH, method, params)
     }
 
-    pub fn call_path(&self, path: &str, method: &str, params: &Params) -> Result<Option<ThriftValue>> {
+    pub fn call_path(
+        &self,
+        path: &str,
+        method: &str,
+        params: &Params,
+    ) -> Result<Option<ThriftValue>> {
         self.adopt_saved_token()?;
         let due = self.refresh_due();
         match self.send(path, method, params) {
-            Err(transport::Error::Native(e)) if e.code == Some(MUST_REFRESH_V3_TOKEN) && self.may_refresh() => {
+            Err(transport::Error::Native(e))
+                if e.code == Some(MUST_REFRESH_V3_TOKEN) && self.may_refresh() =>
+            {
                 self.forced_refresh()?;
                 self.adopt_saved_token()?;
                 self.finish(path, self.send(path, method, params), false)
@@ -332,9 +367,15 @@ impl Session {
         }
     }
 
-    fn send(&self, path: &str, method: &str, params: &Params) -> transport::Result<Option<ThriftValue>> {
+    fn send(
+        &self,
+        path: &str,
+        method: &str,
+        params: &Params,
+    ) -> transport::Result<Option<ThriftValue>> {
         let token = self.access_token();
-        self.rpc.call(path, method, params, &[("x-line-access", &token)])
+        self.rpc
+            .call(path, method, params, &[("x-line-access", &token)])
     }
 
     fn finish<T>(&self, path: &str, res: transport::Result<T>, due: bool) -> Result<T> {
@@ -358,11 +399,20 @@ impl Session {
         self.send_compact_inner(path, body, seq, false)
     }
 
-    fn send_compact_inner(&self, path: &str, body: &[u8], seq: i64, retried: bool) -> Result<(String, i64)> {
+    fn send_compact_inner(
+        &self,
+        path: &str,
+        body: &[u8],
+        seq: i64,
+        retried: bool,
+    ) -> Result<(String, i64)> {
         let due = !retried && self.refresh_due();
         let token = self.access_token();
         let seq_text = seq.to_string();
-        let headers = [("x-line-access", token.as_str()), ("x-lai", seq_text.as_str())];
+        let headers = [
+            ("x-line-access", token.as_str()),
+            ("x-lai", seq_text.as_str()),
+        ];
         let data = match self.rpc.call_raw(path, body, "sendMessage", &headers) {
             Ok(data) => data,
             Err(transport::Error::Native(e)) => {
@@ -400,7 +450,9 @@ impl Session {
         if !matches!(self.saved_state(), Ok(SavedState::Same)) {
             return;
         }
-        if e.code.is_some_and(|c| FORCE_LOGOUT_CODES.contains(&c)) && !self.wiped.swap(true, Ordering::SeqCst) {
+        if e.code.is_some_and(|c| FORCE_LOGOUT_CODES.contains(&c))
+            && !self.wiped.swap(true, Ordering::SeqCst)
+        {
             let _ = self.store.wipe_account(&self.mid);
         }
     }

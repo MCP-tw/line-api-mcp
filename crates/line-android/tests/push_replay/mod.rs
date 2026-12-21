@@ -8,7 +8,9 @@ use line_android::e2ee::{GroupSharedKey, KeyServer, Negotiation, PublicKey};
 use line_android::push::codec::{decode_packet, encode_frame, DecodedPacket, FrameReader};
 use line_android::push::fullsync::CategoryResult;
 use line_android::push::stream::TRIGGER_REASONS;
-use line_android::push::{Account, Check, ContactRetry, Duplex, Error, Event, FullSync, Link, Listener, Processor, Talk};
+use line_android::push::{
+    Account, Check, ContactRetry, Duplex, Error, Event, FullSync, Link, Listener, Processor, Talk,
+};
 use line_android::session;
 use line_android::transport::{self, unwrap_result};
 use line_core::error::Result as LineResult;
@@ -17,8 +19,15 @@ use line_store::Store;
 use serde_json::{json, Map, Value};
 
 const ME: &str = "u00000000000000000000000000000000";
-const SECTIONS: [&str; 7] =
-    ["contacts", "unregistered", "groups", "rooms", "readRanges", "fullSyncDone", "fullSyncProgress"];
+const SECTIONS: [&str; 7] = [
+    "contacts",
+    "unregistered",
+    "groups",
+    "rooms",
+    "readRanges",
+    "fullSyncDone",
+    "fullSyncProgress",
+];
 
 #[derive(Default)]
 struct ConnLog {
@@ -92,8 +101,15 @@ struct Fake {
 impl Fake {
     fn take(&self, what: &str, matches: impl Fn(&Value) -> bool) -> Value {
         let mut log = self.log.lock().unwrap();
-        let i = log.iter().position(matches).unwrap_or_else(|| panic!("unexpected {what}; expected {:?}", log.front()));
-        assert!(!self.ordered || i == 0, "out of order {what}; expected {:?}", log.front());
+        let i = log
+            .iter()
+            .position(matches)
+            .unwrap_or_else(|| panic!("unexpected {what}; expected {:?}", log.front()));
+        assert!(
+            !self.ordered || i == 0,
+            "out of order {what}; expected {:?}",
+            log.front()
+        );
         log.remove(i).unwrap()
     }
 }
@@ -111,7 +127,11 @@ impl KeyServer for Fake {
         unreachable!()
     }
 
-    fn get_last_e2ee_group_shared_key(&self, _: i32, _: &str) -> LineResult<Option<GroupSharedKey>> {
+    fn get_last_e2ee_group_shared_key(
+        &self,
+        _: i32,
+        _: &str,
+    ) -> LineResult<Option<GroupSharedKey>> {
         unreachable!()
     }
 
@@ -119,22 +139,40 @@ impl KeyServer for Fake {
         unreachable!()
     }
 
-    fn register_e2ee_group_key(&self, _: i32, _: &str, _: &[String], _: &[i32], _: &[Vec<u8>]) -> LineResult<GroupSharedKey> {
+    fn register_e2ee_group_key(
+        &self,
+        _: i32,
+        _: &str,
+        _: &[String],
+        _: &[i32],
+        _: &[Vec<u8>],
+    ) -> LineResult<GroupSharedKey> {
         unreachable!()
     }
 }
 
 impl Talk for Fake {
-    fn call(&self, path: &str, method: &str, params: &[(i16, ThriftValue)]) -> transport::Result<Option<ThriftValue>> {
+    fn call(
+        &self,
+        path: &str,
+        method: &str,
+        params: &[(i16, ThriftValue)],
+    ) -> transport::Result<Option<ThriftValue>> {
         let request = hex::encode(compact::write_request(method, params, 1));
         let entry = self.take(&format!("{method} {request}"), |e| {
-            e["kind"] == "call" && e["method"] == method && e["path"] == path && e["request"] == request.as_str()
+            e["kind"] == "call"
+                && e["method"] == method
+                && e["path"] == path
+                && e["request"] == request.as_str()
         });
         let reply = hex::decode(entry["reply"].as_str().unwrap()).unwrap();
         if reply.is_empty() {
             return Ok(None);
         }
-        Ok(unwrap_result(method, compact::read_response(&reply).unwrap())?)
+        Ok(unwrap_result(
+            method,
+            compact::read_response(&reply).unwrap(),
+        )?)
     }
 
     fn handle_e2ee_error(&self, _: i64, _: &str) -> Option<bool> {
@@ -158,8 +196,16 @@ impl Link for Fake {
     }
 
     fn connect(&self, url: &str, headers: &[(&str, &str)]) -> io::Result<Box<dyn Duplex>> {
-        self.connects.lock().unwrap().push(json!({"url": url, "headers": headers}));
-        let spec = self.conns.lock().unwrap().pop_front().expect("no connection left");
+        self.connects
+            .lock()
+            .unwrap()
+            .push(json!({"url": url, "headers": headers}));
+        let spec = self
+            .conns
+            .lock()
+            .unwrap()
+            .pop_front()
+            .expect("no connection left");
         let log = Arc::new(Mutex::new(ConnLog::default()));
         self.conn_logs.lock().unwrap().push(log.clone());
         let replies = spec["replies"]
@@ -171,7 +217,12 @@ impl Link for Fake {
         Ok(Box::new(FakeConn {
             replies,
             status: spec.get("status").and_then(Value::as_u64).unwrap_or(200) as u16,
-            inbox: hex::decode(spec.get("before").and_then(Value::as_str).unwrap_or_default()).unwrap(),
+            inbox: hex::decode(
+                spec.get("before")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default(),
+            )
+            .unwrap(),
             reader: FrameReader::new(),
             silent: spec.get("silent").and_then(Value::as_bool).unwrap_or(false),
             clock: self.clock.clone(),
@@ -229,8 +280,12 @@ fn setup(ordered: bool, check: Check) -> Run {
         clock: Arc::new(Mutex::new(1000.0)),
     });
     let account = Account::new(store.clone(), ME, fake.clone());
-    let retry = ContactRetry::new(account.clone()).with_sleep(|_| {}).with_spawn(|_| {});
-    let processor = Processor::new(account, None).with_background(|job| job()).with_contact_retry(retry);
+    let retry = ContactRetry::new(account.clone())
+        .with_sleep(|_| {})
+        .with_spawn(|_| {});
+    let processor = Processor::new(account, None)
+        .with_background(|job| job())
+        .with_contact_retry(retry);
     let sleeps = Arc::new(Mutex::new(Vec::new()));
     let recorded = sleeps.clone();
     let clock = fake.clock.clone();
@@ -238,7 +293,13 @@ fn setup(ordered: bool, check: Check) -> Run {
         .with_sleep(move |d| recorded.lock().unwrap().push(d.as_secs_f64()))
         .with_clock(Arc::new(move || *clock.lock().unwrap()))
         .with_check(check);
-    Run { _dir: dir, store, fake, listener, sleeps }
+    Run {
+        _dir: dir,
+        store,
+        fake,
+        listener,
+        sleeps,
+    }
 }
 
 fn run_step(run: &mut Run, step: &Value, events: &mut Vec<Event>) -> Value {
@@ -246,9 +307,21 @@ fn run_step(run: &mut Run, step: &Value, events: &mut Vec<Event>) -> Value {
     let s = |k: &str| step[k].as_str().unwrap();
     let mut on_event = |e: Event| events.push(e);
     match s("op") {
-        "session" => result(run.listener.run_session(&mut on_event), |d| json!({"delay": d})),
-        "run" => result(run.listener.run(&mut on_event, step["max_reconnects"].as_u64().unwrap() as u32), |()| Value::Null),
-        "sync_payload" => result(run.listener.sync_payload(), |p| json!({"payload": hex::encode(p)})),
+        "session" => result(
+            run.listener.run_session(&mut on_event),
+            |d| json!({"delay": d}),
+        ),
+        "run" => result(
+            run.listener.run(
+                &mut on_event,
+                step["max_reconnects"].as_u64().unwrap() as u32,
+            ),
+            |()| Value::Null,
+        ),
+        "sync_payload" => result(
+            run.listener.sync_payload(),
+            |p| json!({"payload": hex::encode(p)}),
+        ),
         "handle_sync" => {
             let data = hex::decode(s("data")).unwrap();
             result(run.listener.handle_sync(&data), |evs| {
@@ -256,14 +329,20 @@ fn run_step(run: &mut Run, step: &Value, events: &mut Vec<Event>) -> Value {
                 Value::Null
             })
         }
-        "full_sync" => result(FullSync::new(run.listener.processor()).run(), |o| o.to_json()),
-        "category" => result(FullSync::new(run.listener.processor()).category(s("name")), |r| {
-            json!({"result": (r != CategoryResult::Success).then(|| r.as_str())})
+        "full_sync" => result(FullSync::new(run.listener.processor()).run(), |o| {
+            o.to_json()
         }),
+        "category" => result(
+            FullSync::new(run.listener.processor()).category(s("name")),
+            |r| json!({"result": (r != CategoryResult::Success).then(|| r.as_str())}),
+        ),
         "save_full_sync" => {
             let reasons: Vec<i64> = serde_json::from_value(step["reasons"].clone()).unwrap();
-            let categories: Vec<String> = serde_json::from_value(step["categories"].clone()).unwrap();
-            messages.save_full_sync(step["next"].as_i64().unwrap(), &reasons, &categories, None).unwrap();
+            let categories: Vec<String> =
+                serde_json::from_value(step["categories"].clone()).unwrap();
+            messages
+                .save_full_sync(step["next"].as_i64().unwrap(), &reasons, &categories, None)
+                .unwrap();
             Value::Null
         }
         "update_sync_state" => {
@@ -273,8 +352,12 @@ fn run_step(run: &mut Run, step: &Value, events: &mut Vec<Event>) -> Value {
                     for (k, v) in args.as_object().unwrap() {
                         match k.as_str() {
                             "local_revision" => st.local_revision = v.as_i64().unwrap(),
-                            "initial_full_sync_prepared" => st.initial_full_sync_prepared = v.as_bool().unwrap(),
-                            "other_full_sync_requested" => st.other_full_sync_requested = v.as_bool().unwrap(),
+                            "initial_full_sync_prepared" => {
+                                st.initial_full_sync_prepared = v.as_bool().unwrap()
+                            }
+                            "other_full_sync_requested" => {
+                                st.other_full_sync_requested = v.as_bool().unwrap()
+                            }
                             "last_partial_full_syncs" => {
                                 st.last_partial_full_syncs = v
                                     .as_object()
@@ -296,11 +379,18 @@ fn run_step(run: &mut Run, step: &Value, events: &mut Vec<Event>) -> Value {
         }
         "local_put" => {
             let value = Some(&step["value"]).filter(|v| !v.is_null());
-            run.store.local(ME).put(s("section"), s("key"), value).unwrap();
+            run.store
+                .local(ME)
+                .put(s("section"), s("key"), value)
+                .unwrap();
             Value::Null
         }
         "config" => {
-            run.store.config(ME).unwrap().set_value(s("key"), s("value")).unwrap();
+            run.store
+                .config(ME)
+                .unwrap()
+                .set_value(s("key"), s("value"))
+                .unwrap();
             Value::Null
         }
         other => panic!("{other}"),
@@ -366,14 +456,20 @@ pub fn replay(fixture: &str) {
         let mut run = setup(sc["ordered"].as_bool().unwrap(), Arc::new(|| Ok(())));
         for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
             let at = format!("{name} step {i} {}", step["op"]);
-            *run.fake.log.lock().unwrap() = step["log"].as_array().unwrap().iter().cloned().collect();
-            *run.fake.conns.lock().unwrap() = step["conns"].as_array().unwrap().iter().cloned().collect();
+            *run.fake.log.lock().unwrap() =
+                step["log"].as_array().unwrap().iter().cloned().collect();
+            *run.fake.conns.lock().unwrap() =
+                step["conns"].as_array().unwrap().iter().cloned().collect();
             run.fake.conn_logs.lock().unwrap().clear();
             run.fake.connects.lock().unwrap().clear();
             let mut events = Vec::new();
             let got = run_step(&mut run, step, &mut events);
             assert_eq!(canon(&got), canon(&step["result"]), "{at}");
-            assert!(run.fake.log.lock().unwrap().is_empty(), "{at}: calls left {:?}", run.fake.log.lock().unwrap());
+            assert!(
+                run.fake.log.lock().unwrap().is_empty(),
+                "{at}: calls left {:?}",
+                run.fake.log.lock().unwrap()
+            );
             let events: Vec<Value> = events.iter().map(Event::to_json).collect();
             assert_eq!(json!(events), step["events"], "{at} events");
             let conns: Vec<Value> = run
@@ -387,13 +483,29 @@ pub fn replay(fixture: &str) {
                     json!({"sent": l.sent, "closed": l.closed})
                 })
                 .collect();
-            let expected: Vec<Value> =
-                step["conns"].as_array().unwrap().iter().map(|c| json!({"sent": c["sent"], "closed": c["closed"]})).collect();
+            let expected: Vec<Value> = step["conns"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| json!({"sent": c["sent"], "closed": c["closed"]}))
+                .collect();
             assert_eq!(conns, expected, "{at} frames");
-            assert_eq!(json!(*run.fake.connects.lock().unwrap()), step["connects"], "{at} connects");
-            assert_eq!(canon(&json!(*run.fake.clock.lock().unwrap())), canon(&step["clock"]), "{at} clock");
+            assert_eq!(
+                json!(*run.fake.connects.lock().unwrap()),
+                step["connects"],
+                "{at} connects"
+            );
+            assert_eq!(
+                canon(&json!(*run.fake.clock.lock().unwrap())),
+                canon(&step["clock"]),
+                "{at} clock"
+            );
         }
-        assert_eq!(canon(&json!(*run.sleeps.lock().unwrap())), canon(&sc["sleeps"]), "{name} sleeps");
+        assert_eq!(
+            canon(&json!(*run.sleeps.lock().unwrap())),
+            canon(&sc["sleeps"]),
+            "{name} sleeps"
+        );
         let got = canon(&state(&run));
         let expected = canon(&sc["state"]);
         for key in expected.as_object().unwrap().keys() {
@@ -414,7 +526,14 @@ pub fn check_ends_stream() {
         Ok(())
     });
     let mut run = setup(true, check);
-    run.fake.conns.lock().unwrap().push_back(json!({"replies": [null, null]}));
-    assert!(matches!(run.listener.run(&mut |_| {}, 3), Err(Error::Stopped)));
+    run.fake
+        .conns
+        .lock()
+        .unwrap()
+        .push_back(json!({"replies": [null, null]}));
+    assert!(matches!(
+        run.listener.run(&mut |_| {}, 3),
+        Err(Error::Stopped)
+    ));
     assert!(run.fake.conn_logs.lock().unwrap()[0].lock().unwrap().closed);
 }

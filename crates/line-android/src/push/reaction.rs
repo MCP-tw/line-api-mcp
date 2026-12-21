@@ -5,7 +5,14 @@ use super::ops::{created, param_raw};
 use super::raw::py_int;
 use super::{Error, Event, Processor, Result, Talk};
 
-const PREDEFINED_REACTION: [(i64, &str); 6] = [(2, "nice"), (3, "love"), (4, "fun"), (5, "amazing"), (6, "sad"), (7, "omg")];
+const PREDEFINED_REACTION: [(i64, &str); 6] = [
+    (2, "nice"),
+    (3, "love"),
+    (4, "fun"),
+    (5, "amazing"),
+    (6, "sad"),
+    (7, "omg"),
+];
 const NULL_BY_PROTOCOL: &str = "This should not be null by server protocol.";
 
 impl<T: Talk> Processor<T> {
@@ -18,7 +25,8 @@ impl<T: Talk> Processor<T> {
     }
 
     pub(super) fn notified_send_reaction(&mut self, op: &Value) -> Result<Option<Event>> {
-        let reactor = param_raw(op, "param3").ok_or_else(|| Error::Invalid(NULL_BY_PROTOCOL.into()))?;
+        let reactor =
+            param_raw(op, "param3").ok_or_else(|| Error::Invalid(NULL_BY_PROTOCOL.into()))?;
         self.reaction(op, reactor)
     }
 
@@ -26,7 +34,10 @@ impl<T: Talk> Processor<T> {
         let data = param_raw(op, "param2")
             .filter(|s| !s.is_empty())
             .and_then(|s| serde_json::from_str::<Value>(s).ok());
-        let chat = data.as_ref().and_then(|d| d.get("chatMid")).and_then(Value::as_str);
+        let chat = data
+            .as_ref()
+            .and_then(|d| d.get("chatMid"))
+            .and_then(Value::as_str);
         let null = || Error::Invalid(NULL_BY_PROTOCOL.into());
         let chat = chat.ok_or_else(null)?.to_string();
         let sid = param_raw(op, "param1").and_then(py_int).ok_or_else(null)?;
@@ -42,12 +53,19 @@ impl<T: Talk> Processor<T> {
             custom,
         };
         let messages = self.account.messages();
-        let Some(curr) = data.as_ref().and_then(|d| d.get("curr")).filter(|c| c.is_object()) else {
+        let Some(curr) = data
+            .as_ref()
+            .and_then(|d| d.get("curr"))
+            .filter(|c| c.is_object())
+        else {
             messages.delete_reaction(sid, reactor)?;
             return Ok(Some(event(Some(true), None, None)));
         };
         let code = org_json_opt_int(curr, "predefinedReactionType");
-        let kind = PREDEFINED_REACTION.iter().find(|(c, _)| *c == code).map(|(_, k)| *k);
+        let kind = PREDEFINED_REACTION
+            .iter()
+            .find(|(c, _)| *c == code)
+            .map(|(_, k)| *k);
         let custom = kind.is_none().then(|| org_json(curr));
         messages.put_reaction(
             sid,
@@ -59,14 +77,25 @@ impl<T: Talk> Processor<T> {
                 custom_reaction: custom.clone(),
             },
         )?;
-        Ok(Some(event(None, Some(kind.unwrap_or("custom").to_string()), custom)))
+        Ok(Some(event(
+            None,
+            Some(kind.unwrap_or("custom").to_string()),
+            custom,
+        )))
     }
 }
 
 pub fn org_json_opt_int(obj: &Value, key: &str) -> i64 {
     match obj.get(key) {
-        Some(Value::Number(n)) => n.as_i64().unwrap_or_else(|| n.as_f64().map_or(0, |f| f as i64)),
-        Some(Value::String(s)) => s.trim().parse::<f64>().ok().filter(|f| f.is_finite()).map_or(0, |f| f as i64),
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .unwrap_or_else(|| n.as_f64().map_or(0, |f| f as i64)),
+        Some(Value::String(s)) => s
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|f| f.is_finite())
+            .map_or(0, |f| f as i64),
         _ => 0,
     }
 }
@@ -140,7 +169,9 @@ fn write_str(out: &mut String, s: &str) {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\u{c}' => out.push_str("\\f"),
-            c if c <= '\u{1f}' || c == '\u{2028}' || c == '\u{2029}' => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c if c <= '\u{1f}' || c == '\u{2028}' || c == '\u{2029}' => {
+                out.push_str(&format!("\\u{:04x}", c as u32))
+            }
             c => out.push(c),
         }
     }

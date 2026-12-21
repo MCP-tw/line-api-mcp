@@ -15,28 +15,43 @@ fn positive(meta: &Map<String, Value>, key: &str) -> Option<String> {
 }
 
 fn truthy_text(meta: &Map<String, Value>, key: &str) -> Option<String> {
-    meta.get(key).filter(|v| truthy(Some(v))).and_then(|v| text(Some(v)))
+    meta.get(key)
+        .filter(|v| truthy(Some(v)))
+        .and_then(|v| text(Some(v)))
 }
 
 impl Media {
     pub fn forward(&self, talk: &dyn Messenger, message: &Value, to: &str) -> Result<Sent> {
         if obs::is_square(to) {
-            return Err(MediaError::Unsupported("forwarding media to Square chats is not supported".into()));
+            return Err(MediaError::Unsupported(
+                "forwarding media to Square chats is not supported".into(),
+            ));
         }
         check_chat(to)?;
-        let ct = message.get("contentType").and_then(Value::as_i64).unwrap_or(0) as i32;
+        let ct = message
+            .get("contentType")
+            .and_then(Value::as_i64)
+            .unwrap_or(0) as i32;
         if ![IMAGE, VIDEO, FILE].contains(&ct) {
-            return Err(MediaError::Unsupported(format!("forwarding content type {ct} is not supported")));
+            return Err(MediaError::Unsupported(format!(
+                "forwarding content type {ct} is not supported"
+            )));
         }
         let src_id = text(message.get("id")).unwrap_or_default();
-        if src_id.is_empty() || !src_id.bytes().all(|b| b.is_ascii_digit()) || src_id.trim_start_matches('0').is_empty() {
+        if src_id.is_empty()
+            || !src_id.bytes().all(|b| b.is_ascii_digit())
+            || src_id.trim_start_matches('0').is_empty()
+        {
             return Err(MediaError::Invalid(format!(
                 "source message has no valid server id: {}",
                 obs::py_repr(&src_id)
             )));
         }
         let empty = Map::new();
-        let src_meta = message.get("contentMetadata").and_then(Value::as_object).unwrap_or(&empty);
+        let src_meta = message
+            .get("contentMetadata")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty);
         let src_oid = truthy_text(src_meta, "OID");
         if truthy_text(src_meta, "DOWNLOAD_URL").is_some() && src_oid.is_none() {
             return Err(MediaError::Unsupported(
@@ -45,7 +60,8 @@ impl Media {
         }
         let sid = obs::v2_sid(ct).expect("media content type");
         let src_sid = text(src_meta.get("SID"));
-        let src_is_v2 = src_oid.is_some() && matches!(src_sid.as_deref(), Some("emi" | "emv" | "emf"));
+        let src_is_v2 =
+            src_oid.is_some() && matches!(src_sid.as_deref(), Some("emi" | "emv" | "emf"));
         let flow = self.message_flow(to, if ct == FILE { VIDEO } else { ct })?;
         if flow == FLOW_V1 && src_is_v2 {
             return Err(MediaError::Unsupported(
@@ -72,7 +88,14 @@ impl Media {
                     VIDEO => "video",
                     _ => "file",
                 },
-                extra: if ct == VIDEO { positive(src_meta, "DURATION").map(|d| pair("duration", d)).into_iter().collect() } else { Vec::new() },
+                extra: if ct == VIDEO {
+                    positive(src_meta, "DURATION")
+                        .map(|d| pair("duration", d))
+                        .into_iter()
+                        .collect()
+                } else {
+                    Vec::new()
+                },
             };
             let r = match self.copy_v1(&src, to, local_id, &[])? {
                 Copy::Done(r) => r,
@@ -84,11 +107,18 @@ impl Media {
             };
             let local_meta = ["FILE_NAME", "FILE_SIZE", "DURATION", "MEDIA_CONTENT_INFO"]
                 .into_iter()
-                .filter_map(|k| src_meta.get(k).filter(|v| truthy(Some(v))).map(|v| (k.to_string(), v.clone())))
+                .filter_map(|k| {
+                    src_meta
+                        .get(k)
+                        .filter(|v| truthy(Some(v)))
+                        .map(|v| (k.to_string(), v.clone()))
+                })
                 .collect();
             return Ok(Sent {
                 id: Some(r.header("x-obs-oid").unwrap_or_default()),
-                created_time: Some(Value::String(((self.clock.now() * 1000.0) as i64).to_string())),
+                created_time: Some(Value::String(
+                    ((self.clock.now() * 1000.0) as i64).to_string(),
+                )),
                 flow: FLOW_V1,
                 content_type: ct,
                 content_metadata: local_meta,
@@ -103,7 +133,9 @@ impl Media {
             ));
         };
         if let Some(refusal) = talk.v2_refusal(to, ct) {
-            return Err(MediaError::Unsupported(format!("cannot forward V2 media to this chat: {refusal}")));
+            return Err(MediaError::Unsupported(format!(
+                "cannot forward V2 media to this chat: {refusal}"
+            )));
         }
         let local_id = self.session.next_local_message_id()?;
         let new_oid = match self.copy_v2(src_oid.as_deref().unwrap_or_default(), &src_id, sid)? {
@@ -120,13 +152,18 @@ impl Media {
         }
         meta.extend(positive(src_meta, "FILE_SIZE").map(|v| pair("FILE_SIZE", v)));
         if ct == IMAGE {
-            meta.extend(truthy_text(src_meta, "MEDIA_CONTENT_INFO").map(|v| pair("MEDIA_CONTENT_INFO", v)));
+            meta.extend(
+                truthy_text(src_meta, "MEDIA_CONTENT_INFO").map(|v| pair("MEDIA_CONTENT_INFO", v)),
+            );
         }
         if ct == VIDEO {
             meta.extend(positive(src_meta, "DURATION").map(|v| pair("DURATION", v)));
         }
         meta.extend([pair("ENC_KM", km), pair("OID", new_oid), pair("SID", sid)]);
-        let mut local_meta: Map<String, Value> = meta.iter().map(|(k, v)| (k.clone(), v.clone().into())).collect();
+        let mut local_meta: Map<String, Value> = meta
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone().into()))
+            .collect();
         local_meta.insert("e2eeVersion".into(), "2".into());
         let sent = talk.send_encrypted(MessageRequest {
             to,
@@ -140,8 +177,18 @@ impl Media {
             created_time: sent.get("createdTime").filter(|v| !v.is_null()).cloned(),
             flow: FLOW_V2,
             content_type: ct,
-            content_metadata: sent.get("contentMetadata").and_then(Value::as_object).cloned().unwrap_or_default(),
-            local_message: Some(local_message(self.session.mid(), to, ct, local_meta, &src_id)),
+            content_metadata: sent
+                .get("contentMetadata")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default(),
+            local_message: Some(local_message(
+                self.session.mid(),
+                to,
+                ct,
+                local_meta,
+                &src_id,
+            )),
             name,
             notes: vec!["forwarded via OBS V2 copy.obs + E2EE sendMessage".into()],
             ..Sent::default()

@@ -38,8 +38,9 @@ pub struct Configurations {
 }
 
 fn java_string_hash(s: &str) -> i32 {
-    s.encode_utf16()
-        .fold(0i32, |h, unit| h.wrapping_mul(31).wrapping_add(i32::from(unit)))
+    s.encode_utf16().fold(0i32, |h, unit| {
+        h.wrapping_mul(31).wrapping_add(i32::from(unit))
+    })
 }
 
 fn java_setting_key_hash(key: &str) -> i32 {
@@ -63,7 +64,11 @@ fn java_hash_order<'a>(items: &[&'a str], hash: impl Fn(&str) -> i32) -> Vec<&'a
         let h = hash(k) as u32;
         ((h ^ (h >> 16)) as usize) & (cap - 1)
     };
-    let mut indexed: Vec<(usize, usize, &str)> = unique.iter().enumerate().map(|(i, k)| (bucket(k), i, *k)).collect();
+    let mut indexed: Vec<(usize, usize, &str)> = unique
+        .iter()
+        .enumerate()
+        .map(|(i, k)| (bucket(k), i, *k))
+        .collect();
     indexed.sort();
     indexed.into_iter().map(|(_, _, k)| k).collect()
 }
@@ -115,7 +120,8 @@ impl Session {
                 .iter()
                 .map(|k| ThriftValue::Struct(vec![(1, ThriftValue::String(k.to_string()))]))
                 .collect();
-            let request = ThriftValue::Struct(vec![(1, ThriftValue::Set(CompactType::Struct, entries))]);
+            let request =
+                ThriftValue::Struct(vec![(1, ThriftValue::Set(CompactType::Struct, entries))]);
             let res = self.call_path(USER_SETTING_PATH, "bulkGetSetting", &[(2, request)])?;
             let values = match struct_field(res.as_ref(), 1) {
                 Some(ThriftValue::Map(_, _, entries)) => entries.clone(),
@@ -157,11 +163,17 @@ impl Session {
             _ => None,
         };
         let config_map: BTreeMap<String, String> = match struct_field(res.as_ref(), 2) {
-            Some(ThriftValue::Map(_, _, entries)) => entries.iter().map(|(k, v)| (text(k), text(v))).collect(),
+            Some(ThriftValue::Map(_, _, entries)) => {
+                entries.iter().map(|(k, v)| (text(k), text(v))).collect()
+            }
             _ => BTreeMap::new(),
         };
-        self.config().apply_configurations(revision.unwrap_or(0), &config_map)?;
-        Ok(Configurations { revision, config_map })
+        self.config()
+            .apply_configurations(revision.unwrap_or(0), &config_map)?;
+        Ok(Configurations {
+            revision,
+            config_map,
+        })
     }
 
     pub fn get_settings(&self, sync_reason: i32) -> Result<Fields> {
@@ -169,7 +181,10 @@ impl Session {
             Some(ThriftValue::Struct(fields)) => fields,
             _ => Vec::new(),
         };
-        let enabled = matches!(field(&fields, E2EE_ENABLE_FIELD), Some(ThriftValue::Bool(true)));
+        let enabled = matches!(
+            field(&fields, E2EE_ENABLE_FIELD),
+            Some(ThriftValue::Bool(true))
+        );
         self.config().set_e2ee_enable(enabled)?;
         Ok(fields)
     }

@@ -85,7 +85,9 @@ impl Session {
         Ok(match rec.auth_token.as_deref() {
             Some(t) if t == access => SavedState::Same,
             Some(t)
-                if !t.is_empty() && rec.mid.as_deref() == Some(self.mid.as_str()) && rec.login_at == self.login_at =>
+                if !t.is_empty()
+                    && rec.mid.as_deref() == Some(self.mid.as_str())
+                    && rec.login_at == self.login_at =>
             {
                 SavedState::Refreshed
             }
@@ -157,14 +159,19 @@ impl Session {
 
     fn policy(&self) -> Policy {
         let a = lock(&self.auth);
-        let p = a.token_v3.get("refreshApiRetryPolicy").and_then(Value::as_object);
+        let p = a
+            .token_v3
+            .get("refreshApiRetryPolicy")
+            .and_then(Value::as_object);
         let get = |k: &str| p.and_then(|p| p.get(k)).and_then(Value::as_f64);
         let num = |k: &str, default: f64| get(k).filter(|&v| v > 0.0).unwrap_or(default);
         Policy {
             initial: num("initialDelayInMillis", INITIAL_MS),
             max: num("maxDelayInMillis", MAX_MS),
             multiplier: num("multiplier", MULTIPLIER),
-            jitter: get("jitterRate").filter(|j| (0.0..1.0).contains(j)).unwrap_or(JITTER),
+            jitter: get("jitterRate")
+                .filter(|j| (0.0..1.0).contains(j))
+                .unwrap_or(JITTER),
         }
     }
 
@@ -178,7 +185,11 @@ impl Session {
         ms * self.clock.uniform(1.0 - j, 1.0 + j) / 1000.0
     }
 
-    fn with_retry<T>(&self, report: bool, f: impl Fn() -> transport::Result<T>) -> Result<Option<T>> {
+    fn with_retry<T>(
+        &self,
+        report: bool,
+        f: impl Fn() -> transport::Result<T>,
+    ) -> Result<Option<T>> {
         let (mut prev, mut io, mut attempt) = (0.0, 0, 1);
         loop {
             let err: Error = match f() {
@@ -247,7 +258,9 @@ impl Session {
 
     fn require_refresh_token(&self) -> Result<()> {
         if lock(&self.auth).refresh_token.is_none() {
-            return Err(NativeError::new("refresh", None, "no usable refresh token; log in again").into());
+            return Err(
+                NativeError::new("refresh", None, "no usable refresh token; log in again").into(),
+            );
         }
         Ok(())
     }
@@ -261,7 +274,11 @@ impl Session {
                     "another process is refreshing the token",
                 ))
             };
-            Some(self.store.lease(REFRESH_LEASE, LEASE_TTL, wait)?.ok_or_else(busy)?)
+            Some(
+                self.store
+                    .lease(REFRESH_LEASE, LEASE_TTL, wait)?
+                    .ok_or_else(busy)?,
+            )
         } else {
             None
         };
@@ -269,11 +286,19 @@ impl Session {
             return Ok(());
         }
         if self.saved_state()? == SavedState::Other {
-            return Err(NativeError::new("refresh", None, "logged out or logged in again by another process").into());
+            return Err(NativeError::new(
+                "refresh",
+                None,
+                "logged out or logged in again by another process",
+            )
+            .into());
         }
         let (old, refresh_token) = {
             let a = lock(&self.auth);
-            (a.access_token.clone(), a.refresh_token.clone().unwrap_or_default())
+            (
+                a.access_token.clone(),
+                a.refresh_token.clone().unwrap_or_default(),
+            )
         };
         self.with_retry(true, || self.report_token(&old))?;
         let res = self
@@ -290,8 +315,9 @@ impl Session {
             Some(ThriftValue::Struct(fields)) => fields,
             _ => Vec::new(),
         };
-        let access = text(field(&fields, 1))
-            .ok_or_else(|| NativeError::new("refresh", None, "no accessToken in refresh response"))?;
+        let access = text(field(&fields, 1)).ok_or_else(|| {
+            NativeError::new("refresh", None, "no accessToken in refresh response")
+        })?;
         let duration = int(field(&fields, 2));
         let now = self.clock.now() as i64;
         let token_v3 = {
@@ -314,7 +340,9 @@ impl Session {
             for (k, v) in update {
                 a.token_v3.insert(k.into(), v);
             }
-            if let Some(ThriftValue::Struct(p)) = field(&fields, 3).filter(|p| *p != &ThriftValue::Struct(Vec::new())) {
+            if let Some(ThriftValue::Struct(p)) =
+                field(&fields, 3).filter(|p| *p != &ThriftValue::Struct(Vec::new()))
+            {
                 let get = |id| field(p, id).map_or(Value::Null, convert_raw);
                 let policy = Map::from_iter([
                     ("initialDelayInMillis".to_string(), get(1)),
@@ -322,7 +350,8 @@ impl Session {
                     ("multiplier".to_string(), get(3)),
                     ("jitterRate".to_string(), get(4)),
                 ]);
-                a.token_v3.insert("refreshApiRetryPolicy".into(), Value::Object(policy));
+                a.token_v3
+                    .insert("refreshApiRetryPolicy".into(), Value::Object(policy));
             }
             a.token_v3.clone()
         };
@@ -368,7 +397,10 @@ impl Session {
         let Ok(_guard) = self.refreshing.try_lock() else {
             return Ok(());
         };
-        match self.require_refresh_token().and_then(|()| self.renew(Duration::ZERO)) {
+        match self
+            .require_refresh_token()
+            .and_then(|()| self.renew(Duration::ZERO))
+        {
             Ok(()) => self.reset_backoff(),
             Err(Error::RefreshBusy(_)) => {}
             Err(e) if e.is_request_failure() => self.back_off(),

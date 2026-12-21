@@ -14,7 +14,8 @@ pub fn table() -> &'static HashMap<String, String> {
             for spec in fields {
                 match spec.strip_prefix('?') {
                     Some(ext) => {
-                        map.entry(ext.to_lowercase()).or_insert_with(|| mime.clone());
+                        map.entry(ext.to_lowercase())
+                            .or_insert_with(|| mime.clone());
                     }
                     None => {
                         map.insert(spec.to_lowercase(), mime.clone());

@@ -7,13 +7,15 @@ use line_core::error::LineError;
 use serde_json::{json, Map, Value};
 
 use super::send::is_square;
-use super::value::{field, first_truthy, int, is_struct, object, py_int, py_str, s, str_or_empty, text, truthy};
+use super::value::{
+    field, first_truthy, int, is_struct, object, py_int, py_str, s, str_or_empty, text, truthy,
+};
 use super::{lock, Error, Result, Talk};
 use crate::compact::sticon_sequence;
-use crate::transport::READ_TIMEOUT;
 use crate::config::{CHANNEL_PATH, NOTE_CHANNEL_ID, NOTE_PREFIX};
 use crate::session;
 use crate::transport::NativeError;
+use crate::transport::READ_TIMEOUT;
 
 const USER_KEYS: [&str; 4] = ["writerMid", "actorId", "userMid", "mid"];
 const NAME_KEYS: [&str; 2] = ["nickname", "displayName"];
@@ -29,19 +31,23 @@ fn urlencode(pairs: &[(&str, &str)]) -> String {
     let quote = |v: &str| {
         v.bytes()
             .map(|b| match b {
-                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-' | b'~' => (b as char).to_string(),
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-' | b'~' => {
+                    (b as char).to_string()
+                }
                 b' ' => "+".into(),
                 _ => format!("%{b:02X}"),
             })
             .collect::<String>()
     };
-    pairs.iter().map(|(k, v)| format!("{}={}", quote(k), quote(v))).collect::<Vec<_>>().join("&")
+    pairs
+        .iter()
+        .map(|(k, v)| format!("{}={}", quote(k), quote(v)))
+        .collect::<Vec<_>>()
+        .join("&")
 }
 
 fn line_emoji(text: &str) -> bool {
-    let single = |c: char| {
-        matches!(c as u32, 0xFE000..=0xFE004 | 0xFE006 | 0xFE007 | 0xFE02A | 0xFE4F2 | 0x100000..=0x1000FF)
-    };
+    let single = |c: char| matches!(c as u32, 0xFE000..=0xFE004 | 0xFE006 | 0xFE007 | 0xFE02A | 0xFE4F2 | 0x100000..=0x1000FF);
     text.chars().any(single) || sticon_sequence(text, |c| c == '\n')
 }
 
@@ -54,7 +60,11 @@ fn user_name(info: &Map<String, Value>) -> String {
 }
 
 fn int_or(v: &Map<String, Value>, key: &str, default: i64) -> i64 {
-    if v.contains_key(key) { py_int(v.get(key)) } else { default }
+    if v.contains_key(key) {
+        py_int(v.get(key))
+    } else {
+        default
+    }
 }
 
 fn parse_comment(raw: &Map<String, Value>) -> Value {
@@ -71,7 +81,8 @@ fn parse_comment(raw: &Map<String, Value>) -> Value {
                 std::iter::once(ri.get("mid")).chain(USER_KEYS.iter().map(|k| user.get(*k))),
             );
             let name = first_truthy(
-                std::iter::once(ri.get("displayText")).chain(NAME_KEYS.iter().map(|k| user.get(*k))),
+                std::iter::once(ri.get("displayText"))
+                    .chain(NAME_KEYS.iter().map(|k| user.get(*k))),
             );
             json!({
                 "start": int_or(ri, "start", -1),
@@ -105,8 +116,12 @@ fn chat_has_notes(chat: &str) -> Result<()> {
 
 impl Talk {
     pub fn issue_channel_token(&self, channel_id: &str) -> Result<Map<String, Value>> {
-        let res = self.session.call_path(CHANNEL_PATH, "issueChannelToken", &[(1, s(channel_id))])?;
-        let Some(res) = res.filter(|r| is_struct(Some(r))) else { return Ok(Map::new()) };
+        let res =
+            self.session
+                .call_path(CHANNEL_PATH, "issueChannelToken", &[(1, s(channel_id))])?;
+        let Some(res) = res.filter(|r| is_struct(Some(r))) else {
+            return Ok(Map::new());
+        };
         let res = Some(&res);
         let str_of = |id| text(field(res, id)).unwrap_or_default();
         let mut out = Map::new();
@@ -120,7 +135,11 @@ impl Talk {
 
     pub fn get_channel_info(&self, channel_id: &str) -> Result<()> {
         let locale = self.session.rpc().config().locale.clone();
-        self.session.call_path(CHANNEL_PATH, "getChannelInfo", &[(2, s(channel_id)), (3, s(locale))])?;
+        self.session.call_path(
+            CHANNEL_PATH,
+            "getChannelInfo",
+            &[(2, s(channel_id)), (3, s(locale))],
+        )?;
         Ok(())
     }
 
@@ -140,19 +159,39 @@ impl Talk {
                 other => other?,
             }
         }
-        let access = token.get("channel_access_token").map(py_str).unwrap_or_default();
+        let access = token
+            .get("channel_access_token")
+            .map(py_str)
+            .unwrap_or_default();
         if !access.is_empty() {
-            self.local().put("channelTokens", channel_id, Some(&Value::Object(token)))?;
+            self.local()
+                .put("channelTokens", channel_id, Some(&Value::Object(token)))?;
         }
         Ok(access)
     }
 
-    fn note_request(&self, op: &str, path_and_query: &str, body: Option<&Value>) -> Result<Map<String, Value>> {
+    fn note_request(
+        &self,
+        op: &str,
+        path_and_query: &str,
+        body: Option<&Value>,
+    ) -> Result<Map<String, Value>> {
         let channel_token = self.note_channel_token(NOTE_CHANNEL_ID)?;
         let config = self.session.rpc().config();
-        let url = format!("{}{NOTE_PREFIX}{path_and_query}", config.host.trim_end_matches('/'));
-        let (mid, agent, region) = (self.mid().to_string(), config.note_user_agent(None), self.region_code()?);
-        let (access, app, lal) = (self.session.access_token(), config.app_name(), config.lal(None));
+        let url = format!(
+            "{}{NOTE_PREFIX}{path_and_query}",
+            config.host.trim_end_matches('/')
+        );
+        let (mid, agent, region) = (
+            self.mid().to_string(),
+            config.note_user_agent(None),
+            self.region_code()?,
+        );
+        let (access, app, lal) = (
+            self.session.access_token(),
+            config.app_name(),
+            config.lal(None),
+        );
         let mut headers: Vec<(&str, &str)> = vec![
             ("x-line-mid", &mid),
             ("user-agent", &agent),
@@ -172,13 +211,20 @@ impl Talk {
                 let raw = serde_json::to_vec(body).map_err(|e| Error::Invalid(e.to_string()))?;
                 let length = raw.len().to_string();
                 headers.push(("content-length", &length));
-                self.session.rpc().post_exact(&url, &raw, &headers, READ_TIMEOUT)
+                self.session
+                    .rpc()
+                    .post_exact(&url, &raw, &headers, READ_TIMEOUT)
             }
         }
         .map_err(session::Error::from)?;
         let status = i64::from(resp.status);
         if !(200..300).contains(&status) {
-            return Err(NativeError::new(op, Some(status), format!("note API answered HTTP {status}")).into());
+            return Err(NativeError::new(
+                op,
+                Some(status),
+                format!("note API answered HTTP {status}"),
+            )
+            .into());
         }
         let mut content = resp.content;
         if content.starts_with(&[0x1f, 0x8b]) {
@@ -188,7 +234,8 @@ impl Talk {
                 .map_err(session::Error::from)?;
             content = plain;
         }
-        let data: Value = serde_json::from_slice(&content).map_err(|e| Error::Invalid(e.to_string()))?;
+        let data: Value =
+            serde_json::from_slice(&content).map_err(|e| Error::Invalid(e.to_string()))?;
         let code = data.get("code").map_or(-1, |c| py_int(Some(c)));
         if code != 0 {
             let message = data
@@ -197,7 +244,11 @@ impl Talk {
                 .map_or_else(|| format!("note API error {code}"), py_str);
             return Err(NativeError::new(op, Some(code), message).into());
         }
-        Ok(data.get("result").and_then(Value::as_object).cloned().unwrap_or_default())
+        Ok(data
+            .get("result")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default())
     }
 
     pub fn remember_note_actor(&self, chat: &str, post_id: &str, actor: &str) {
@@ -216,10 +267,21 @@ impl Talk {
             ("commentLimit", "0"),
             ("sourceType", "GROUPHOME"),
         ]);
-        let result = self.note_request("getGroupNotes", &format!("/api/v57/post/list.json?{query}"), None)?;
+        let result = self.note_request(
+            "getGroupNotes",
+            &format!("/api/v57/post/list.json?{query}"),
+            None,
+        )?;
         let mut posts = Vec::new();
-        for feed in result.get("feeds").and_then(Value::as_array).into_iter().flatten() {
-            let Some(post) = feed.get("post").and_then(Value::as_object) else { continue };
+        for feed in result
+            .get("feeds")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let Some(post) = feed.get("post").and_then(Value::as_object) else {
+                continue;
+            };
             let info = object(post.get("userInfo"));
             let pinfo = object(post.get("postInfo"));
             let contents = object(post.get("contents"));
@@ -238,13 +300,22 @@ impl Talk {
                 "has_media": contents.get("media").is_some_and(truthy),
             }));
         }
-        let has_next = result.get("nextScrollId").is_some_and(truthy) || posts.len() as i64 >= limit;
+        let has_next =
+            result.get("nextScrollId").is_some_and(truthy) || posts.len() as i64 >= limit;
         Ok(json!({"posts": posts, "has_next": has_next}))
     }
 
     pub fn get_group_note_post(&self, chat: &str, post_id: &str) -> Result<Value> {
-        let query = urlencode(&[("homeId", chat), ("postId", post_id), ("sourceType", "GROUPHOME")]);
-        let result = self.note_request("getGroupNotePost", &format!("/api/v57/post/get.json?{query}"), None)?;
+        let query = urlencode(&[
+            ("homeId", chat),
+            ("postId", post_id),
+            ("sourceType", "GROUPHOME"),
+        ]);
+        let result = self.note_request(
+            "getGroupNotePost",
+            &format!("/api/v57/post/get.json?{query}"),
+            None,
+        )?;
         let post = object(object(result.get("feed")).get("post"));
         let author = user_mid(object(post.get("userInfo")));
         if !author.is_empty() {
@@ -272,8 +343,16 @@ impl Talk {
     pub fn get_group_note_comments(&self, chat: &str, post_id: &str, limit: i64) -> Result<Value> {
         let limit = limit.clamp(1, 100);
         let actor = self.note_actor_id(chat, post_id)?;
-        let query = urlencode(&[("homeId", chat), ("contentId", post_id), ("actorId", &actor)]);
-        let result = self.note_request("getGroupNoteComments", &format!("/api/v57/comment/getList.json?{query}"), None)?;
+        let query = urlencode(&[
+            ("homeId", chat),
+            ("contentId", post_id),
+            ("actorId", &actor),
+        ]);
+        let result = self.note_request(
+            "getGroupNoteComments",
+            &format!("/api/v57/comment/getList.json?{query}"),
+            None,
+        )?;
         let comments: Vec<Value> = result
             .get("commentList")
             .and_then(Value::as_array)
@@ -291,12 +370,22 @@ impl Talk {
         Ok(json!({"comments": shown, "comment_count": count, "has_next": has_next}))
     }
 
-    pub fn comment_group_note(&self, chat: &str, post_id: &str, text: &str, recall: &[RecallInfo]) -> Result<Value> {
+    pub fn comment_group_note(
+        &self,
+        chat: &str,
+        post_id: &str,
+        text: &str,
+        recall: &[RecallInfo],
+    ) -> Result<Value> {
         let actor = self.note_actor_id(chat, post_id)?;
         let mut hasher = DefaultHasher::new();
         (chat, post_id, text).hash(&mut hasher);
         let ruid = format!("{}_{}", self.now_ms(), hasher.finish() & 0x7fff_ffff);
-        let query = urlencode(&[("homeId", chat), ("sourceType", "GROUPHOME"), ("ruid", &ruid)]);
+        let query = urlencode(&[
+            ("homeId", chat),
+            ("sourceType", "GROUPHOME"),
+            ("ruid", &ruid),
+        ]);
         let mut body = json!({
             "contentId": post_id,
             "actorId": actor,
@@ -311,7 +400,11 @@ impl Talk {
                 .collect();
             body["recallInfos"] = infos.into();
         }
-        let result = self.note_request("commentGroupNote", &format!("/api/v57/comment/create.json?{query}"), Some(&body))?;
+        let result = self.note_request(
+            "commentGroupNote",
+            &format!("/api/v57/comment/create.json?{query}"),
+            Some(&body),
+        )?;
         Ok(parse_comment(&result))
     }
 
@@ -325,7 +418,13 @@ impl Talk {
         self.get_group_note_comments(chat, post_id, limit)
     }
 
-    pub fn comment_note(&self, chat: &str, post_id: &str, text: &str, recall: &[RecallInfo]) -> Result<Value> {
+    pub fn comment_note(
+        &self,
+        chat: &str,
+        post_id: &str,
+        text: &str,
+        recall: &[RecallInfo],
+    ) -> Result<Value> {
         chat_has_notes(chat)?;
         self.comment_group_note(chat, post_id, text, recall)
     }

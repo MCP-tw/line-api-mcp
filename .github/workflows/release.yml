@@ -150,7 +150,7 @@ jobs:
         with:
           name: line-mcp-mcpb
           path: dist/*.mcpb
-          retention-days: 30
+          retention-days: 3
 
       - name: Attach to GitHub Release
         if: inputs.publish_release

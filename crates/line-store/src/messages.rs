@@ -62,7 +62,10 @@ pub struct SyncProgress {
 
 impl Default for SyncProgress {
     fn default() -> Self {
-        Self { retry: 0, api: true }
+        Self {
+            retry: 0,
+            api: true,
+        }
     }
 }
 
@@ -125,7 +128,11 @@ pub fn chat_id_of(message: &Value, me: &str) -> Option<String> {
     let to = text(message.get("to")).filter(|t| !t.is_empty())?;
     if to.starts_with(['u', 'U']) {
         let from = text(message.get("from"));
-        return if from.as_deref() == Some(me) { Some(to) } else { from };
+        return if from.as_deref() == Some(me) {
+            Some(to)
+        } else {
+            from
+        };
     }
     Some(to)
 }
@@ -137,7 +144,12 @@ pub fn preview(message: &Value) -> String {
     }
 }
 
-pub fn paid_reaction_json(product_id: &str, emoji_id: &str, resource_type: i64, version: i64) -> String {
+pub fn paid_reaction_json(
+    product_id: &str,
+    emoji_id: &str,
+    resource_type: i64,
+    version: i64,
+) -> String {
     json!({"paidReactionType": {"productId": product_id, "emojiId": emoji_id,
                                 "resourceType": resource_type, "version": version}})
     .to_string()
@@ -145,7 +157,12 @@ pub fn paid_reaction_json(product_id: &str, emoji_id: &str, resource_type: i64, 
 
 pub fn message_reactions(message: &Value) -> Result<Vec<Reaction>> {
     let mut out = Vec::new();
-    for gf in message.get("reactions").and_then(Value::as_array).into_iter().flatten() {
+    for gf in message
+        .get("reactions")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
         let member = text(field(gf, 1, "fromUserMid")).unwrap_or_default();
         let at = int(field(gf, 2, "atMillis"));
         let hf = field(gf, 3, "reactionType");
@@ -161,7 +178,9 @@ pub fn message_reactions(message: &Value) -> Result<Vec<Reaction>> {
                 .iter()
                 .find(|(c, _)| *c == code)
                 .map(|(_, k)| *k)
-                .ok_or_else(|| Error::Invalid(format!("unknown predefined reaction type {code}")))?;
+                .ok_or_else(|| {
+                    Error::Invalid(format!("unknown predefined reaction type {code}"))
+                })?;
             out.push(Reaction {
                 member_id: member,
                 reaction_time_millis: at,
@@ -302,13 +321,20 @@ impl<'a> Messages<'a> {
 
     pub fn uen_jobs(&self) -> Result<BTreeMap<String, i64>> {
         self.store.read(|c| {
-            let mut stmt = c.prepare_cached("SELECT job_key, execution_time FROM uen_job WHERE mid = ?")?;
+            let mut stmt =
+                c.prepare_cached("SELECT job_key, execution_time FROM uen_job WHERE mid = ?")?;
             let rows = stmt.query_map([self.mid], |r| Ok((r.get(0)?, r.get(1)?)))?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
     }
 
-    pub fn add_message(&self, chat_id: &str, message: &Value, count_unread: bool, update_last: bool) -> Result<bool> {
+    pub fn add_message(
+        &self,
+        chat_id: &str,
+        message: &Value,
+        count_unread: bool,
+        update_last: bool,
+    ) -> Result<bool> {
         let id = text(message.get("id")).unwrap_or_default();
         if id.is_empty() {
             return Ok(false);
@@ -514,7 +540,11 @@ impl<'a> Messages<'a> {
         })
     }
 
-    pub fn own_sticker_usage(&self, limit: i64, since_ms: Option<i64>) -> Result<Vec<StickerUsage>> {
+    pub fn own_sticker_usage(
+        &self,
+        limit: i64,
+        since_ms: Option<i64>,
+    ) -> Result<Vec<StickerUsage>> {
         self.store.read(|c| {
             let mut stmt = c.prepare_cached(
                 "SELECT CAST(json_extract(parameter, '$.STKPKGID') AS TEXT) AS p, \
@@ -535,7 +565,12 @@ impl<'a> Messages<'a> {
         })
     }
 
-    pub fn replace_message(&self, server_id: &str, message: &Value, recompute_last: bool) -> Result<bool> {
+    pub fn replace_message(
+        &self,
+        server_id: &str,
+        message: &Value,
+        recompute_last: bool,
+    ) -> Result<bool> {
         self.store.write(|tx| {
             let chat_id: Option<String> = tx
                 .query_row(
@@ -693,7 +728,9 @@ impl<'a> Messages<'a> {
 
     pub fn chats(&self) -> Result<Vec<Chat>> {
         self.store.read(|c| {
-            let mut stmt = c.prepare_cached(&format!("{CHAT_SELECT} WHERE mid = ? ORDER BY last_created_time DESC"))?;
+            let mut stmt = c.prepare_cached(&format!(
+                "{CHAT_SELECT} WHERE mid = ? ORDER BY last_created_time DESC"
+            ))?;
             let rows = stmt.query_map([self.mid], chat_row)?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
@@ -710,7 +747,12 @@ impl<'a> Messages<'a> {
         })
     }
 
-    pub fn messages(&self, chat_id: &str, limit: i64, before: Option<(i64, &str)>) -> Result<Vec<Value>> {
+    pub fn messages(
+        &self,
+        chat_id: &str,
+        limit: i64,
+        before: Option<(i64, &str)>,
+    ) -> Result<Vec<Value>> {
         self.store.read(|c| {
             let raw: Vec<String> = match before {
                 None => {
@@ -756,11 +798,20 @@ impl<'a> Messages<'a> {
     }
 
     pub fn last_rowid(&self) -> Result<i64> {
-        self.store
-            .read(|c| Ok(c.query_row("SELECT COALESCE(MAX(rowid), 0) FROM chat_history", [], |r| r.get(0))?))
+        self.store.read(|c| {
+            Ok(c.query_row(
+                "SELECT COALESCE(MAX(rowid), 0) FROM chat_history",
+                [],
+                |r| r.get(0),
+            )?)
+        })
     }
 
-    pub fn new_messages(&self, after_rowid: i64, chat_ids: Option<&[String]>) -> Result<(i64, Vec<(String, Value)>)> {
+    pub fn new_messages(
+        &self,
+        after_rowid: i64,
+        chat_ids: Option<&[String]>,
+    ) -> Result<(i64, Vec<(String, Value)>)> {
         self.store.read(|c| {
             let last: i64 = c.query_row("SELECT COALESCE(MAX(rowid), 0) FROM chat_history", [], |r| r.get(0))?;
             if last <= after_rowid || chat_ids.is_some_and(<[String]>::is_empty) {
@@ -898,7 +949,13 @@ impl<'a> Messages<'a> {
         Ok(())
     }
 
-    fn set_last(&self, c: &Connection, chat_id: &str, row: &LastRow, count_delta: i64) -> Result<()> {
+    fn set_last(
+        &self,
+        c: &Connection,
+        chat_id: &str,
+        row: &LastRow,
+        count_delta: i64,
+    ) -> Result<()> {
         c.execute(
             "UPDATE chat SET last_from_mid = ?, last_message = ?, last_message_id = ?, \
              last_created_time = COALESCE(?, last_created_time), message_count = MAX(message_count + ?, 0) \
@@ -916,7 +973,13 @@ impl<'a> Messages<'a> {
         Ok(())
     }
 
-    fn replace_reactions(&self, c: &Connection, server_id: &str, chat_id: &str, rows: &[Reaction]) -> Result<()> {
+    fn replace_reactions(
+        &self,
+        c: &Connection,
+        server_id: &str,
+        chat_id: &str,
+        rows: &[Reaction],
+    ) -> Result<()> {
         let Ok(sid) = server_id.parse::<i64>() else {
             return Ok(());
         };
@@ -924,7 +987,8 @@ impl<'a> Messages<'a> {
             "DELETE FROM reactions WHERE mid = ? AND server_message_id = ?",
             params![self.mid, sid],
         )?;
-        rows.iter().try_for_each(|r| put_reaction(c, self.mid, sid, chat_id, r))
+        rows.iter()
+            .try_for_each(|r| put_reaction(c, self.mid, sid, chat_id, r))
     }
 }
 
@@ -935,7 +999,8 @@ struct LastRow {
     created_time: Option<i64>,
 }
 
-const CHAT_SELECT: &str = "SELECT chat_id, type, last_from_mid, last_message, last_message_id, last_created_time, \
+const CHAT_SELECT: &str =
+    "SELECT chat_id, type, last_from_mid, last_message, last_message_id, last_created_time, \
                            message_count, read_message_count, read_up, is_archived FROM chat";
 
 fn chat_row(r: &Row) -> rusqlite::Result<Chat> {
@@ -1051,7 +1116,10 @@ fn text(v: Option<&Value>) -> Option<String> {
 
 fn int(v: Option<&Value>) -> i64 {
     match v {
-        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .or_else(|| n.as_f64().map(|f| f as i64))
+            .unwrap_or(0),
         Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
         Some(Value::Bool(b)) => *b as i64,
         _ => 0,

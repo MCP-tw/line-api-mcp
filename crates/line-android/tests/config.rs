@@ -34,13 +34,31 @@ fn device_matches_python() {
     ] {
         assert_eq!(value, s(key), "{key}");
     }
-    assert_eq!(i64::from(AndroidTabletDevice::THRIFT_SEQID), d["thrift_seqid"]);
-    assert_eq!(AndroidTabletDevice::SEND_SAVED_CERTIFICATE, d["send_saved_certificate"]);
-    assert_eq!(AndroidTabletDevice::AUTO_LOGIN_REQUIRED, d["auto_login_required"]);
-    assert_eq!(AndroidTabletDevice::HONOR_RETRY_AFTER, d["honor_retry_after"]);
+    assert_eq!(
+        i64::from(AndroidTabletDevice::THRIFT_SEQID),
+        d["thrift_seqid"]
+    );
+    assert_eq!(
+        AndroidTabletDevice::SEND_SAVED_CERTIFICATE,
+        d["send_saved_certificate"]
+    );
+    assert_eq!(
+        AndroidTabletDevice::AUTO_LOGIN_REQUIRED,
+        d["auto_login_required"]
+    );
+    assert_eq!(
+        AndroidTabletDevice::HONOR_RETRY_AFTER,
+        d["honor_retry_after"]
+    );
     assert_eq!(AndroidTabletDevice::HONOR_X_LC, d["honor_x_lc"]);
-    assert_eq!(AndroidTabletDevice::HONOR_NEXT_ACCESS, d["honor_next_access"]);
-    assert_eq!(AndroidTabletDevice::HONOR_REFRESH_REQUIRED, d["honor_refresh_required"]);
+    assert_eq!(
+        AndroidTabletDevice::HONOR_NEXT_ACCESS,
+        d["honor_next_access"]
+    );
+    assert_eq!(
+        AndroidTabletDevice::HONOR_REFRESH_REQUIRED,
+        d["honor_refresh_required"]
+    );
     assert_eq!(AndroidTabletDevice::KEYCHAIN_STRICT, d["keychain_strict"]);
     assert_eq!(AndroidTabletDevice::PIN_POLL_TIMEOUT, d["pin_poll_timeout"]);
     assert_eq!(dev.app_name(), s("app_name"));
@@ -53,7 +71,11 @@ fn device_matches_python() {
         .iter()
         .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
         .collect();
-    let actual: Vec<(String, String)> = dev.headers().into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    let actual: Vec<(String, String)> = dev
+        .headers()
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
     assert_eq!(actual, expected);
 }
 
@@ -63,8 +85,20 @@ fn locale_helpers_match_python() {
     for case in fixture()["locale_cases"].as_array().unwrap() {
         let locale = case["locale"].as_str();
         assert_eq!(cfg.lal(locale), case["lal"], "{locale:?}");
-        assert_eq!(cfg.locale_country(locale), case["locale_country"], "{locale:?}");
-        assert_eq!(cfg.shop_language(locale), case["shop_language"], "{locale:?}");
-        assert_eq!(cfg.note_user_agent(locale), case["note_user_agent"], "{locale:?}");
+        assert_eq!(
+            cfg.locale_country(locale),
+            case["locale_country"],
+            "{locale:?}"
+        );
+        assert_eq!(
+            cfg.shop_language(locale),
+            case["shop_language"],
+            "{locale:?}"
+        );
+        assert_eq!(
+            cfg.note_user_agent(locale),
+            case["note_user_agent"],
+            "{locale:?}"
+        );
     }
 }

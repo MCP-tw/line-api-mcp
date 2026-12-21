@@ -17,7 +17,10 @@ pub fn handle_line(line: &str) -> Option<String> {
 
 pub fn handle(request: &Value) -> Option<Value> {
     let id = request.get("id")?.clone();
-    let method = request.get("method").and_then(Value::as_str).unwrap_or_default();
+    let method = request
+        .get("method")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     Some(match method {
         "initialize" => {
             let version = request
@@ -35,9 +38,10 @@ pub fn handle(request: &Value) -> Option<Value> {
         }
         "ping" => result(id, json!({})),
         "tools/list" => result(id, json!({"tools": []})),
-        "tools/call" => {
-            result(id, json!({"content": [{"type": "text", "text": "not implemented yet"}], "isError": true}))
-        }
+        "tools/call" => result(
+            id,
+            json!({"content": [{"type": "text", "text": "not implemented yet"}], "isError": true}),
+        ),
         _ => error(id, -32601, "Method not found"),
     })
 }

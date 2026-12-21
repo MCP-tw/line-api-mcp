@@ -21,7 +21,11 @@ pub struct Boxes<'a> {
 }
 
 pub fn boxes(data: &[u8], start: usize, end: usize) -> Boxes<'_> {
-    Boxes { data, pos: start, end: end.min(data.len()) }
+    Boxes {
+        data,
+        pos: start,
+        end: end.min(data.len()),
+    }
 }
 
 impl Iterator for Boxes<'_> {
@@ -56,11 +60,15 @@ impl Iterator for Boxes<'_> {
 }
 
 fn child(data: &[u8], start: usize, end: usize, kind: &Fourcc) -> Option<(usize, usize)> {
-    boxes(data, start, end).find(|(k, ..)| k == kind).map(|(_, a, b)| (a, b))
+    boxes(data, start, end)
+        .find(|(k, ..)| k == kind)
+        .map(|(_, a, b)| (a, b))
 }
 
 fn path(data: &[u8], start: usize, end: usize, kinds: &[&Fourcc]) -> Option<(usize, usize)> {
-    kinds.iter().try_fold((start, end), |(a, b), k| child(data, a, b, k))
+    kinds
+        .iter()
+        .try_fold((start, end), |(a, b), k| child(data, a, b, k))
 }
 
 fn top_level(data: &[u8]) -> Vec<(Fourcc, usize, usize)> {
@@ -68,7 +76,10 @@ fn top_level(data: &[u8]) -> Vec<(Fourcc, usize, usize)> {
 }
 
 fn last_top(top: &[(Fourcc, usize, usize)], kind: &Fourcc) -> Option<(usize, usize)> {
-    top.iter().rev().find(|(k, ..)| k == kind).map(|&(_, a, b)| (a, b))
+    top.iter()
+        .rev()
+        .find(|(k, ..)| k == kind)
+        .map(|&(_, a, b)| (a, b))
 }
 
 fn header_duration(data: &[u8], a: usize, b: usize) -> Option<(u32, u64)> {
@@ -77,7 +88,10 @@ fn header_duration(data: &[u8], a: usize, b: usize) -> Option<(u32, u64)> {
         Some((u32_at(data, a + 20)?, if d == u64::MAX { 0 } else { d }))
     } else {
         let d = u32_at(data, a + 16)?;
-        Some((u32_at(data, a + 12)?, if d == u32::MAX { 0 } else { u64::from(d) }))
+        Some((
+            u32_at(data, a + 12)?,
+            if d == u32::MAX { 0 } else { u64::from(d) },
+        ))
     }
 }
 
@@ -131,7 +145,9 @@ pub fn audio_duration_ms(data: &[u8]) -> Option<u64> {
 }
 
 pub fn has_video(data: &[u8]) -> bool {
-    let Some((ms, me)) = last_top(&top_level(data), b"moov") else { return false };
+    let Some((ms, me)) = last_top(&top_level(data), b"moov") else {
+        return false;
+    };
     boxes(data, ms, me)
         .filter(|(k, ..)| k == b"trak")
         .flat_map(|(_, a, b)| boxes(data, a, b).filter(|(k, ..)| k == b"mdia"))
@@ -139,7 +155,9 @@ pub fn has_video(data: &[u8]) -> bool {
         .any(|(_, a, _)| data.get(a + 8..a + 12) == Some(b"vide".as_slice()))
 }
 
-const QT_KNOWN: [&Fourcc; 10] = [b"free", b"junk", b"mdat", b"moov", b"pnot", b"skip", b"wide", b"PICT", b"ftyp", b"uuid"];
+const QT_KNOWN: [&Fourcc; 10] = [
+    b"free", b"junk", b"mdat", b"moov", b"pnot", b"skip", b"wide", b"PICT", b"ftyp", b"uuid",
+];
 
 pub fn faststart(data: &[u8]) -> Option<Vec<u8>> {
     let n = data.len() as u64;
@@ -274,15 +292,23 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         let wide = d[ea] == 1;
         t.edits = entries(d, ea, eb, if wide { 20 } else { 12 }, |e| {
             if wide {
-                (u64::from_be_bytes(e[..8].try_into().unwrap()), i64::from_be_bytes(e[8..16].try_into().unwrap()))
+                (
+                    u64::from_be_bytes(e[..8].try_into().unwrap()),
+                    i64::from_be_bytes(e[8..16].try_into().unwrap()),
+                )
             } else {
-                (u64::from(u32::from_be_bytes(e[..4].try_into().unwrap())), i64::from(i32::from_be_bytes(e[4..8].try_into().unwrap())))
+                (
+                    u64::from(u32::from_be_bytes(e[..4].try_into().unwrap())),
+                    i64::from(i32::from_be_bytes(e[4..8].try_into().unwrap())),
+                )
             }
         });
     }
     let (sa, sb) = path(d, ma, mb, &[b"minf", b"stbl"])?;
     if let Some((xa, xb)) = child(d, sa, sb, b"stsd") {
-        t.entry = boxes(d, xa + 8, xb).next().map(|(k, ea, eb)| (k, &d[ea..eb]));
+        t.entry = boxes(d, xa + 8, xb)
+            .next()
+            .map(|(k, ea, eb)| (k, &d[ea..eb]));
     }
     if let Some((za, zb)) = child(d, sa, sb, b"stsz") {
         let fixed = u32_at(d, za + 4).unwrap_or(0);
@@ -290,10 +316,19 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         t.data_size = if fixed != 0 {
             u64::from(fixed) * t.samples
         } else {
-            d[(za + 12).min(zb)..zb].chunks_exact(4).take(t.samples as usize).map(|c| u64::from(u32::from_be_bytes(c.try_into().unwrap()))).sum()
+            d[(za + 12).min(zb)..zb]
+                .chunks_exact(4)
+                .take(t.samples as usize)
+                .map(|c| u64::from(u32::from_be_bytes(c.try_into().unwrap())))
+                .sum()
         };
     }
-    let pair = |e: &[u8]| (u32::from_be_bytes(e[..4].try_into().unwrap()), u32::from_be_bytes(e[4..8].try_into().unwrap()));
+    let pair = |e: &[u8]| {
+        (
+            u32::from_be_bytes(e[..4].try_into().unwrap()),
+            u32::from_be_bytes(e[4..8].try_into().unwrap()),
+        )
+    };
     if let Some((ta, tb)) = child(d, sa, sb, b"stts") {
         t.stts = entries(d, ta, tb, 8, pair);
     }
@@ -304,7 +339,9 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         });
     }
     if let Some((ya, yb)) = child(d, sa, sb, b"stss") {
-        t.stss = Some(entries(d, ya, yb, 4, |e| u32::from_be_bytes(e.try_into().unwrap())));
+        t.stss = Some(entries(d, ya, yb, 4, |e| {
+            u32::from_be_bytes(e.try_into().unwrap())
+        }));
     }
     Some(t)
 }
@@ -324,7 +361,11 @@ impl Track<'_> {
             .filter(|(_, media_time)| *media_time != -1)
             .map(|&(d, _)| rescale(d, u64::from(self.timescale), u64::from(movie_timescale)))
             .sum();
-        if self.edits.iter().any(|(_, m)| *m != -1) { self.duration.min(edited) } else { self.duration }
+        if self.edits.iter().any(|(_, m)| *m != -1) {
+            self.duration.min(edited)
+        } else {
+            self.duration
+        }
     }
 
     fn rotation(&self) -> u32 {
@@ -339,20 +380,29 @@ impl Track<'_> {
 
     fn visual_size(&self) -> (u32, u32) {
         match self.entry {
-            Some((_, e)) if e.len() >= 28 => (u32::from(u16_at(e, 24).unwrap_or(0)), u32::from(u16_at(e, 26).unwrap_or(0))),
+            Some((_, e)) if e.len() >= 28 => (
+                u32::from(u16_at(e, 24).unwrap_or(0)),
+                u32::from(u16_at(e, 26).unwrap_or(0)),
+            ),
             _ => (0, 0),
         }
     }
 
     fn audio(&self, stream_duration: u64) -> AudioTrack {
-        let Some((_, e)) = self.entry else { return AudioTrack::default() };
+        let Some((_, e)) = self.entry else {
+            return AudioTrack::default();
+        };
         let version = u16_at(e, 8).unwrap_or(0);
         let (mut rate, mut channels, children) = if version == 2 {
             let rate = u64_at(e, 32).map_or(0.0, f64::from_bits);
             (rate as u32, u32_at(e, 40).unwrap_or(0), 64)
         } else {
             let rate = u32_at(e, 24).unwrap_or(0) >> 16;
-            (rate, u32::from(u16_at(e, 16).unwrap_or(0)), if version == 1 { 44 } else { 28 })
+            (
+                rate,
+                u32::from(u16_at(e, 16).unwrap_or(0)),
+                if version == 1 { 44 } else { 28 },
+            )
         };
         let mut avg = 0;
         if let Some(esds) = find_esds(e, children) {
@@ -370,17 +420,32 @@ impl Track<'_> {
         let bitrate = if avg > 0 {
             Some(u64::from(avg))
         } else if stream_duration > 0 {
-            Some(rescale(self.data_size, u64::from(self.timescale) * 8, stream_duration))
+            Some(rescale(
+                self.data_size,
+                u64::from(self.timescale) * 8,
+                stream_duration,
+            ))
         } else {
             None
         };
-        AudioTrack { bitrate, sample_rate: (rate > 0).then_some(rate), channels: (channels > 0).then_some(channels) }
+        AudioTrack {
+            bitrate,
+            sample_rate: (rate > 0).then_some(rate),
+            channels: (channels > 0).then_some(channels),
+        }
     }
 
     fn sync_time_before(&self, seconds: f64) -> f64 {
         let ts = f64::from(self.timescale.max(1));
-        let shift = self.edits.iter().find(|(_, m)| *m >= 0).map_or(0, |&(_, m)| m);
-        let mut ctts = self.ctts.iter().flat_map(|&(n, o)| std::iter::repeat_n(o, n as usize));
+        let shift = self
+            .edits
+            .iter()
+            .find(|(_, m)| *m >= 0)
+            .map_or(0, |&(_, m)| m);
+        let mut ctts = self
+            .ctts
+            .iter()
+            .flat_map(|&(n, o)| std::iter::repeat_n(o, n as usize));
         let mut dts = 0i64;
         let mut best: Option<i64> = None;
         let mut index = 0u32;
@@ -388,7 +453,10 @@ impl Track<'_> {
             for _ in 0..count {
                 index += 1;
                 let pts = dts + i64::from(ctts.next().unwrap_or(0)) - shift;
-                let sync = self.stss.as_ref().is_none_or(|s| s.binary_search(&index).is_ok());
+                let sync = self
+                    .stss
+                    .as_ref()
+                    .is_none_or(|s| s.binary_search(&index).is_ok());
                 if sync && (best.is_none() || pts as f64 / ts <= seconds) {
                     best = Some(pts);
                 }
@@ -450,16 +518,24 @@ fn decoder_config(esds: &[u8]) -> Option<(u32, Option<&[u8]>)> {
         return None;
     }
     let avg = u32_at(esds, ca + 9)?;
-    let asc = descriptor(&esds[..cb], ca + 13).filter(|(t, ..)| *t == 5).map(|(_, x, y)| &esds[x..y]);
+    let asc = descriptor(&esds[..cb], ca + 13)
+        .filter(|(t, ..)| *t == 5)
+        .map(|(_, x, y)| &esds[x..y]);
     Some((avg, asc))
 }
 
 fn audio_specific_config(asc: &[u8]) -> Option<(u32, u32)> {
-    const RATES: [u32; 13] = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+    const RATES: [u32; 13] = [
+        96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
+    ];
     if asc.len() < 2 {
         return None;
     }
-    let bits = asc.iter().take(8).fold(0u64, |acc, &b| (acc << 8) | u64::from(b)) << (8 * (8 - asc.len().min(8)));
+    let bits = asc
+        .iter()
+        .take(8)
+        .fold(0u64, |acc, &b| (acc << 8) | u64::from(b))
+        << (8 * (8 - asc.len().min(8)));
     let mut pos = 0;
     let mut read = |n: u32| {
         let v = (bits << pos) >> (64 - n);
@@ -470,12 +546,18 @@ fn audio_specific_config(asc: &[u8]) -> Option<(u32, u32)> {
         read(6);
     }
     let index = read(4) as usize;
-    let rate = if index == 15 { read(24) } else { *RATES.get(index)? };
+    let rate = if index == 15 {
+        read(24)
+    } else {
+        *RATES.get(index)?
+    };
     Some((rate, read(4)))
 }
 
 fn movie_header(d: &[u8], ms: usize, me: usize) -> (u32, u64) {
-    child(d, ms, me, b"mvhd").and_then(|(a, b)| header_duration(d, a, b)).unwrap_or((1000, 0))
+    child(d, ms, me, b"mvhd")
+        .and_then(|(a, b)| header_duration(d, a, b))
+        .unwrap_or((1000, 0))
 }
 
 fn ff_seconds(ts: u64, timescale: u32) -> f64 {
@@ -486,7 +568,10 @@ fn ff_seconds(ts: u64, timescale: u32) -> f64 {
 fn tracks(data: &[u8]) -> Option<(u32, u64, Vec<Track<'_>>)> {
     let (ms, me) = last_top(&top_level(data), b"moov")?;
     let (movie_ts, movie_dur) = movie_header(data, ms, me);
-    let tracks = boxes(data, ms, me).filter(|(k, ..)| k == b"trak").filter_map(|(_, a, b)| track(data, a, b)).collect();
+    let tracks = boxes(data, ms, me)
+        .filter(|(k, ..)| k == b"trak")
+        .filter_map(|(_, a, b)| track(data, a, b))
+        .collect();
     Some((movie_ts, movie_dur, tracks))
 }
 
@@ -509,10 +594,19 @@ pub fn probe(data: &[u8]) -> Option<VideoInfo> {
         None if movie_ts > 0 => (ff_seconds(movie_dur, movie_ts) * 1e6) as i64,
         None => 0,
     };
-    let vdur_us = if video.timescale > 0 { (seconds(video) * 1e6) as i64 } else { 0 };
+    let vdur_us = if video.timescale > 0 {
+        (seconds(video) * 1e6) as i64
+    } else {
+        0
+    };
     let frames = video.samples as i64;
-    let fps = (frames > 0 && vdur_us > 0).then(|| ((frames * 1_000_000 + vdur_us / 2) / vdur_us) as u32).filter(|f| *f > 0);
-    let audio = tracks.iter().find(|t| &t.handler == b"soun").map(|t| t.audio(t.stream_duration(movie_ts)));
+    let fps = (frames > 0 && vdur_us > 0)
+        .then(|| ((frames * 1_000_000 + vdur_us / 2) / vdur_us) as u32)
+        .filter(|f| *f > 0);
+    let audio = tracks
+        .iter()
+        .find(|t| &t.handler == b"soun")
+        .map(|t| t.audio(t.stream_duration(movie_ts)));
     let size = data.len() as i64;
     Some(VideoInfo {
         width,
@@ -527,13 +621,20 @@ pub fn probe(data: &[u8]) -> Option<VideoInfo> {
 
 pub fn sync_frame_seconds(data: &[u8], seconds: f64) -> Option<f64> {
     let (_, _, tracks) = tracks(data)?;
-    tracks.iter().find(|t| &t.handler == b"vide").map(|t| t.sync_time_before(seconds))
+    tracks
+        .iter()
+        .find(|t| &t.handler == b"vide")
+        .map(|t| t.sync_time_before(seconds))
 }
 
 pub fn cover(data: &[u8]) -> Option<&[u8]> {
     let (ms, me) = last_top(&top_level(data), b"moov")?;
     let (ma, mb) = path(data, ms, me, &[b"udta", b"meta"])?;
-    let skip = if data.get(ma + 4..ma + 8) == Some(b"hdlr") { 0 } else { 4 };
+    let skip = if data.get(ma + 4..ma + 8) == Some(b"hdlr") {
+        0
+    } else {
+        4
+    };
     let (da, db) = path(data, ma + skip, mb, &[b"ilst", b"covr", b"data"])?;
     data.get(da + 8..db).filter(|d| !d.is_empty())
 }
@@ -577,5 +678,8 @@ pub fn audio_format(data: &[u8]) -> Option<(String, AudioTrack)> {
     let (movie_ts, _, tracks) = tracks(data)?;
     let t = tracks.iter().find(|t| &t.handler == b"soun")?;
     let (kind, _) = t.entry?;
-    Some((String::from_utf8_lossy(&kind).into_owned(), t.audio(t.stream_duration(movie_ts))))
+    Some((
+        String::from_utf8_lossy(&kind).into_owned(),
+        t.audio(t.stream_duration(movie_ts)),
+    ))
 }

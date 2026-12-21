@@ -11,17 +11,26 @@ pub const WHITELIST_KEY: &str = "function.file.extension.whitelist";
 
 impl Media {
     pub fn message_flow(&self, chat_mid: &str, content_type: i32) -> Result<i32> {
-        let key = FLOW_KEYS.iter().find(|(ct, _)| *ct == content_type).map(|(_, k)| *k);
+        let key = FLOW_KEYS
+            .iter()
+            .find(|(ct, _)| *ct == content_type)
+            .map(|(_, k)| *k);
         let enabled = key.is_some_and(|k| self.session.config().flag(k));
         if !enabled || !chat_mid.starts_with(['u', 'c', 'r']) {
             return Ok(FLOW_V1);
         }
         let now_ms = (self.clock.now() * 1000.0) as i64;
         if let Some(row) = self.session.config().media_flow(chat_mid, Some(now_ms))? {
-            return Ok(row.for_content_type(content_type).filter(|&f| f != 0).unwrap_or(1) as i32);
+            return Ok(row
+                .for_content_type(content_type)
+                .filter(|&f| f != 0)
+                .unwrap_or(1) as i32);
         }
         let request = ThriftValue::Struct(vec![(1, ThriftValue::String(chat_mid.to_string()))]);
-        let answer = match self.session.call("determineMediaMessageFlow", &[(1, request)]) {
+        let answer = match self
+            .session
+            .call("determineMediaMessageFlow", &[(1, request)])
+        {
             Ok(answer) => answer,
             Err(e) if e.is_request_failure() => {
                 self.session.config().delete_media_flow(chat_mid)?;
@@ -46,7 +55,10 @@ impl Media {
                 .filter(|f| matches!(f, 1 | 2))
                 .unwrap_or(1)
         };
-        let ttl = res.get("cacheTtlMillis").and_then(Value::as_i64).unwrap_or(0);
+        let ttl = res
+            .get("cacheTtlMillis")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
         let row = MediaFlow {
             image: flow(IMAGE),
             video: flow(VIDEO),
@@ -63,17 +75,28 @@ impl Media {
     }
 
     pub fn file_extension_whitelist(&self) -> String {
-        self.session.config().current().get(WHITELIST_KEY).cloned().unwrap_or_default()
+        self.session
+            .config()
+            .current()
+            .get(WHITELIST_KEY)
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn video_transcoding_policy(&self) -> Option<String> {
-        self.session.config().current().get(super::video::POLICY_KEY).cloned()
+        self.session
+            .config()
+            .current()
+            .get(super::video::POLICY_KEY)
+            .cloned()
     }
 }
 
 pub fn mute_metadata(config: &AccountConfig) -> Pairs {
     let mut meta = Vec::new();
-    if config.flag("function.premium.common.service") && config.flag("function.premium.common.mute_message") {
+    if config.flag("function.premium.common.service")
+        && config.flag("function.premium.common.mute_message")
+    {
         meta.push(pair("PREMIUM_MUTE_MESSAGE", "false"));
     }
     meta.push(pair("NOTIFICATION_DISABLED", "null"));

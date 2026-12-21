@@ -190,15 +190,40 @@ impl IdPool {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DecodedPacket {
-    Status { foreground: bool, ping_interval: u16 },
-    Ping { ping_type: u8, id: u16 },
-    SignOnRequest { id: u16, service: u8, payload: Vec<u8> },
-    SignOnResponse { id: u16, fin: bool, payload: Vec<u8> },
-    Push { push_type: u8, service: u8, id: i32, payload: Vec<u8> },
+    Status {
+        foreground: bool,
+        ping_interval: u16,
+    },
+    Ping {
+        ping_type: u8,
+        id: u16,
+    },
+    SignOnRequest {
+        id: u16,
+        service: u8,
+        payload: Vec<u8>,
+    },
+    SignOnResponse {
+        id: u16,
+        fin: bool,
+        payload: Vec<u8>,
+    },
+    Push {
+        push_type: u8,
+        service: u8,
+        id: i32,
+        payload: Vec<u8>,
+    },
 }
 
 pub fn decode_packet(ptype: u8, payload: &[u8]) -> Option<DecodedPacket> {
-    let known = |v: u8| if matches!(v, NONE | ACK | ACK_REQUIRED) { v } else { NONE };
+    let known = |v: u8| {
+        if matches!(v, NONE | ACK | ACK_REQUIRED) {
+            v
+        } else {
+            NONE
+        }
+    };
     match ptype {
         T_STATUS if payload.len() >= 3 => Some(DecodedPacket::Status {
             foreground: payload[0] == 0,
@@ -306,7 +331,10 @@ impl SessionState {
                         events.push(SessionEvent::SignOn(id, data));
                     }
                 } else {
-                    self.parts.entry(id).or_default().extend_from_slice(&payload);
+                    self.parts
+                        .entry(id)
+                        .or_default()
+                        .extend_from_slice(&payload);
                 }
             }
             DecodedPacket::Push {
@@ -332,7 +360,6 @@ impl SessionState {
         (out, events)
     }
 }
-
 
 pub const XK_PROTOCOL_ID: u8 = 0x92;
 
@@ -482,7 +509,10 @@ impl<'a> XkReader<'a> {
         }
         let b = self.byte()?;
         if (b & 31) != 1 {
-            return Err(XkDecodeError(format!("Expected version 1 but got {}", b & 31)));
+            return Err(XkDecodeError(format!(
+                "Expected version 1 but got {}",
+                b & 31
+            )));
         }
         let mtype = (b >> 5) & 3;
         let seqid = self.varint32()? as i32;
@@ -604,7 +634,11 @@ impl<'a> XkReader<'a> {
                     Ok(XkValue::Str(self.k[idx as usize].clone()))
                 } else {
                     let n = self.varint32()? as i32;
-                    let bytes = if n > 0 { self.take(n as usize)?.to_vec() } else { Vec::new() };
+                    let bytes = if n > 0 {
+                        self.take(n as usize)?.to_vec()
+                    } else {
+                        Vec::new()
+                    };
                     Ok(XkValue::Bytes(bytes))
                 }
             }
@@ -726,13 +760,20 @@ impl From<&XkValue> for ThriftValue {
             XkValue::I64(n) => ThriftValue::I64(*n),
             XkValue::Bytes(b) => ThriftValue::Binary(b.clone()),
             XkValue::Str(s) => ThriftValue::String(s.clone()),
-            XkValue::Struct(fields) => ThriftValue::Struct(fields.iter().map(|(id, v)| (*id as i16, v.into())).collect()),
+            XkValue::Struct(fields) => ThriftValue::Struct(
+                fields
+                    .iter()
+                    .map(|(id, v)| (*id as i16, v.into()))
+                    .collect(),
+            ),
             XkValue::Map(entries) => ThriftValue::Map(
                 CompactType::Binary,
                 CompactType::Binary,
                 entries.iter().map(|(k, v)| (k.into(), v.into())).collect(),
             ),
-            XkValue::List(items) => ThriftValue::List(CompactType::Binary, items.iter().map(Into::into).collect()),
+            XkValue::List(items) => {
+                ThriftValue::List(CompactType::Binary, items.iter().map(Into::into).collect())
+            }
         }
     }
 }

@@ -10,7 +10,12 @@ use crate::e2ee::KeyServer;
 use crate::transport;
 
 pub trait Talk: KeyServer + Send + Sync + 'static {
-    fn call(&self, path: &str, method: &str, params: &[(i16, ThriftValue)]) -> transport::Result<Option<ThriftValue>>;
+    fn call(
+        &self,
+        path: &str,
+        method: &str,
+        params: &[(i16, ThriftValue)],
+    ) -> transport::Result<Option<ThriftValue>>;
 
     fn handle_e2ee_error(&self, code: i64, to: &str) -> Option<bool>;
 }
@@ -35,7 +40,12 @@ impl<T> Clone for Account<T> {
 
 impl<T: Talk> Account<T> {
     pub fn new(store: Store, mid: &str, talk: Arc<T>) -> Self {
-        Self { store, mid: mid.to_string(), talk, bulk_sizes: Arc::default() }
+        Self {
+            store,
+            mid: mid.to_string(),
+            talk,
+            bulk_sizes: Arc::default(),
+        }
     }
 
     pub fn local(&self) -> LocalStore<'_> {
@@ -54,11 +64,20 @@ impl<T: Talk> Account<T> {
         self.call_at(TALK_PATH, method, params)
     }
 
-    pub fn call_at(&self, path: &str, method: &str, params: &[(i16, ThriftValue)]) -> Result<Option<ThriftValue>> {
+    pub fn call_at(
+        &self,
+        path: &str,
+        method: &str,
+        params: &[(i16, ThriftValue)],
+    ) -> Result<Option<ThriftValue>> {
         Ok(self.talk.call(path, method, params)?)
     }
 
-    pub fn relation(&self, method: &str, request: Vec<(i16, ThriftValue)>) -> Result<Option<ThriftValue>> {
+    pub fn relation(
+        &self,
+        method: &str,
+        request: Vec<(i16, ThriftValue)>,
+    ) -> Result<Option<ThriftValue>> {
         self.call_at(RELATION_PATH, method, &[(1, ThriftValue::Struct(request))])
     }
 
@@ -67,6 +86,9 @@ impl<T: Talk> Account<T> {
     }
 
     pub(super) fn set_bulk_size(&self, method: &str, size: i64) {
-        self.bulk_sizes.lock().unwrap().insert(method.to_string(), size);
+        self.bulk_sizes
+            .lock()
+            .unwrap()
+            .insert(method.to_string(), size);
     }
 }

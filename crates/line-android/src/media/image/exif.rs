@@ -13,16 +13,33 @@ struct Tiff<'a> {
 impl Tiff<'_> {
     fn u16(&self, o: usize) -> u16 {
         let b = [self.buf[o], self.buf[o + 1]];
-        if self.little { u16::from_le_bytes(b) } else { u16::from_be_bytes(b) }
+        if self.little {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        }
     }
 
     fn u32(&self, o: usize) -> usize {
-        let b = [self.buf[o], self.buf[o + 1], self.buf[o + 2], self.buf[o + 3]];
-        (if self.little { u32::from_le_bytes(b) } else { u32::from_be_bytes(b) }) as usize
+        let b = [
+            self.buf[o],
+            self.buf[o + 1],
+            self.buf[o + 2],
+            self.buf[o + 3],
+        ];
+        (if self.little {
+            u32::from_le_bytes(b)
+        } else {
+            u32::from_be_bytes(b)
+        }) as usize
     }
 
     fn put_u16(&mut self, o: usize, v: u16) {
-        let b = if self.little { v.to_le_bytes() } else { v.to_be_bytes() };
+        let b = if self.little {
+            v.to_le_bytes()
+        } else {
+            v.to_be_bytes()
+        };
         self.buf[o..o + 2].copy_from_slice(&b);
     }
 
@@ -34,7 +51,10 @@ impl Tiff<'_> {
         if ifd + 2 + n * 12 + 4 > self.buf.len() {
             return Vec::new();
         }
-        (0..n).map(|i| ifd + 2 + i * 12).map(|off| (off, self.u16(off))).collect()
+        (0..n)
+            .map(|i| ifd + 2 + i * 12)
+            .map(|off| (off, self.u16(off)))
+            .collect()
     }
 
     fn strip(&mut self, ifd: usize, remove: impl Fn(u16) -> bool) -> usize {
@@ -91,9 +111,15 @@ fn header(buf: &[u8]) -> Option<bool> {
 pub fn orientation(tiff: &[u8]) -> Option<u16> {
     let little = header(tiff)?;
     let mut copy = tiff.to_vec();
-    let t = Tiff { buf: &mut copy, little };
+    let t = Tiff {
+        buf: &mut copy,
+        little,
+    };
     let ifd0 = t.u32(4);
-    let (off, _) = t.entries(ifd0).into_iter().find(|&(_, tag)| tag == ORIENTATION)?;
+    let (off, _) = t
+        .entries(ifd0)
+        .into_iter()
+        .find(|&(_, tag)| tag == ORIENTATION)?;
     match t.u16(off + 2) {
         3 => Some(t.u16(off + 8)),
         4 => u16::try_from(t.u32(off + 8)).ok(),
@@ -105,7 +131,12 @@ fn strip_tiff(buf: &mut [u8]) {
     let Some(little) = header(buf) else { return };
     let mut t = Tiff { buf, little };
     let ifd0 = t.u32(4);
-    let pointer = |t: &Tiff<'_>, tag: u16| t.entries(ifd0).into_iter().find(|&(_, g)| g == tag).map(|(o, _)| t.u32(o + 8));
+    let pointer = |t: &Tiff<'_>, tag: u16| {
+        t.entries(ifd0)
+            .into_iter()
+            .find(|&(_, g)| g == tag)
+            .map(|(o, _)| t.u32(o + 8))
+    };
     let exif = pointer(&t, EXIF_IFD);
     let gps = pointer(&t, GPS_IFD);
     if let Some(p) = exif {

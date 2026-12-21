@@ -121,7 +121,9 @@ impl<T: Talk> Processor<T> {
             if self.flush_read_counts().is_err() {
                 continue;
             }
-            self.account.messages().update_sync_state(|s| s.local_revision = rev)?;
+            self.account
+                .messages()
+                .update_sync_state(|s| s.local_revision = rev)?;
         }
         Ok(events)
     }
@@ -187,14 +189,23 @@ impl<T: Talk> Processor<T> {
         }
         let local = self.account.local();
         for e in &queue {
-            if e.chat.starts_with(['u', 'c', 'r', 'U', 'C', 'R']) && local.read_ranges(&e.chat)?.is_none() {
-                let params = [(2, strings(&[&e.chat])), (3, ThriftValue::I32(SYNC_REASON_OPERATION))];
+            if e.chat.starts_with(['u', 'c', 'r', 'U', 'C', 'R'])
+                && local.read_ranges(&e.chat)?.is_none()
+            {
+                let params = [
+                    (2, strings(&[&e.chat])),
+                    (3, ThriftValue::I32(SYNC_REASON_OPERATION)),
+                ];
                 let res = self.account.call("getMessageReadRange", &params)?;
                 let mut ranges = json!({});
                 for r in super::raw::items(res.as_ref()) {
                     let r = convert_struct(r, "TMessageReadRange");
                     if r.get("chatId").and_then(Value::as_str).unwrap_or(&e.chat) == e.chat {
-                        ranges = r.get("ranges").filter(|v| super::raw::json_truthy(Some(v))).cloned().unwrap_or(json!({}));
+                        ranges = r
+                            .get("ranges")
+                            .filter(|v| super::raw::json_truthy(Some(v)))
+                            .cloned()
+                            .unwrap_or(json!({}));
                     }
                 }
                 local.save_read_ranges(&e.chat, &ranges)?;
@@ -202,10 +213,19 @@ impl<T: Talk> Processor<T> {
         }
         for e in &queue {
             let row = local.read_ranges(&e.chat)?;
-            let mut ranges = row.as_ref().and_then(|r| r.ranges.as_object()).cloned().unwrap_or_default();
-            let mut list: Vec<Value> = ranges.get(&e.member).and_then(Value::as_array).cloned().unwrap_or_default();
+            let mut ranges = row
+                .as_ref()
+                .and_then(|r| r.ranges.as_object())
+                .cloned()
+                .unwrap_or_default();
+            let mut list: Vec<Value> = ranges
+                .get(&e.member)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
             let ok = list.last().is_none_or(|last| {
-                json_int(last.get("endMessageId")) <= e.value && json_int(last.get("_opTime")) < e.created
+                json_int(last.get("endMessageId")) <= e.value
+                    && json_int(last.get("_opTime")) < e.created
             });
             if !ok {
                 continue;
@@ -220,8 +240,16 @@ impl<T: Talk> Processor<T> {
                 (ReadKind::Read, Some(_)) => {}
             }
             ranges.insert(e.member.clone(), Value::Array(list));
-            let synced_at = row.as_ref().map(|r| r.synced_at).filter(|&t| t != 0).unwrap_or_else(now_ms);
-            local.put("readRanges", &e.chat, Some(&json!({"syncedAt": synced_at, "ranges": ranges})))?;
+            let synced_at = row
+                .as_ref()
+                .map(|r| r.synced_at)
+                .filter(|&t| t != 0)
+                .unwrap_or_else(now_ms);
+            local.put(
+                "readRanges",
+                &e.chat,
+                Some(&json!({"syncedAt": synced_at, "ranges": ranges})),
+            )?;
         }
         Ok(())
     }
@@ -252,5 +280,10 @@ pub(super) fn created(op: &Value) -> i64 {
 }
 
 pub(super) fn mids(op: &Value, key: &str) -> Vec<String> {
-    param_raw(op, key).unwrap_or_default().split(SEP).filter(|m| !m.is_empty()).map(String::from).collect()
+    param_raw(op, key)
+        .unwrap_or_default()
+        .split(SEP)
+        .filter(|m| !m.is_empty())
+        .map(String::from)
+        .collect()
 }

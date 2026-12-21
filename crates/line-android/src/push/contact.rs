@@ -8,7 +8,9 @@ use serde_json::{json, Map, Value};
 
 use super::ops::{param, param_int, param_raw, Job, Runner, Sleep};
 use super::raw::{field, json_int, json_truthy, mid_structs, py_int, text, to_json, truthy};
-use super::{Account, Error, Event, Processor, Result, Talk, SYNC_REASON_OPERATION, SYNC_REASON_UNKNOWN};
+use super::{
+    Account, Error, Event, Processor, Result, Talk, SYNC_REASON_OPERATION, SYNC_REASON_UNKNOWN,
+};
 
 pub const CONTACT_RETRY_KEY: &str = "function.client_internal.contact_sync_retry_count";
 const CONTACT_RETRY_DEFAULT: i64 = 10;
@@ -76,7 +78,11 @@ impl<T: Talk> ContactRetry<T> {
                 if cap >= 0 && attempt >= cap {
                     return;
                 }
-                if this.account.sync_contacts(std::slice::from_ref(&mid), SYNC_REASON_UNKNOWN).is_ok() {
+                if this
+                    .account
+                    .sync_contacts(std::slice::from_ref(&mid), SYNC_REASON_UNKNOWN)
+                    .is_ok()
+                {
                     return;
                 }
                 attempt += 1;
@@ -98,24 +104,41 @@ impl<T: Talk> ContactRetry<T> {
 
 impl<T: Talk> Processor<T> {
     fn force_contact(&self, mid: &str) -> Result<()> {
-        self.account.sync_contacts(&[mid.to_string()], SYNC_REASON_OPERATION).inspect_err(|_| self.contact_retry.enqueue(mid))
+        self.account
+            .sync_contacts(&[mid.to_string()], SYNC_REASON_OPERATION)
+            .inspect_err(|_| self.contact_retry.enqueue(mid))
     }
 
-    fn contact_detail(&self, mid: &str, method: &str, store: impl FnOnce(&ThriftValue) -> Result<()>) -> Result<()> {
+    fn contact_detail(
+        &self,
+        mid: &str,
+        method: &str,
+        store: impl FnOnce(&ThriftValue) -> Result<()>,
+    ) -> Result<()> {
         if mid == self.account.mid {
             return Err(Error::Invalid(MY_MID_UNSUPPORTED.into()));
         }
         if !self.account.contact_stored(mid)? {
             return self.force_contact(mid);
         }
-        let request = vec![(1, mid_structs(&[mid])), (2, ThriftValue::I32(SYNC_REASON_OPERATION))];
-        let res = self.account.relation(method, request).inspect_err(|_| self.contact_retry.enqueue(mid))?;
+        let request = vec![
+            (1, mid_structs(&[mid])),
+            (2, ThriftValue::I32(SYNC_REASON_OPERATION)),
+        ];
+        let res = self
+            .account
+            .relation(method, request)
+            .inspect_err(|_| self.contact_retry.enqueue(mid))?;
         let found = match res.as_ref().and_then(|r| field(r, 1)) {
-            Some(ThriftValue::Map(_, _, entries)) => {
-                entries.iter().rfind(|(k, _)| text(k).as_deref() == Some(mid)).map(|(_, v)| v)
-            }
+            Some(ThriftValue::Map(_, _, entries)) => entries
+                .iter()
+                .rfind(|(k, _)| text(k).as_deref() == Some(mid))
+                .map(|(_, v)| v),
             Some(ThriftValue::List(_, list) | ThriftValue::Set(_, list)) => {
-                list.iter().rfind(|v| matches!(v, ThriftValue::Struct(_)) && field(v, 1).and_then(text).as_deref() == Some(mid))
+                list.iter().rfind(|v| {
+                    matches!(v, ThriftValue::Struct(_))
+                        && field(v, 1).and_then(text).as_deref() == Some(mid)
+                })
             }
             _ => None,
         };
@@ -126,22 +149,41 @@ impl<T: Talk> Processor<T> {
     }
 
     pub(super) fn add_contact(&mut self, op: &Value) -> Result<Option<Event>> {
-        let Some(mid) = param(op, "param1") else { return Ok(None) };
+        let Some(mid) = param(op, "param1") else {
+            return Ok(None);
+        };
         self.force_contact(mid)?;
-        Ok(Some(Event::Contact { mid: mid.to_string(), op: "add" }))
+        Ok(Some(Event::Contact {
+            mid: mid.to_string(),
+            op: "add",
+        }))
     }
 
     pub(super) fn block_contact(&mut self, op: &Value) -> Result<Option<Event>> {
-        let Some(mid) = param(op, "param1") else { return Ok(None) };
+        let Some(mid) = param(op, "param1") else {
+            return Ok(None);
+        };
         self.force_contact(mid)?;
-        let kind = if json_int(op.get("type")) == 6 { "block" } else { "unblock" };
-        Ok(Some(Event::Contact { mid: mid.to_string(), op: kind }))
+        let kind = if json_int(op.get("type")) == 6 {
+            "block"
+        } else {
+            "unblock"
+        };
+        Ok(Some(Event::Contact {
+            mid: mid.to_string(),
+            op: kind,
+        }))
     }
 
     pub(super) fn update_contact(&mut self, op: &Value) -> Result<Option<Event>> {
-        let Some(mid) = param(op, "param1") else { return Ok(None) };
+        let Some(mid) = param(op, "param1") else {
+            return Ok(None);
+        };
         let bits = param_int(op, "param2").unwrap_or(0);
-        let flags: Vec<i64> = [1, 2, 4, 8, 16, 32, 64].into_iter().filter(|b| bits & b != 0).collect();
+        let flags: Vec<i64> = [1, 2, 4, 8, 16, 32, 64]
+            .into_iter()
+            .filter(|b| bits & b != 0)
+            .collect();
         let detail = !flags.is_empty() && flags.iter().all(|f| [2, 8, 32, 64].contains(f));
         if detail {
             self.contact_detail(mid, "getFriendDetails", |detail| {
@@ -156,15 +198,23 @@ impl<T: Talk> Processor<T> {
         } else if flags != [1] {
             self.force_contact(mid)?;
         }
-        Ok(Some(Event::Contact { mid: mid.to_string(), op: "update" }))
+        Ok(Some(Event::Contact {
+            mid: mid.to_string(),
+            op: "update",
+        }))
     }
 
     pub(super) fn unregister_user(&mut self, op: &Value) -> Result<Option<Event>> {
-        let Some(mid) = param(op, "param1") else { return Ok(None) };
+        let Some(mid) = param(op, "param1") else {
+            return Ok(None);
+        };
         let local = self.account.local();
         local.put("contacts", mid, None)?;
         local.put("unregistered", mid, Some(&Value::Bool(true)))?;
-        Ok(Some(Event::Contact { mid: mid.to_string(), op: "unregistered" }))
+        Ok(Some(Event::Contact {
+            mid: mid.to_string(),
+            op: "unregistered",
+        }))
     }
 
     fn multi_profile(&self) -> Result<bool> {
@@ -184,7 +234,9 @@ impl<T: Talk> Processor<T> {
 
     pub(super) fn update_profile(&mut self, op: &Value) -> Result<Option<Event>> {
         if self.multi_profile()? {
-            return Err(Error::Unsupported("UPDATE_PROFILE with multi-profile".into()));
+            return Err(Error::Unsupported(
+                "UPDATE_PROFILE with multi-profile".into(),
+            ));
         }
         if let Some(p2) = param(op, "param2") {
             let profile = self.account.local().profile()?.unwrap_or_default();
@@ -193,12 +245,17 @@ impl<T: Talk> Processor<T> {
             }
         }
         self.refresh_profile()?;
-        self.account.get_contacts_v3(std::slice::from_ref(&self.account.mid), SYNC_REASON_OPERATION)?;
+        self.account.get_contacts_v3(
+            std::slice::from_ref(&self.account.mid),
+            SYNC_REASON_OPERATION,
+        )?;
         Ok(Some(Event::Profile))
     }
 
     pub(super) fn notified_update_profile(&mut self, op: &Value) -> Result<Option<Event>> {
-        let Some(mid) = param(op, "param1") else { return Ok(None) };
+        let Some(mid) = param(op, "param1") else {
+            return Ok(None);
+        };
         if param_int(op, "param2") == Some(BUDDY_STATUS) {
             return Ok(None);
         }
@@ -212,7 +269,10 @@ impl<T: Talk> Processor<T> {
                 .target_profiles(&[mid.to_string()], SYNC_REASON_OPERATION)
                 .inspect_err(|_| self.contact_retry.enqueue(mid))?;
         }
-        Ok(Some(Event::Contact { mid: mid.to_string(), op: "profile" }))
+        Ok(Some(Event::Contact {
+            mid: mid.to_string(),
+            op: "profile",
+        }))
     }
 
     pub(super) fn register_userid(&mut self) -> Result<Option<Event>> {
@@ -221,7 +281,11 @@ impl<T: Talk> Processor<T> {
     }
 
     pub(super) fn update_settings(&mut self, op: &Value) -> Result<Option<Event>> {
-        let attrs: Vec<i64> = param_raw(op, "param3").unwrap_or_default().split('\u{1e}').filter_map(py_int).collect();
+        let attrs: Vec<i64> = param_raw(op, "param3")
+            .unwrap_or_default()
+            .split('\u{1e}')
+            .filter_map(py_int)
+            .collect();
         if !attrs.contains(&E2EE_ENABLE_ATTR) {
             return Ok(None);
         }
@@ -231,7 +295,10 @@ impl<T: Talk> Processor<T> {
                 unique.push(*a);
             }
         }
-        let set = ThriftValue::Set(CompactType::I32, unique.iter().map(|&a| ThriftValue::I32(a as i32)).collect());
+        let set = ThriftValue::Set(
+            CompactType::I32,
+            unique.iter().map(|&a| ThriftValue::I32(a as i32)).collect(),
+        );
         let res = self.account.call("getSettingsAttributes2", &[(2, set)])?;
         let config = self.account.config()?;
         config.set_e2ee_enable(truthy(res.as_ref().and_then(|r| field(r, 61))))?;
@@ -243,11 +310,14 @@ impl<T: Talk> Processor<T> {
         if json_int(op.get("status")) == 1 {
             return Ok(None);
         }
-        let Some(Value::Object(js)) = param_raw(op, "param1").and_then(|s| serde_json::from_str(s).ok()) else {
+        let Some(Value::Object(js)) =
+            param_raw(op, "param1").and_then(|s| serde_json::from_str(s).ok())
+        else {
             return Ok(None);
         };
         let from = js.get("from").and_then(Value::as_str).unwrap_or_default();
-        self.account.missing_contacts(&[from.to_string()], SYNC_REASON_OPERATION)?;
+        self.account
+            .missing_contacts(&[from.to_string()], SYNC_REASON_OPERATION)?;
         Ok(None)
     }
 }

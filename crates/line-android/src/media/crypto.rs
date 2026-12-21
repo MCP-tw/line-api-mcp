@@ -27,12 +27,18 @@ struct Keys {
 }
 
 fn keys(km_b64: &str) -> Result<Keys, MediaCryptoError> {
-    let ikm = BASE64.decode(km_b64).map_err(|_| MediaCryptoError::KeyMaterial)?;
+    let ikm = BASE64
+        .decode(km_b64)
+        .map_err(|_| MediaCryptoError::KeyMaterial)?;
     let mut okm = [0u8; 76];
     Hkdf::<Sha256>::new(Some(b""), &ikm)
         .expand(b"FileEncryption", &mut okm)
         .expect("76 bytes is a valid HKDF length");
-    let mut k = Keys { enc: [0; 32], mac: [0; 32], iv: [0; 16] };
+    let mut k = Keys {
+        enc: [0; 32],
+        mac: [0; 32],
+        iv: [0; 16],
+    };
     k.enc.copy_from_slice(&okm[..32]);
     k.mac.copy_from_slice(&okm[32..64]);
     k.iv[..12].copy_from_slice(&okm[64..]);
@@ -53,7 +59,11 @@ fn tag(k: &Keys, ct: &[u8], is_video: bool) -> HmacSha256 {
     mac
 }
 
-pub fn encrypt_media(data: &[u8], km_b64: &str, is_video: bool) -> Result<Vec<u8>, MediaCryptoError> {
+pub fn encrypt_media(
+    data: &[u8],
+    km_b64: &str,
+    is_video: bool,
+) -> Result<Vec<u8>, MediaCryptoError> {
     let k = keys(km_b64)?;
     let mut ct = data.to_vec();
     Aes256Ctr::new(&k.enc.into(), &k.iv.into()).apply_keystream(&mut ct);
@@ -62,13 +72,19 @@ pub fn encrypt_media(data: &[u8], km_b64: &str, is_video: bool) -> Result<Vec<u8
     Ok(ct)
 }
 
-pub fn decrypt_media(blob: &[u8], km_b64: &str, is_video: bool) -> Result<Vec<u8>, MediaCryptoError> {
+pub fn decrypt_media(
+    blob: &[u8],
+    km_b64: &str,
+    is_video: bool,
+) -> Result<Vec<u8>, MediaCryptoError> {
     let k = keys(km_b64)?;
     if blob.len() < 32 {
         return Err(MediaCryptoError::TooShort);
     }
     let (ct, t) = blob.split_at(blob.len() - 32);
-    tag(&k, ct, is_video).verify_slice(t).map_err(|_| MediaCryptoError::HmacMismatch)?;
+    tag(&k, ct, is_video)
+        .verify_slice(t)
+        .map_err(|_| MediaCryptoError::HmacMismatch)?;
     let mut out = ct.to_vec();
     Aes256Ctr::new(&k.enc.into(), &k.iv.into()).apply_keystream(&mut out);
     Ok(out)

@@ -78,7 +78,11 @@ impl AccountConfig {
         self.current.get(key).is_some_and(|v| v == "Y")
     }
 
-    pub fn apply_configurations(&mut self, revision: i64, config_map: &BTreeMap<String, String>) -> Result<bool> {
+    pub fn apply_configurations(
+        &mut self,
+        revision: i64,
+        config_map: &BTreeMap<String, String>,
+    ) -> Result<bool> {
         if config_map.is_empty() {
             return Ok(false);
         }
@@ -97,7 +101,11 @@ impl AccountConfig {
         self.current = config_map.clone();
         self.revision = revision;
         self.loaded = true;
-        if FLOW_KEYS.iter().zip(old_flags).any(|((_, k), old)| self.flag(k) != old) {
+        if FLOW_KEYS
+            .iter()
+            .zip(old_flags)
+            .any(|((_, k), old)| self.flag(k) != old)
+        {
             self.clear_media_flows()?;
         }
         Ok(true)
@@ -123,13 +131,13 @@ impl AccountConfig {
 
     pub fn e2ee_enable(&self) -> Result<bool> {
         self.store.read(|c| {
-            Ok(
-                c.query_row("SELECT e2ee_enable FROM config WHERE mid = ?", [&self.mid], |r| {
-                    r.get(0)
-                })
-                .optional()?
-                .unwrap_or(false),
+            Ok(c.query_row(
+                "SELECT e2ee_enable FROM config WHERE mid = ?",
+                [&self.mid],
+                |r| r.get(0),
             )
+            .optional()?
+            .unwrap_or(false))
         })
     }
 
@@ -225,7 +233,12 @@ impl AccountConfig {
     }
 
     pub fn obs_cache_put(&self, table: ObsTable, row: &Map<String, Value>) -> Result<()> {
-        let text = |k: &str| row.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        let text = |k: &str| {
+            row.get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
         self.store.write(|tx| {
             tx.execute(
                 "INSERT OR REPLACE INTO obs_cache (mid, tbl, file_hash, sampled_data_hash, row) VALUES (?, ?, ?, ?, ?)",
@@ -254,7 +267,12 @@ pub(crate) fn forget(store: &Store, mid: &str) -> Result<bool> {
 
 fn stored_map(c: &Connection, mid: &str) -> Result<BTreeMap<String, String>> {
     let raw: Option<String> = c
-        .query_row("SELECT config_map FROM config WHERE mid = ?", [mid], |r| r.get(0))
+        .query_row("SELECT config_map FROM config WHERE mid = ?", [mid], |r| {
+            r.get(0)
+        })
         .optional()?;
-    Ok(raw.map(|s| serde_json::from_str(&s)).transpose()?.unwrap_or_default())
+    Ok(raw
+        .map(|s| serde_json::from_str(&s))
+        .transpose()?
+        .unwrap_or_default())
 }

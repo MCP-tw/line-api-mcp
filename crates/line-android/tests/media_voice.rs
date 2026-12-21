@@ -1,7 +1,11 @@
 use line_android::media::{mp4, voice, MediaError};
 
 fn file(name: &str) -> Vec<u8> {
-    std::fs::read(format!("{}/../../fixtures/media/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    std::fs::read(format!(
+        "{}/../../fixtures/media/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -16,6 +20,9 @@ fn voice_keeps_duration_and_moves_moov_first() {
 #[test]
 fn non_audio_files_are_refused() {
     for name in ["land_audio.mp4", "small_640x480.jpg"] {
-        assert!(matches!(voice::prepare(&file(name)), Err(MediaError::Unsupported(_))), "{name}");
+        assert!(
+            matches!(voice::prepare(&file(name)), Err(MediaError::Unsupported(_))),
+            "{name}"
+        );
     }
 }

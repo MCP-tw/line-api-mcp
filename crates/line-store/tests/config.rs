@@ -9,7 +9,10 @@ use serde_json::{json, Map, Value};
 const IMAGE_FLOW: &str = "function.media.message.flow.v2.image";
 
 fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }
 
 fn flow(expires_at: i64) -> MediaFlow {
@@ -37,7 +40,10 @@ fn configurations_merge_on_disk_and_replace_in_memory() {
     assert_eq!((cfg.revision, cfg.loaded), (6, true));
     assert!(!cfg.flag(E2EE_KEY));
     let again = store.config(ME).unwrap();
-    assert_eq!(again.current(), &map(&[("a", "1"), ("b", "2"), (E2EE_KEY, "Y")]));
+    assert_eq!(
+        again.current(),
+        &map(&[("a", "1"), ("b", "2"), (E2EE_KEY, "Y")])
+    );
     assert_eq!((again.revision, again.loaded), (0, true));
     assert!(again.flag(E2EE_KEY));
     assert!(store.config(PEER).unwrap().current().is_empty());
@@ -50,7 +56,10 @@ fn set_value_makes_memory_the_stored_map() {
     cfg.apply_configurations(1, &map(&[("a", "1")])).unwrap();
     cfg.apply_configurations(2, &map(&[("b", "2")])).unwrap();
     cfg.set_enable_e2ee(true).unwrap();
-    assert_eq!(cfg.current(), &map(&[("a", "1"), ("b", "2"), (E2EE_KEY, "Y")]));
+    assert_eq!(
+        cfg.current(),
+        &map(&[("a", "1"), ("b", "2"), (E2EE_KEY, "Y")])
+    );
     cfg.set_enable_e2ee(false).unwrap();
     assert_eq!(cfg.current().get(E2EE_KEY).map(String::as_str), Some("N"));
 }
@@ -78,7 +87,8 @@ fn media_flow_expiry_and_flag_change_clears() {
     assert_eq!(flow(0).for_content_type(14), Some(2));
     cfg.apply_configurations(1, &map(&[("x", "1")])).unwrap();
     assert!(cfg.media_flow(PEER, Some(0)).unwrap().is_some());
-    cfg.apply_configurations(2, &map(&[(IMAGE_FLOW, "Y")])).unwrap();
+    cfg.apply_configurations(2, &map(&[(IMAGE_FLOW, "Y")]))
+        .unwrap();
     assert!(cfg.media_flow(PEER, Some(0)).unwrap().is_none());
     cfg.save_media_flow(PEER, &flow(2000)).unwrap();
     cfg.delete_media_flow(PEER).unwrap();
@@ -95,15 +105,27 @@ fn obs_cache_needs_a_matching_sample() {
             .unwrap()
             .clone()
     };
-    cfg.obs_cache_put(ObsTable::ObsId, &row("f1", "s1")).unwrap();
+    cfg.obs_cache_put(ObsTable::ObsId, &row("f1", "s1"))
+        .unwrap();
     assert_eq!(
         cfg.obs_cache_find(ObsTable::ObsId, "s1", "f1").unwrap(),
         Some(row("f1", "s1"))
     );
-    assert_eq!(cfg.obs_cache_find(ObsTable::ObsId, "s1", "f2").unwrap(), None);
-    assert_eq!(cfg.obs_cache_find(ObsTable::ObsId, "s2", "f1").unwrap(), None);
-    assert_eq!(cfg.obs_cache_find(ObsTable::Encryption, "s1", "f1").unwrap(), None);
-    cfg.obs_cache_put(ObsTable::ObsId, &row("f2", "s2")).unwrap();
+    assert_eq!(
+        cfg.obs_cache_find(ObsTable::ObsId, "s1", "f2").unwrap(),
+        None
+    );
+    assert_eq!(
+        cfg.obs_cache_find(ObsTable::ObsId, "s2", "f1").unwrap(),
+        None
+    );
+    assert_eq!(
+        cfg.obs_cache_find(ObsTable::Encryption, "s1", "f1")
+            .unwrap(),
+        None
+    );
+    cfg.obs_cache_put(ObsTable::ObsId, &row("f2", "s2"))
+        .unwrap();
     assert_eq!(
         cfg.obs_cache_find(ObsTable::ObsId, "s1", "f2").unwrap(),
         Some(row("f2", "s2"))

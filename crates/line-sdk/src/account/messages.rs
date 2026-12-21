@@ -5,8 +5,8 @@ use serde_json::{json, Map, Value};
 
 use super::{id_of, lock, Account};
 use crate::format::{
-    chat_kind, first_truthy, int_of, is_group, is_square, is_user, iso_time, mentionees, msg_time, parse_mentions,
-    py_repr, py_str, readers, to_type, truthy,
+    chat_kind, first_truthy, int_of, is_group, is_square, is_user, iso_time, mentionees, msg_time,
+    parse_mentions, py_repr, py_str, readers, to_type, truthy,
 };
 use crate::{Error, Result};
 
@@ -20,11 +20,16 @@ fn from_is(m: &Value, mid: &str) -> bool {
 }
 
 fn froms(msgs: &[Value]) -> Vec<String> {
-    msgs.iter().filter_map(|m| m.get("from").and_then(Value::as_str)).map(String::from).collect()
+    msgs.iter()
+        .filter_map(|m| m.get("from").and_then(Value::as_str))
+        .map(String::from)
+        .collect()
 }
 
 fn local_id(m: &Value) -> bool {
-    m.get("id").map(py_str).is_some_and(|id| id.starts_with("local-"))
+    m.get("id")
+        .map(py_str)
+        .is_some_and(|id| id.starts_with("local-"))
 }
 
 fn square_refused(chat: &str) -> bool {
@@ -34,19 +39,28 @@ fn square_refused(chat: &str) -> bool {
 impl Account {
     fn older(&self, chat: &str, anchor: &Value, count: i64) -> Result<Vec<Value>> {
         let t = int_of(anchor.get("createdTime"))?;
-        let id = anchor.get("id").filter(|v| truthy(Some(v))).map(py_str).unwrap_or_default();
+        let id = anchor
+            .get("id")
+            .filter(|v| truthy(Some(v)))
+            .map(py_str)
+            .unwrap_or_default();
         Ok(self.db().messages(chat, count, Some((t, &id)))?)
     }
 
     fn mark_count(&self, chat: &str, formatted: &mut [Value]) -> Result<()> {
         let ranges = self.read_ranges(chat)?;
-        let current: Option<HashSet<String>> =
-            if is_group(chat) { Some(Self::member_mids(&self.group(chat)?).into_iter().collect()) } else { None };
+        let current: Option<HashSet<String>> = if is_group(chat) {
+            Some(Self::member_mids(&self.group(chat)?).into_iter().collect())
+        } else {
+            None
+        };
         for f in formatted.iter_mut() {
             if !truthy(f.get("is_me")) || !truthy(f.get("id")) || local_id(f) {
                 continue;
             }
-            let Some(who) = readers(&py_str(&f["id"]), &ranges) else { break };
+            let Some(who) = readers(&py_str(&f["id"]), &ranges) else {
+                break;
+            };
             let n = who
                 .iter()
                 .filter(|r| *r != self.mid() && current.as_ref().is_none_or(|c| c.contains(*r)))
@@ -69,7 +83,10 @@ impl Account {
         let mut msgs = match before {
             Some(before) => {
                 let anchor = self.indexed(chat_id, before).ok_or_else(|| {
-                    Error::Value("before_message_id must be a message id returned earlier for this chat".into())
+                    Error::Value(
+                        "before_message_id must be a message id returned earlier for this chat"
+                            .into(),
+                    )
                 })?;
                 let mut msgs = self.older(chat_id, &anchor, count)?;
                 msgs.retain(|m| id_of(m) != before);
@@ -83,7 +100,12 @@ impl Account {
         let mut mids = vec![chat_id.to_string()];
         mids.extend(froms(&msgs));
         for m in &msgs {
-            mids.extend(mentionees(m).iter().filter_map(|x| x.get("M").and_then(Value::as_str)).map(String::from));
+            mids.extend(
+                mentionees(m)
+                    .iter()
+                    .filter_map(|x| x.get("M").and_then(Value::as_str))
+                    .map(String::from),
+            );
         }
         let names = self.names(&mids)?;
         let mut ordered = msgs.clone();
@@ -106,14 +128,21 @@ impl Account {
         }))
     }
 
-    pub fn search_messages(&self, chat_id: &str, query: &str, max_pages: i64, limit: i64) -> Result<Value> {
+    pub fn search_messages(
+        &self,
+        chat_id: &str,
+        query: &str,
+        max_pages: i64,
+        limit: i64,
+    ) -> Result<Value> {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
             return Err(Error::Value("query is empty".into()));
         }
         self.pacer.before_action();
         let mut batch = self.recent(chat_id, false)?;
-        let (mut scanned, mut hits, mut oldest): (usize, Vec<Value>, Option<Value>) = (0, Vec::new(), None);
+        let (mut scanned, mut hits, mut oldest): (usize, Vec<Value>, Option<Value>) =
+            (0, Vec::new(), None);
         for page in 0..max_pages.clamp(1, MAX_PAGES) {
             if page > 0 {
                 let Some(anchor) = oldest.as_ref() else { break };
@@ -127,7 +156,11 @@ impl Account {
             }
             self.remember(chat_id, &batch);
             for m in &batch {
-                let text = m.get("text").filter(|v| truthy(Some(v))).map(py_str).unwrap_or_default();
+                let text = m
+                    .get("text")
+                    .filter(|v| truthy(Some(v)))
+                    .map(py_str)
+                    .unwrap_or_default();
                 if text.to_lowercase().contains(&q) {
                     hits.push(m.clone());
                 }
@@ -143,7 +176,9 @@ impl Account {
         let mut mids = vec![chat_id.to_string()];
         mids.extend(froms(&hits));
         let names = self.names(&mids)?;
-        let oldest_time = oldest.as_ref().map_or(String::new(), |o| iso_time(first_truthy(o, &["deliveredTime", "createdTime"])));
+        let oldest_time = oldest.as_ref().map_or(String::new(), |o| {
+            iso_time(first_truthy(o, &["deliveredTime", "createdTime"]))
+        });
         let matches: Vec<Value> = hits.iter().map(|m| self.format(m, &names)).collect();
         Ok(json!({
             "chat_id": chat_id, "chat_name": names.get(chat_id).cloned().unwrap_or_default(), "query": query,
@@ -162,8 +197,13 @@ impl Account {
         self.pacer.before_action();
         let (mut msgs, missing) = if message_ids.is_empty() {
             let recent = self.recent(chat_id, refresh)?;
-            let mine = recent.into_iter().filter(|m| !mine_only || from_is(m, self.mid()));
-            (mine.take(count.clamp(1, 20) as usize).collect::<Vec<_>>(), Vec::new())
+            let mine = recent
+                .into_iter()
+                .filter(|m| !mine_only || from_is(m, self.mid()));
+            (
+                mine.take(count.clamp(1, 20) as usize).collect::<Vec<_>>(),
+                Vec::new(),
+            )
         } else {
             let mut found = Vec::new();
             let mut missing = Vec::new();
@@ -185,7 +225,10 @@ impl Account {
         let ranges = self.read_ranges(chat_id)?;
         let me = self.mid().to_string();
         let members: Vec<String> = if is_group(chat_id) {
-            Self::member_mids(&self.group(chat_id)?).into_iter().filter(|m| *m != me).collect()
+            Self::member_mids(&self.group(chat_id)?)
+                .into_iter()
+                .filter(|m| *m != me)
+                .collect()
         } else if is_user(chat_id) {
             vec![chat_id.to_string()]
         } else if chat_kind(chat_id) == "square" {
@@ -197,16 +240,30 @@ impl Account {
         mids.extend(ranges.keys().cloned());
         mids.push(me.clone());
         let names = self.names(&mids)?;
-        let label = |m: &str| names.get(m).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| m.to_string());
+        let label = |m: &str| {
+            names
+                .get(m)
+                .filter(|n| !n.is_empty())
+                .cloned()
+                .unwrap_or_else(|| m.to_string())
+        };
         msgs.sort_by_key(msg_time);
-        let current: Option<HashSet<&String>> = (is_group(chat_id) && !members.is_empty()).then(|| members.iter().collect());
+        let current: Option<HashSet<&String>> =
+            (is_group(chat_id) && !members.is_empty()).then(|| members.iter().collect());
         let mut out = Vec::new();
         for m in &msgs {
             let sender = m.get("from").and_then(Value::as_str).unwrap_or_default();
             let who: Vec<String> = readers(&id_of(m), &ranges)
-                .ok_or_else(|| Error::Value(format!("invalid literal for int() with base 10: {}", py_repr(&id_of(m)))))?
+                .ok_or_else(|| {
+                    Error::Value(format!(
+                        "invalid literal for int() with base 10: {}",
+                        py_repr(&id_of(m))
+                    ))
+                })?
                 .into_iter()
-                .filter(|r| *r != me && r != sender && current.as_ref().is_none_or(|c| c.contains(r)))
+                .filter(|r| {
+                    *r != me && r != sender && current.as_ref().is_none_or(|c| c.contains(r))
+                })
                 .collect();
             let mut item = self.format(m, &names);
             item["read_count"] = who.len().into();
@@ -223,12 +280,19 @@ impl Account {
         }
         let chat_name = match names.get(chat_id).filter(|n| !n.is_empty()) {
             Some(n) => n.clone(),
-            None => self.names(&[chat_id])?.get(chat_id).cloned().unwrap_or_default(),
+            None => self
+                .names(&[chat_id])?
+                .get(chat_id)
+                .cloned()
+                .unwrap_or_default(),
         };
         let mut result = Map::new();
         result.insert("chat_id".into(), chat_id.into());
         result.insert("chat_name".into(), chat_name.into());
-        result.insert("member_count".into(), (!members.is_empty()).then(|| members.len() + 1).into());
+        result.insert(
+            "member_count".into(),
+            (!members.is_empty()).then(|| members.len() + 1).into(),
+        );
         result.insert("messages".into(), out.into());
         if !missing.is_empty() {
             result.insert("missing".into(), missing.into());
@@ -236,7 +300,12 @@ impl Account {
         Ok(Value::Object(result))
     }
 
-    pub fn send_message(&self, chat_id: &str, text: &str, reply_to_message_id: Option<&str>) -> Result<Value> {
+    pub fn send_message(
+        &self,
+        chat_id: &str,
+        text: &str,
+        reply_to_message_id: Option<&str>,
+    ) -> Result<Value> {
         if text.trim().is_empty() {
             return Err(Error::Value("text is empty".into()));
         }
@@ -245,14 +314,22 @@ impl Account {
         let mut meta = Map::new();
         if parts.iter().any(|p| !matches!(p, MentionPart::Text(_))) {
             if !matches!(chat_kind(chat_id), "group" | "room") {
-                let square = if chat_kind(chat_id) == "square" { " (Square chats: not supported on android)" } else { "" };
-                return Err(Error::Value(format!("mentions only work in groups{square}")));
+                let square = if chat_kind(chat_id) == "square" {
+                    " (Square chats: not supported on android)"
+                } else {
+                    ""
+                };
+                return Err(Error::Value(format!(
+                    "mentions only work in groups{square}"
+                )));
             }
             (text, meta) = self.talk.compose_mentions(&parts)?;
         }
         self.pacer.before_send(chat_id, &text);
         if chat_kind(chat_id) == "square" {
-            return Err(Error::line("Square chats are only supported on LINE for Mac, not android"));
+            return Err(Error::line(
+                "Square chats are only supported on LINE for Mac, not android",
+            ));
         }
         let reply = reply_to_message_id.filter(|r| !r.is_empty());
         let out = line_android::talk::Outgoing {
@@ -294,12 +371,19 @@ impl Account {
             return Err(Error::Value("only your own messages can be unsent".into()));
         }
         if self.now_ms() > int_of(msg.get("createdTime"))? + UNSEND_LIMIT_MS {
-            return Err(Error::Value(format!("too late to unsend (limit {} min after sending)", UNSEND_LIMIT_MS / 60000)));
+            return Err(Error::Value(format!(
+                "too late to unsend (limit {} min after sending)",
+                UNSEND_LIMIT_MS / 60000
+            )));
         }
         self.pacer.before_unsend();
         self.talk.unsend_message(message_id)?;
         let mut cache = lock(&self.cache);
-        if let Some(m) = cache.index.get_mut(chat_id).and_then(|s| s.get_mut(message_id)) {
+        if let Some(m) = cache
+            .index
+            .get_mut(chat_id)
+            .and_then(|s| s.get_mut(message_id))
+        {
             m["_unsent"] = true.into();
         }
         if let Some((_, page)) = cache.recent.get_mut(chat_id) {
@@ -310,9 +394,13 @@ impl Account {
 
     pub fn react(&self, chat_id: &str, message_id: &str, reaction: Option<&str>) -> Result<Value> {
         if square_refused(chat_id) {
-            return Err(Error::Value("reactions are not supported on Square chats".into()));
+            return Err(Error::Value(
+                "reactions are not supported on Square chats".into(),
+            ));
         }
-        let r = reaction.map(|r| r.trim().to_lowercase()).filter(|r| !r.is_empty());
+        let r = reaction
+            .map(|r| r.trim().to_lowercase())
+            .filter(|r| !r.is_empty());
         if r.as_deref().is_some_and(|r| !REACTIONS.contains(&r)) {
             return Err(Error::Value(format!(
                 "unsupported reaction {}; use one of {} or empty string to cancel (paid/custom emoji reactions are not supported)",
@@ -328,13 +416,22 @@ impl Account {
         self.talk.react_message(chat_id, message_id, r.as_deref())?;
         Ok(match r {
             None => json!({"cancelled": true, "chat_id": chat_id, "message_id": message_id}),
-            Some(r) => json!({"reacted": true, "chat_id": chat_id, "message_id": message_id, "reaction": r}),
+            Some(r) => {
+                json!({"reacted": true, "chat_id": chat_id, "message_id": message_id, "reaction": r})
+            }
         })
     }
 
-    pub fn forward_message(&self, from_chat_id: &str, message_id: &str, to_chat_id: &str) -> Result<Value> {
+    pub fn forward_message(
+        &self,
+        from_chat_id: &str,
+        message_id: &str,
+        to_chat_id: &str,
+    ) -> Result<Value> {
         if square_refused(from_chat_id) || square_refused(to_chat_id) {
-            return Err(Error::Value("forwarding to or from Square chats is not supported".into()));
+            return Err(Error::Value(
+                "forwarding to or from Square chats is not supported".into(),
+            ));
         }
         let Some(msg) = self.find_message(from_chat_id, message_id)? else {
             return Err(Error::Lookup(
@@ -343,7 +440,9 @@ impl Account {
         };
         let ct = int_of(msg.get("contentType"))?;
         if ct == 7 {
-            return Err(Error::Value("forwarding sticker messages is not supported on LINE for Android".into()));
+            return Err(Error::Value(
+                "forwarding sticker messages is not supported on LINE for Android".into(),
+            ));
         }
         if ![0, 1, 2, 14].contains(&ct) {
             return Err(Error::Value(format!(
@@ -351,7 +450,10 @@ impl Account {
             )));
         }
         if ct == 0 {
-            let text = msg.get("text").filter(|v| truthy(Some(v))).map_or("[forward]".into(), py_str);
+            let text = msg
+                .get("text")
+                .filter(|v| truthy(Some(v)))
+                .map_or("[forward]".into(), py_str);
             self.pacer.before_send(to_chat_id, &text);
         } else {
             self.pacer.before_attach(to_chat_id);
@@ -366,7 +468,11 @@ impl Account {
             "time": iso_time(res.get("createdTime")),
             "content_type": match ct { 0 => "text", 1 => "image", 2 => "video", _ => "file" },
         });
-        if let Some(flow) = res.get("flow").and_then(Value::as_i64).filter(|f| matches!(f, 1 | 2)) {
+        if let Some(flow) = res
+            .get("flow")
+            .and_then(Value::as_i64)
+            .filter(|f| matches!(f, 1 | 2))
+        {
             out["encrypted_media"] = (flow == 2).into();
         }
         for key in ["name", "notes"] {

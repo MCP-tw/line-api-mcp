@@ -28,8 +28,8 @@ pub use key::{derive_key, machine_id, machine_key};
 pub use lease::{Lease, PUSH_LEASE, REFRESH_LEASE};
 pub use local::{LocalStore, ReadRanges};
 pub use messages::{
-    chat_id_of, message_reactions, paid_reaction_json, preview, Chat, FullSync, HistoryRow, Messages, Reaction,
-    StickerUsage, SyncProgress, SyncState, CHAT_TYPE, FULL_SYNC_CATEGORIES,
+    chat_id_of, message_reactions, paid_reaction_json, preview, Chat, FullSync, HistoryRow,
+    Messages, Reaction, StickerUsage, SyncProgress, SyncState, CHAT_TYPE, FULL_SYNC_CATEGORIES,
 };
 pub use stickers::{Package, StickerImage, Stickers, MAX_DESCRIPTION};
 pub use tokens::Tokens;
@@ -72,7 +72,9 @@ impl Store {
         }
         let mut conn = Connection::open_with_flags(
             path,
-            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            OpenFlags::SQLITE_OPEN_READ_WRITE
+                | OpenFlags::SQLITE_OPEN_CREATE
+                | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
         conn.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(key)))?;
         conn.busy_timeout(BUSY_TIMEOUT)?;

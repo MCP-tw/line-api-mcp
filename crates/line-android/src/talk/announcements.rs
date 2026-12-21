@@ -26,14 +26,23 @@ fn label(v: Option<i64>, names: &[&str]) -> String {
     usize::try_from(n)
         .ok()
         .and_then(|i| names.get(i))
-        .map_or_else(|| v.map_or("None".into(), |n| n.to_string()), |s| (*s).to_string())
+        .map_or_else(
+            || v.map_or("None".into(), |n| n.to_string()),
+            |s| (*s).to_string(),
+        )
 }
 
 impl Talk {
     pub fn get_chat_room_announcements(&self, chat: &str) -> Result<Vec<Announcement>> {
-        let res = match self.session.call("getChatRoomAnnouncements", &[(2, s(chat))]) {
+        let res = match self
+            .session
+            .call("getChatRoomAnnouncements", &[(2, s(chat))])
+        {
             Ok(res) => res,
-            Err(e) if e.native().is_some_and(|n| n.code.is_some_and(|c| EMPTY_CODES.contains(&c))) => {
+            Err(e)
+                if e.native()
+                    .is_some_and(|n| n.code.is_some_and(|c| EMPTY_CODES.contains(&c))) =>
+            {
                 return Ok(Vec::new())
             }
             Err(e) => return Err(e.into()),
@@ -53,7 +62,10 @@ impl Talk {
                     thumbnail: non_empty(4),
                     creator_mid: text(field(raw, 4)).unwrap_or_default(),
                     created_time: int(field(raw, 5)).unwrap_or(0),
-                    delete_permission: label(int(field(raw, 6)), &["anyone", "creator_only", "no_one"]),
+                    delete_permission: label(
+                        int(field(raw, 6)),
+                        &["anyone", "creator_only", "no_one"],
+                    ),
                 }
             })
             .collect();

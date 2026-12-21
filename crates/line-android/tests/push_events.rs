@@ -35,7 +35,11 @@ impl Client for Fake {
 
     fn saved_state(&self) -> session::Result<SavedState> {
         let same = self.store.tokens()?.and_then(|t| t.auth_token).as_deref() == Some("tok");
-        Ok(if same { SavedState::Same } else { SavedState::Other })
+        Ok(if same {
+            SavedState::Same
+        } else {
+            SavedState::Other
+        })
     }
 }
 
@@ -44,7 +48,11 @@ fn open(dir: &Path) -> Store {
 }
 
 fn save_token(store: &Store, token: &str) {
-    let tokens = Tokens { mid: Some(ME.into()), auth_token: Some(token.into()), ..Tokens::default() };
+    let tokens = Tokens {
+        mid: Some(ME.into()),
+        auth_token: Some(token.into()),
+        ..Tokens::default()
+    };
     store.save_tokens(&tokens).unwrap();
 }
 
@@ -58,7 +66,11 @@ fn running(check: Check) -> Result<()> {
 fn make(dir: &Path, listen: Listen) -> (EventsThread<Fake>, Arc<AtomicUsize>) {
     let store = open(dir);
     let started = Arc::new(AtomicUsize::new(0));
-    let fake = Fake { store: store.clone(), started: started.clone(), listen };
+    let fake = Fake {
+        store: store.clone(),
+        started: started.clone(),
+        listen,
+    };
     (EventsThread::new(fake, store, ME), started)
 }
 
@@ -81,7 +93,10 @@ fn one_stream_and_takeover() {
     wait(|| sa.load(Ordering::SeqCst) == 1);
     b.ensure().unwrap();
     assert_eq!(b.state(), "running in another process");
-    assert_eq!((sa.load(Ordering::SeqCst), sb.load(Ordering::SeqCst)), (1, 0));
+    assert_eq!(
+        (sa.load(Ordering::SeqCst), sb.load(Ordering::SeqCst)),
+        (1, 0)
+    );
     a.stop(WAIT);
     assert_eq!(a.state(), "stopped");
     b.ensure().unwrap();
@@ -105,36 +120,67 @@ fn stops_when_login_changes() {
 }
 
 fn stream(message: &str, status: Option<u16>) -> Error {
-    Error::Stream { message: message.into(), io: status.is_none(), status }
+    Error::Stream {
+        message: message.into(),
+        io: status.is_none(),
+        status,
+    }
 }
 
 #[test]
 fn errors_are_fatal_or_retried() {
     let cases: Vec<Case> = vec![
         (
-            || Error::GaveUp { reconnects: 3, cause: Some(Box::new(stream("push stream answered HTTP 403", Some(403)))) },
+            || Error::GaveUp {
+                reconnects: 3,
+                cause: Some(Box::new(stream("push stream answered HTTP 403", Some(403)))),
+            },
             true,
             "PushError: push stream: gave up after 3 reconnects (push stream answered HTTP 403)",
         ),
         (
-            || Error::GaveUp { reconnects: 3, cause: Some(Box::new(std::io::Error::other("down").into())) },
+            || Error::GaveUp {
+                reconnects: 3,
+                cause: Some(Box::new(std::io::Error::other("down").into())),
+            },
             false,
             "PushError: push stream: gave up after 3 reconnects (down)",
         ),
-        (|| Error::GaveUp { reconnects: 2, cause: None }, false, "PushError: push stream: gave up after 2 reconnects (None)"),
-        (|| Error::FullSyncFailed(Vec::new()), false, "FullSyncFailed: full sync failed: {}"),
+        (
+            || Error::GaveUp {
+                reconnects: 2,
+                cause: None,
+            },
+            false,
+            "PushError: push stream: gave up after 2 reconnects (None)",
+        ),
+        (
+            || Error::FullSyncFailed(Vec::new()),
+            false,
+            "FullSyncFailed: full sync failed: {}",
+        ),
         (
             || Error::ForcedLogout,
             true,
             "ForcedLogout: REGISTER_E2EE_PUBLICKEY on a secondary device: the app wipes its data",
         ),
         (
-            || SyncError { kind: "TalkException".into(), code: Some(10), message: "no".into() }.into(),
+            || {
+                SyncError {
+                    kind: "TalkException".into(),
+                    code: Some(10),
+                    message: "no".into(),
+                }
+                .into()
+            },
             true,
             "SyncError: sync TalkException: code=10 no",
         ),
         (
-            || transport::Error::Native(transport::NativeError::new("sync", Some(8), "gone")).into(),
+            || {
+                transport::Error::Native(transport::NativeError::new("sync", Some(8), "gone"))
+                    .into()
+            },
             true,
             "NativeError: LINE session expired (sync: 8 gone)",
         ),
@@ -159,14 +205,25 @@ fn status_lists_remaining_categories() {
     let store = open(dir.path());
     let messages = store.messages(ME);
     assert_eq!(a.status().unwrap().full_sync, "not started");
-    messages.save_full_sync(9, &[], &["contact".into(), "message".into()], None).unwrap();
+    messages
+        .save_full_sync(9, &[], &["contact".into(), "message".into()], None)
+        .unwrap();
     let requested = messages.full_sync().unwrap().unwrap().requested_at;
     let local = store.local(ME);
-    local.put("fullSyncDone", "contact", Some(&(requested + 50).into())).unwrap();
-    local.put("fullSyncDone", "message", Some(&(requested - 50).into())).unwrap();
+    local
+        .put("fullSyncDone", "contact", Some(&(requested + 50).into()))
+        .unwrap();
+    local
+        .put("fullSyncDone", "message", Some(&(requested - 50).into()))
+        .unwrap();
     let status = a.status().unwrap();
-    assert_eq!((status.full_sync, status.remaining), ("in progress", Some(vec!["message".to_string()])));
-    messages.update_sync_state(|s| s.local_revision = 9).unwrap();
+    assert_eq!(
+        (status.full_sync, status.remaining),
+        ("in progress", Some(vec!["message".to_string()]))
+    );
+    messages
+        .update_sync_state(|s| s.local_revision = 9)
+        .unwrap();
     assert_eq!(
         serde_json::to_value(a.status().unwrap()).unwrap(),
         serde_json::json!({"push": "not started", "full_sync": "done"})
@@ -187,7 +244,10 @@ fn tools_wait_for_the_first_sync() {
     assert!(a.first_sync_running().unwrap());
     *now.lock().unwrap() += FIRST_SYNC_WAIT_SECONDS + 1.0;
     assert!(!a.first_sync_running().unwrap());
-    open(dir.path()).messages(ME).update_sync_state(|s| s.local_revision = 5).unwrap();
+    open(dir.path())
+        .messages(ME)
+        .update_sync_state(|s| s.local_revision = 5)
+        .unwrap();
     assert!(!a.first_sync_running().unwrap());
     a.stop(WAIT);
 }
