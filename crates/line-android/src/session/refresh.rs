@@ -348,7 +348,7 @@ impl Session {
         a.retry_at = 0.0;
     }
 
-    pub(super) fn forced_refresh(&self) -> Result<()> {
+    pub fn forced_refresh(&self) -> Result<()> {
         lock(&self.auth).requested_for = None;
         match self.renew_token(FORCED_WAIT) {
             Ok(()) => {

@@ -6,3 +6,11 @@ edition.workspace = true
 [dependencies]
 line-core = { path = "../line-core" }
 line-android = { path = "../line-android" }
+line-store = { path = "../line-store" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+tempfile.workspace = true

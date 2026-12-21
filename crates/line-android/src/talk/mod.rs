@@ -76,7 +76,7 @@ impl Error {
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 pub struct Talk {
-    session: Session,
+    session: Arc<Session>,
     e2ee: Option<Arc<Mutex<E2ee>>>,
     inflight: Option<Arc<dyn InflightSends>>,
     media_forward: Option<Arc<dyn MediaForward>>,
@@ -88,9 +88,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Talk {
-    pub fn new(session: Session, e2ee: Option<E2ee>) -> Self {
+    pub fn new(session: impl Into<Arc<Session>>, e2ee: Option<E2ee>) -> Self {
         let mut talk = Self {
-            session,
+            session: session.into(),
             e2ee: None,
             inflight: None,
             media_forward: None,
@@ -100,7 +100,8 @@ impl Talk {
         talk
     }
 
-    pub fn open(session: Session) -> Result<Self> {
+    pub fn open(session: impl Into<Arc<Session>>) -> Result<Self> {
+        let session = session.into();
         let has_keys = !session.store().e2ee_keys(session.mid()).all()?.is_empty();
         let e2ee = if has_keys { Some(E2ee::load(session.store().clone(), session.mid())?) } else { None };
         Ok(Self::new(session, e2ee))
@@ -124,12 +125,20 @@ impl Talk {
         &self.session
     }
 
+    pub fn shared_session(&self) -> Arc<Session> {
+        Arc::clone(&self.session)
+    }
+
     pub fn mid(&self) -> &str {
         self.session.mid()
     }
 
     pub fn e2ee(&self) -> Option<MutexGuard<'_, E2ee>> {
         self.e2ee.as_deref().map(lock)
+    }
+
+    pub fn shared_e2ee(&self) -> Option<Arc<Mutex<E2ee>>> {
+        self.e2ee.clone()
     }
 
     fn local(&self) -> LocalStore<'_> {

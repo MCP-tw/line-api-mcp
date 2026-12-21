@@ -1,0 +1,6149 @@
+{
+  "now": 1800000000,
+  "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "android_id": "0123456789abcdef",
+  "cases": [
+    {
+      "steps": [
+        {
+          "op": "whoami",
+          "args": {},
+          "from": 0,
+          "result": {
+            "platform": "android",
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "display_name": null,
+            "region": null,
+            "status_message": null,
+            "e2ee_enabled": false
+          }
+        },
+        {
+          "op": "search_contacts",
+          "args": {
+            "query": ""
+          },
+          "from": 0,
+          "error": {
+            "kind": "NotImplementedError",
+            "message": "the friend list is not available yet on LINE for Android: the app reads it from its local contact table, filled by the full sync's contact category. The MCP server runs it in the background (SDK: listen()); try again when line_login_status shows sync.full_sync done"
+          }
+        },
+        {
+          "op": "search_groups",
+          "args": {
+            "query": ""
+          },
+          "from": 0,
+          "error": {
+            "kind": "NotImplementedError",
+            "message": "group data is not available yet on LINE for Android: the app reads groups from its local database, filled by its full sync and the push stream's group operations. The MCP server runs both in the background (SDK: listen()); try again when line_login_status shows sync.full_sync done"
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 0,
+          "error": {
+            "kind": "LineError",
+            "message": "group data is not available yet on LINE for Android: the app reads groups from its local database, filled by its full sync and the push stream's group operations. The MCP server runs both in the background (SDK: listen()); try again when line_login_status shows sync.full_sync done"
+          }
+        },
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "whoami",
+          "args": {},
+          "from": 0,
+          "result": {
+            "platform": "android",
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "display_name": "我",
+            "region": "TW",
+            "status_message": "hi",
+            "e2ee_enabled": false
+          }
+        },
+        {
+          "op": "search_contacts",
+          "args": {
+            "query": "維"
+          },
+          "from": 0,
+          "result": {
+            "total_friends": 2,
+            "matches": 1,
+            "contacts": [
+              {
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "display_name": "維尼",
+                "nickname": "小熊",
+                "status_message": null
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "search_contacts",
+          "args": {
+            "query": "",
+            "limit": 1
+          },
+          "from": 0,
+          "result": {
+            "total_friends": 2,
+            "matches": 2,
+            "contacts": [
+              {
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "display_name": "維尼",
+                "nickname": "小熊",
+                "status_message": null
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "search_contacts",
+          "args": {
+            "query": "小熊"
+          },
+          "from": 0,
+          "result": {
+            "total_friends": 2,
+            "matches": 1,
+            "contacts": [
+              {
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "display_name": "維尼",
+                "nickname": "小熊",
+                "status_message": null
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "search_groups",
+          "args": {
+            "query": "遠銀"
+          },
+          "from": 0,
+          "result": {
+            "total_groups": 1,
+            "matches": 1,
+            "groups": [
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "name": "遠銀保代",
+                "member_count": 3
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "search_groups",
+          "args": {
+            "query": "",
+            "include_invited": true,
+            "refresh": true
+          },
+          "from": 0,
+          "result": {
+            "total_groups": 2,
+            "matches": 2,
+            "groups": [
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "name": "遠銀保代",
+                "member_count": 3
+              },
+              {
+                "chat_id": "c99999999999999999999999999999999",
+                "name": "Invited",
+                "member_count": 0
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "search_groups",
+          "args": {
+            "query": "nothing"
+          },
+          "from": 0,
+          "result": {
+            "total_groups": 2,
+            "matches": 0,
+            "groups": [],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "include_invitees": true
+          },
+          "from": 0,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "name": "遠銀保代",
+            "member_count": 3,
+            "members": [
+              {
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "display_name": "我",
+                "is_me": true
+              },
+              {
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "display_name": "維尼",
+                "nickname": "小熊",
+                "is_friend": true
+              },
+              {
+                "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "display_name": "Bank",
+                "nickname": null,
+                "is_friend": true
+              },
+              {
+                "mid": "ucccccccccccccccccccccccccccccccc",
+                "display_name": "Other",
+                "nickname": null,
+                "is_friend": false,
+                "invited": true
+              }
+            ]
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 0,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "name": "遠銀保代",
+            "member_count": 3,
+            "members": [
+              {
+                "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "display_name": "我",
+                "is_me": true
+              },
+              {
+                "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "display_name": "維尼",
+                "nickname": "小熊",
+                "is_friend": true
+              },
+              {
+                "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "display_name": "Bank",
+                "nickname": null,
+                "is_friend": true
+              }
+            ]
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "not a group chat id (C...)"
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "m55555555555555555555555555555555"
+          },
+          "from": 0,
+          "error": {
+            "kind": "SquareUnsupported",
+            "message": "Square chats are only supported on LINE for Mac, not android"
+          }
+        },
+        {
+          "op": "get_group_members",
+          "args": {
+            "chat_id": "c11111111111111111111111111111111"
+          },
+          "from": 0,
+          "error": {
+            "kind": "LookupError",
+            "message": "group not found (or you are not a member)"
+          }
+        }
+      ],
+      "exchanges": [],
+      "name": "lists"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "99",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "old",
+              "contentType": 0,
+              "createdTime": 1700000000099
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "101",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "hello",
+              "contentType": 0,
+              "createdTime": 1700000000101
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "102",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "mine",
+              "contentType": 0,
+              "createdTime": 1700000000102
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "103",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "最新",
+              "contentType": 0,
+              "createdTime": 1700000000103
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "104",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "剛剛",
+              "contentType": 0,
+              "createdTime": 1799999940000
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "message": {
+              "id": "150",
+              "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "廣告",
+              "contentType": 0,
+              "createdTime": 1700000000150
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "200",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "群組公告",
+              "contentType": 0,
+              "createdTime": 1700000000200
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "201",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "@我 @All 收到",
+              "contentType": 0,
+              "createdTime": 1700000000201,
+              "contentMetadata": {
+                "MENTION": "{\"MENTIONEES\": [{\"S\": \"0\", \"E\": \"3\", \"M\": \"uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, {\"S\": \"4\", \"E\": \"8\", \"A\": \"1\"}]}"
+              }
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "list_recent_chats",
+          "args": {},
+          "from": 0,
+          "result": {
+            "chats": [
+              {
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "kind": "user",
+                "name": "小熊",
+                "unread": 3,
+                "last_message": {
+                  "id": "104",
+                  "time": "2027-01-15T07:59:00",
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "from_name": "我",
+                  "is_me": true,
+                  "type": "text",
+                  "encrypted": false,
+                  "text": "剛剛"
+                }
+              },
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "kind": "group",
+                "name": "遠銀保代",
+                "unread": 2,
+                "last_message": {
+                  "id": "201",
+                  "time": "2023-11-14T22:13:20",
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "from_name": "小熊",
+                  "is_me": false,
+                  "type": "text",
+                  "encrypted": false,
+                  "text": "@我 @All 收到",
+                  "mentions": [
+                    "我",
+                    "@all"
+                  ],
+                  "mentions_me": true
+                }
+              },
+              {
+                "chat_id": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "kind": "user",
+                "name": "Bank",
+                "unread": 1,
+                "last_message": {
+                  "id": "150",
+                  "time": "2023-11-14T22:13:20",
+                  "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                  "from_name": "Bank",
+                  "is_me": false,
+                  "type": "text",
+                  "encrypted": false,
+                  "text": "廣告"
+                }
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "list_recent_chats",
+          "args": {
+            "limit": 2,
+            "exclude_official": true
+          },
+          "from": 0,
+          "result": {
+            "chats": [
+              {
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "kind": "user",
+                "name": "小熊",
+                "unread": 3,
+                "last_message": {
+                  "id": "104",
+                  "time": "2027-01-15T07:59:00",
+                  "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "from_name": "我",
+                  "is_me": true,
+                  "type": "text",
+                  "encrypted": false,
+                  "text": "剛剛"
+                }
+              },
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "kind": "group",
+                "name": "遠銀保代",
+                "unread": 2,
+                "last_message": {
+                  "id": "201",
+                  "time": "2023-11-14T22:13:20",
+                  "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "from_name": "小熊",
+                  "is_me": false,
+                  "type": "text",
+                  "encrypted": false,
+                  "text": "@我 @All 收到",
+                  "mentions": [
+                    "我",
+                    "@all"
+                  ],
+                  "mentions_me": true
+                }
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "list_unread",
+          "args": {},
+          "from": 0,
+          "result": {
+            "unread_chats": 3,
+            "unread_messages": 6,
+            "people_and_groups": {
+              "chats": 2,
+              "messages": 5
+            },
+            "official_accounts": {
+              "chats": 1,
+              "messages": 1
+            },
+            "showing": "people and groups only",
+            "chats": [
+              {
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "kind": "user",
+                "name": "小熊",
+                "official": false,
+                "unread": 3,
+                "mentions_me": false,
+                "latest_messages": [
+                  {
+                    "id": "103",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "最新"
+                  },
+                  {
+                    "id": "102",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "from_name": "我",
+                    "is_me": true,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "mine"
+                  },
+                  {
+                    "id": "101",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "hello"
+                  },
+                  {
+                    "id": "99",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "old"
+                  },
+                  {
+                    "id": "104",
+                    "time": "2027-01-15T07:59:00",
+                    "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "from_name": "我",
+                    "is_me": true,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "剛剛"
+                  }
+                ]
+              },
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "kind": "group",
+                "name": "遠銀保代",
+                "official": false,
+                "unread": 2,
+                "mentions_me": true,
+                "latest_messages": [
+                  {
+                    "id": "201",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "@我 @All 收到",
+                    "mentions": [
+                      "我",
+                      "@all"
+                    ],
+                    "mentions_me": true
+                  },
+                  {
+                    "id": "200",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "from_name": "我",
+                    "is_me": true,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "群組公告"
+                  }
+                ]
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "list_unread",
+          "args": {
+            "exclude_official": false,
+            "messages_per_chat": 1
+          },
+          "from": 0,
+          "result": {
+            "unread_chats": 3,
+            "unread_messages": 6,
+            "people_and_groups": {
+              "chats": 2,
+              "messages": 5
+            },
+            "official_accounts": {
+              "chats": 1,
+              "messages": 1
+            },
+            "showing": "all",
+            "chats": [
+              {
+                "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "kind": "user",
+                "name": "小熊",
+                "official": false,
+                "unread": 3,
+                "mentions_me": false,
+                "latest_messages": [
+                  {
+                    "id": "104",
+                    "time": "2027-01-15T07:59:00",
+                    "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "from_name": "我",
+                    "is_me": true,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "剛剛"
+                  }
+                ]
+              },
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "kind": "group",
+                "name": "遠銀保代",
+                "official": false,
+                "unread": 2,
+                "mentions_me": true,
+                "latest_messages": [
+                  {
+                    "id": "201",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "@我 @All 收到",
+                    "mentions": [
+                      "我",
+                      "@all"
+                    ],
+                    "mentions_me": true
+                  }
+                ]
+              },
+              {
+                "chat_id": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "kind": "user",
+                "name": "Bank",
+                "official": true,
+                "unread": 1,
+                "mentions_me": false,
+                "latest_messages": [
+                  {
+                    "id": "150",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                    "from_name": "Bank",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "廣告"
+                  }
+                ]
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 0,
+          "result": {
+            "read_receipt_sent": true,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 2,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "list_unread",
+          "args": {
+            "refresh": true
+          },
+          "from": 2,
+          "result": {
+            "unread_chats": 2,
+            "unread_messages": 3,
+            "people_and_groups": {
+              "chats": 1,
+              "messages": 2
+            },
+            "official_accounts": {
+              "chats": 1,
+              "messages": 1
+            },
+            "showing": "people and groups only",
+            "chats": [
+              {
+                "chat_id": "cdddddddddddddddddddddddddddddddd",
+                "kind": "group",
+                "name": "遠銀保代",
+                "official": false,
+                "unread": 2,
+                "mentions_me": true,
+                "latest_messages": [
+                  {
+                    "id": "201",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "is_me": false,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "@我 @All 收到",
+                    "mentions": [
+                      "我",
+                      "@all"
+                    ],
+                    "mentions_me": true
+                  },
+                  {
+                    "id": "200",
+                    "time": "2023-11-14T22:13:20",
+                    "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "from_name": "我",
+                    "is_me": true,
+                    "type": "text",
+                    "encrypted": false,
+                    "text": "群組公告"
+                  }
+                ]
+              }
+            ],
+            "cache": {
+              "source": "local database android_local.db (full sync, push stream and messages sent here)",
+              "local_revision": 0
+            }
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "count": 2,
+            "before_message_id": "102"
+          },
+          "from": 2,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              }
+            ],
+            "has_more": true
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "count": 2,
+            "before_message_id": "1"
+          },
+          "from": 2,
+          "error": {
+            "kind": "ValueError",
+            "message": "before_message_id must be a message id returned earlier for this chat"
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "mark_as_read": false
+          },
+          "from": 2,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "chat_name": "遠銀保代",
+            "kind": "group",
+            "messages": [
+              {
+                "id": "200",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "群組公告",
+                "read_count": 0
+              },
+              {
+                "id": "201",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "@我 @All 收到",
+                "mentions": [
+                  "我",
+                  "@all"
+                ],
+                "mentions_me": true
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "search_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "query": "HELLO",
+            "max_pages": 2
+          },
+          "from": 3,
+          "result": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "query": "HELLO",
+            "scanned_messages": 5,
+            "oldest_scanned": "2023-11-14T22:13:20",
+            "matches": [
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              }
+            ]
+          }
+        },
+        {
+          "op": "search_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "query": "  "
+          },
+          "from": 3,
+          "error": {
+            "kind": "ValueError",
+            "message": "query is empty"
+          }
+        },
+        {
+          "op": "search_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "query": "o",
+            "limit": 1
+          },
+          "from": 3,
+          "result": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "query": "o",
+            "scanned_messages": 5,
+            "oldest_scanned": "2023-11-14T22:13:20",
+            "matches": [
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              }
+            ]
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getMessageReadRange",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101136765744d6573736167655265616452616e6765291821756262626262626262626262626262626262626262626262626262626262626262150200",
+          "reply": {
+            "status": 200,
+            "body": "824100136765744d6573736167655265616452616e676509000c00",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendChatChecked",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010f73656e6443686174436865636b656415d20f18217562626262626262626262626262626262626262626262626262626262626262621803313033130000",
+          "reply": {
+            "status": 200,
+            "body": "8241000f73656e6443686174436865636b656400",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getMessageReadRange",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101136765744d6573736167655265616452616e6765291821636464646464646464646464646464646464646464646464646464646464646464150200",
+          "reply": {
+            "status": 200,
+            "body": "824100136765744d6573736167655265616452616e676509000c00",
+            "headers": []
+          }
+        }
+      ],
+      "name": "chats"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "99",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "old",
+              "contentType": 0,
+              "createdTime": 1700000000099
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "101",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "hello",
+              "contentType": 0,
+              "createdTime": 1700000000101
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "102",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "mine",
+              "contentType": 0,
+              "createdTime": 1700000000102
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "103",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "最新",
+              "contentType": 0,
+              "createdTime": 1700000000103
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "104",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "剛剛",
+              "contentType": 0,
+              "createdTime": 1799999940000
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "message": {
+              "id": "150",
+              "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "廣告",
+              "contentType": 0,
+              "createdTime": 1700000000150
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "200",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "群組公告",
+              "contentType": 0,
+              "createdTime": 1700000000200
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "201",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "@我 @All 收到",
+              "contentType": 0,
+              "createdTime": 1700000000201,
+              "contentMetadata": {
+                "MENTION": "{\"MENTIONEES\": [{\"S\": \"0\", \"E\": \"3\", \"M\": \"uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, {\"S\": \"4\", \"E\": \"8\", \"A\": \"1\"}]}"
+              }
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 0,
+          "result": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "member_count": 2,
+            "messages": [
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 1,
+                "read_by": [
+                  "小熊"
+                ],
+                "not_read_by": []
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0,
+                "read_by": [],
+                "not_read_by": [
+                  "小熊"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_ids": [
+              "104",
+              "102",
+              "999"
+            ]
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "member_count": 2,
+            "messages": [
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 1,
+                "read_by": [
+                  "小熊"
+                ],
+                "not_read_by": []
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0,
+                "read_by": [],
+                "not_read_by": [
+                  "小熊"
+                ]
+              }
+            ],
+            "missing": [
+              "999"
+            ]
+          }
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mine_only": false,
+            "count": 2
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "member_count": 2,
+            "messages": [
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新",
+                "read_count": 0,
+                "read_by": [],
+                "not_read_by": []
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0,
+                "read_by": [],
+                "not_read_by": [
+                  "小熊"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "read_ranges_put",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "ranges": {
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": [
+                {
+                  "startMessageId": "0",
+                  "endMessageId": "200"
+                }
+              ],
+              "ucccccccccccccccccccccccccccccccc": [
+                {
+                  "startMessageId": 0,
+                  "endMessageId": 300
+                }
+              ]
+            }
+          },
+          "from": 1,
+          "result": null
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "chat_name": "遠銀保代",
+            "member_count": 3,
+            "messages": [
+              {
+                "id": "200",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "群組公告",
+                "read_count": 1,
+                "read_by": [
+                  "小熊"
+                ],
+                "not_read_by": [
+                  "Bank"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "mark_as_read": false
+          },
+          "from": 1,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "chat_name": "遠銀保代",
+            "kind": "group",
+            "messages": [
+              {
+                "id": "200",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "群組公告",
+                "read_count": 1
+              },
+              {
+                "id": "201",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "@我 @All 收到",
+                "mentions": [
+                  "我",
+                  "@all"
+                ],
+                "mentions_me": true
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "c99999999999999999999999999999999"
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "c99999999999999999999999999999999",
+            "messages": [],
+            "missing": [],
+            "note": "no matching messages (only the latest 50 are searched)"
+          }
+        },
+        {
+          "op": "get_read_status",
+          "args": {
+            "chat_id": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "message_ids": [
+              "1"
+            ]
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "messages": [],
+            "missing": [
+              "1"
+            ],
+            "note": "no matching messages (only the latest 50 are searched)"
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getMessageReadRange",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101136765744d6573736167655265616452616e6765291821756262626262626262626262626262626262626262626262626262626262626262150200",
+          "reply": {
+            "status": 200,
+            "body": "824100136765744d6573736167655265616452616e676509001c18217562626262626262626262626262626262626262626262626262626262626262621b0189217562626262626262626262626262626262626262626262626262626262626262621c160016cc01000000",
+            "headers": []
+          }
+        }
+      ],
+      "name": "read_status"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "99",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "old",
+              "contentType": 0,
+              "createdTime": 1700000000099
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "101",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "hello",
+              "contentType": 0,
+              "createdTime": 1700000000101
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "102",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "mine",
+              "contentType": 0,
+              "createdTime": 1700000000102
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "103",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "最新",
+              "contentType": 0,
+              "createdTime": 1700000000103
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "104",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "剛剛",
+              "contentType": 0,
+              "createdTime": 1799999940000
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "message": {
+              "id": "150",
+              "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "廣告",
+              "contentType": 0,
+              "createdTime": 1700000000150
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "200",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "群組公告",
+              "contentType": 0,
+              "createdTime": 1700000000200
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "201",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "@我 @All 收到",
+              "contentType": 0,
+              "createdTime": 1700000000201,
+              "contentMetadata": {
+                "MENTION": "{\"MENTIONEES\": [{\"S\": \"0\", \"E\": \"3\", \"M\": \"uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, {\"S\": \"4\", \"E\": \"8\", \"A\": \"1\"}]}"
+              }
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "  "
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "text is empty"
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "hi {@ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}"
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "mentions only work in groups"
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "m55555555555555555555555555555555",
+            "text": "hi"
+          },
+          "from": 0,
+          "error": {
+            "kind": "LineError",
+            "message": "Square chats are only supported on LINE for Mac, not android"
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "m55555555555555555555555555555555",
+            "text": "hi {@all}"
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "mentions only work in groups (Square chats: not supported on android)"
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "hello",
+            "reply_to_message_id": "103"
+          },
+          "from": 0,
+          "result": {
+            "sent": true,
+            "message_id": "5000",
+            "time": "2027-01-15T07:59:59",
+            "encrypted": false
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mark_as_read": false
+          },
+          "from": 1,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0
+              },
+              {
+                "id": "5000",
+                "time": "2027-01-15T07:59:59",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello",
+                "reply_to": "103",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "text": "嗨 {@ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb} 看一下 {@all}",
+            "reply_to_message_id": "200"
+          },
+          "from": 2,
+          "result": {
+            "sent": true,
+            "message_id": "5000",
+            "time": "2027-01-15T07:59:59",
+            "encrypted": false
+          }
+        },
+        {
+          "op": "unsend_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103"
+          },
+          "from": 3,
+          "error": {
+            "kind": "ValueError",
+            "message": "only your own messages can be unsent"
+          }
+        },
+        {
+          "op": "unsend_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "102"
+          },
+          "from": 3,
+          "error": {
+            "kind": "ValueError",
+            "message": "too late to unsend (limit 1440 min after sending)"
+          }
+        },
+        {
+          "op": "unsend_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "104"
+          },
+          "from": 3,
+          "result": {
+            "unsent": true,
+            "message_id": "104"
+          }
+        },
+        {
+          "op": "unsend_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "5000"
+          },
+          "from": 4,
+          "result": {
+            "unsent": true,
+            "message_id": "5000"
+          }
+        },
+        {
+          "op": "unsend_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "777"
+          },
+          "from": 5,
+          "error": {
+            "kind": "LookupError",
+            "message": "message not found in the latest messages of this chat; read further back with get_messages first"
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mark_as_read": false
+          },
+          "from": 5,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "reaction": " Nice "
+          },
+          "from": 5,
+          "result": {
+            "reacted": true,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "reaction": "nice"
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "reaction": ""
+          },
+          "from": 6,
+          "result": {
+            "cancelled": true,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103"
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "reaction": "wow"
+          },
+          "from": 7,
+          "error": {
+            "kind": "ValueError",
+            "message": "unsupported reaction 'wow'; use one of nice, love, fun, amazing, sad, omg or empty string to cancel (paid/custom emoji reactions are not supported)"
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "m55555555555555555555555555555555",
+            "message_id": "103",
+            "reaction": "nice"
+          },
+          "from": 7,
+          "error": {
+            "kind": "ValueError",
+            "message": "reactions are not supported on Square chats"
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "888",
+            "reaction": "nice"
+          },
+          "from": 7,
+          "error": {
+            "kind": "LookupError",
+            "message": "message not found in this chat's local history; read the chat with get_messages first"
+          }
+        },
+        {
+          "op": "react",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "101",
+            "reaction": "love"
+          },
+          "from": 7,
+          "error": {
+            "kind": "LineError",
+            "message": "MESSAGE_NOT_FOUND: the message no longer exists on the server"
+          }
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mark_as_read": false,
+            "refresh": true
+          },
+          "from": 8,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0
+              },
+              {
+                "id": "5000",
+                "time": "2027-01-15T07:59:59",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello",
+                "reply_to": "103",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "forward_message",
+          "args": {
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "to_chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 8,
+          "result": {
+            "forwarded": true,
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source_message_id": "103",
+            "to_chat_id": "cdddddddddddddddddddddddddddddddd",
+            "message_id": "5000",
+            "time": "2027-01-15T07:59:59",
+            "content_type": "text"
+          }
+        },
+        {
+          "op": "forward_message",
+          "args": {
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "103",
+            "to_chat_id": "m55555555555555555555555555555555"
+          },
+          "from": 9,
+          "error": {
+            "kind": "ValueError",
+            "message": "forwarding to or from Square chats is not supported"
+          }
+        },
+        {
+          "op": "forward_message",
+          "args": {
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "999",
+            "to_chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 9,
+          "error": {
+            "kind": "LookupError",
+            "message": "source message not found in this chat's local history; read the chat with get_messages first"
+          }
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "105",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000105,
+              "contentMetadata": {
+                "STKPKGID": "1",
+                "STKID": "2"
+              }
+            }
+          },
+          "from": 9,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "106",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 6,
+              "createdTime": 1700000000106
+            }
+          },
+          "from": 9,
+          "result": true
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mark_as_read": false,
+            "refresh": true
+          },
+          "from": 9,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "99",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "old"
+              },
+              {
+                "id": "101",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello"
+              },
+              {
+                "id": "102",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "mine",
+                "read_count": 0
+              },
+              {
+                "id": "103",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "最新"
+              },
+              {
+                "id": "105",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "sticker",
+                "encrypted": false,
+                "text": "[sticker 1/2]",
+                "sticker": {
+                  "package_id": "1",
+                  "sticker_id": "2",
+                  "described": false
+                }
+              },
+              {
+                "id": "106",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "call",
+                "encrypted": false
+              },
+              {
+                "id": "104",
+                "time": "2027-01-15T07:59:00",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "剛剛",
+                "read_count": 0
+              },
+              {
+                "id": "5000",
+                "time": "2027-01-15T07:59:59",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "hello",
+                "reply_to": "103",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "forward_message",
+          "args": {
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "105",
+            "to_chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 9,
+          "error": {
+            "kind": "ValueError",
+            "message": "forwarding sticker messages is not supported on LINE for Android"
+          }
+        },
+        {
+          "op": "forward_message",
+          "args": {
+            "from_chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "106",
+            "to_chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 9,
+          "error": {
+            "kind": "ValueError",
+            "message": "forwarding content type 6 is not supported (only text, image, video, file)"
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "short"
+          },
+          "from": 9,
+          "result": {
+            "sent": true,
+            "message_id": "6000",
+            "time": "2027-01-15T07:59:59",
+            "encrypted": false
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "text": "not a member"
+          },
+          "from": 10,
+          "error": {
+            "kind": "NativeError",
+            "message": "sendMessage: code=10 sendMessage(compact protocol) failed."
+          }
+        },
+        {
+          "op": "send_message",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "expired"
+          },
+          "from": 11,
+          "error": {
+            "kind": "NativeError",
+            "message": "sendMessage: code=1 sendMessage(compact protocol) failed."
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515021c1821756161616161616161616161616161616161616161616161616161616161616161182175626262626262626262626262626262626262626262626262626262626262626236001600480568656c6c6f4215003b0188154e4f54494649434154494f4e5f44495341424c4544046e756c6c1300280331303315062502390c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167650c0048043530303016f6bfe285e3680000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getMessageReadRange",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101136765744d6573736167655265616452616e6765291821756262626262626262626262626262626262626262626262626262626262626262150200",
+          "reply": {
+            "status": 200,
+            "body": "824100136765744d6573736167655265616452616e676509000c00",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515041c1821756161616161616161616161616161616161616161616161616161616161616161182163646464646464646464646464646464646464646464646464646464646464646436001600481be597a82040e7b6ade5b0bc20e79c8be4b880e4b88b2040416c6c204215003b0288074d454e54494f4e667b224d454e54494f4e454553223a5b7b2253223a2232222c2245223a2235222c224d223a22756262626262626262626262626262626262626262626262626262626262626262227d2c7b2253223a223130222c2245223a223134222c2241223a2231227d5d7d154e4f54494649434154494f4e5f44495341424c4544046e756c6c1300280332303015062502390c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167650c0048043530303016f6bfe285e3680000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "unsendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010d756e73656e644d65737361676515d20f180331303400",
+          "reply": {
+            "status": 200,
+            "body": "8241000d756e73656e644d65737361676500",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "unsendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010d756e73656e644d65737361676515d40f18043530303000",
+          "reply": {
+            "status": 200,
+            "body": "8241000d756e73656e644d65737361676500",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "react",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010572656163741c15d60f16ce011c1504000000",
+          "reply": {
+            "status": 200,
+            "body": "82410005726561637400",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "cancelReaction",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010e63616e63656c5265616374696f6e1c15d80f16ce010000",
+          "reply": {
+            "status": 200,
+            "body": "8241000e63616e63656c5265616374696f6e00",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "react",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010572656163741c15da0f16ca011c1506000000",
+          "reply": {
+            "status": 200,
+            "body": "8241000572656163741c1580011804676f6e650000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515061c18217561616161616161616161616161616161616161616161616161616161616161611821636464646464646464646464646464646464646464646464646464646464646464360016004806e69c80e696b04215003b0188154e4f54494649434154494f4e5f44495341424c4544046e756c6c1300280331303315002502390c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167650c0048043530303016f6bfe285e3680000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/CA5",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-lai",
+              "4"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "020008bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb08efbbbf73686f727402",
+          "reply": {
+            "status": 200,
+            "body": "0100e05df2bfe285e368",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/CA5",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-lai",
+              "5"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "02020adddddddddddddddddddddddddddddddd0fefbbbf6e6f742061206d656d62657202",
+          "reply": {
+            "status": 200,
+            "body": "0014",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/CA5",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-lai",
+              "6"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "02000cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0aefbbbf6578706972656402",
+          "reply": {
+            "status": 200,
+            "body": "0002",
+            "headers": []
+          }
+        }
+      ],
+      "name": "send"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "300",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000300,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "17839",
+                "STKVER": "100"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "301",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000301,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "5",
+                "STKVER": "100"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "302",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 14,
+              "createdTime": 1700000000302,
+              "contentMetadata": {
+                "FILE_NAME": "報告.pdf",
+                "FILE_SIZE": "12"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "303",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 15,
+              "createdTime": 1700000000303,
+              "location": {
+                "title": "",
+                "address": "台北市"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "304",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "img",
+              "contentType": 1,
+              "createdTime": 1700000000304,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "305",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "x",
+              "contentType": 0,
+              "createdTime": 1700000000305,
+              "_e2eeError": "no key"
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "306",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "fwd",
+              "contentType": 0,
+              "createdTime": 1700000000306,
+              "relatedMessageId": "300",
+              "messageRelationType": 0
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "307",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "re",
+              "contentType": 0,
+              "createdTime": 1700000000307,
+              "relatedMessageId": "300",
+              "messageRelationType": 3
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "308",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "gone",
+              "contentType": 2,
+              "createdTime": 1700000000308
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "309",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "presence",
+              "contentType": 99,
+              "createdTime": 1700000000309
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "310",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "bad mention",
+              "contentType": 0,
+              "createdTime": 1700000000310,
+              "contentMetadata": {
+                "MENTION": "{bad"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "unsend_local",
+          "args": {
+            "id": "308"
+          },
+          "from": 0,
+          "result": {
+            "id": "308",
+            "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "text": "gone",
+            "contentType": 2,
+            "createdTime": 1700000000308
+          }
+        },
+        {
+          "op": "put_reaction",
+          "args": {
+            "id": "306",
+            "member": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "type": "love",
+            "time": 1700000005000
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "describe",
+          "args": {
+            "package": "1070",
+            "sticker": "17839",
+            "text": "  熊大  鞠躬\n謝謝 "
+          },
+          "from": 0,
+          "result": "熊大 鞠躬 謝謝"
+        },
+        {
+          "op": "get_messages",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "count": 50,
+            "mark_as_read": false
+          },
+          "from": 0,
+          "result": {
+            "read_receipt_sent": false,
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "chat_name": "小熊",
+            "kind": "user",
+            "messages": [
+              {
+                "id": "300",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "sticker",
+                "encrypted": false,
+                "text": "[sticker: 熊大 鞠躬 謝謝]",
+                "sticker": {
+                  "package_id": "1070",
+                  "sticker_id": "17839",
+                  "description": "熊大 鞠躬 謝謝"
+                }
+              },
+              {
+                "id": "301",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "sticker",
+                "encrypted": false,
+                "text": "[sticker 1070/5]",
+                "sticker": {
+                  "package_id": "1070",
+                  "sticker_id": "5",
+                  "described": false
+                }
+              },
+              {
+                "id": "302",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "file",
+                "encrypted": false,
+                "text": "[file 報告.pdf]",
+                "media": true
+              },
+              {
+                "id": "303",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "location",
+                "encrypted": false,
+                "text": "[location 台北市]"
+              },
+              {
+                "id": "304",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "image",
+                "encrypted": true,
+                "text": "img",
+                "media": true
+              },
+              {
+                "id": "305",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "error": "decrypt failed: no key",
+                "text": "x"
+              },
+              {
+                "id": "306",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "reactions": [
+                  {
+                    "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "from_name": "小熊",
+                    "type": "love",
+                    "time": "2023-11-14T22:13:25"
+                  }
+                ],
+                "text": "fwd",
+                "forwarded_from": "300"
+              },
+              {
+                "id": "307",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "text",
+                "encrypted": false,
+                "text": "re",
+                "reply_to": "300"
+              },
+              {
+                "id": "308",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "video",
+                "unsent": true
+              },
+              {
+                "id": "309",
+                "time": "2023-11-14T22:13:20",
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "from_name": "小熊",
+                "is_me": false,
+                "type": "99",
+                "encrypted": false,
+                "text": "presence"
+              },
+              {
+                "id": "310",
+                "time": "2023-11-14T22:13:20",
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "from_name": "我",
+                "is_me": true,
+                "type": "text",
+                "encrypted": false,
+                "text": "bad mention",
+                "read_count": 0
+              }
+            ],
+            "has_more": false
+          }
+        },
+        {
+          "op": "safe",
+          "args": {
+            "names": [
+              "CON",
+              "con.txt",
+              "NUL",
+              "com1.png",
+              "LPT9",
+              "CONSOLE",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "   ...  ",
+              "報告 (1).pdf",
+              "a/b:c*?"
+            ]
+          },
+          "from": 1,
+          "result": [
+            "_CON",
+            "_con.txt",
+            "_NUL",
+            "_com1.png",
+            "_LPT9",
+            "CONSOLE",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "file",
+            "報告 (1).pdf",
+            "a_b_c__"
+          ]
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getMessageReadRange",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101136765744d6573736167655265616452616e6765291821756262626262626262626262626262626262626262626262626262626262626262150200",
+          "reply": {
+            "status": 200,
+            "body": "824100136765744d6573736167655265616452616e676509000c00",
+            "headers": []
+          }
+        }
+      ],
+      "name": "formats"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "list_owned_stickers",
+          "args": {},
+          "from": 0,
+          "result": {
+            "packages": [
+              {
+                "package_id": "1070",
+                "name": "Bear",
+                "version": 100,
+                "type": "static"
+              },
+              {
+                "package_id": "2",
+                "name": "Anim",
+                "version": 7,
+                "type": "animation"
+              },
+              {
+                "package_id": "3",
+                "name": "Text",
+                "version": 1,
+                "type": "name_text",
+                "sendable": false
+              },
+              {
+                "package_id": "4",
+                "name": "",
+                "version": 1002003,
+                "type": "static"
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_owned_stickers",
+          "args": {},
+          "from": 1,
+          "result": {
+            "packages": [
+              {
+                "package_id": "1070",
+                "name": "Bear",
+                "version": 100,
+                "type": "static"
+              },
+              {
+                "package_id": "2",
+                "name": "Anim",
+                "version": 7,
+                "type": "animation"
+              },
+              {
+                "package_id": "3",
+                "name": "Text",
+                "version": 1,
+                "type": "name_text",
+                "sendable": false
+              },
+              {
+                "package_id": "4",
+                "name": "",
+                "version": 1002003,
+                "type": "static"
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_owned_stickers",
+          "args": {
+            "refresh": true
+          },
+          "from": 1,
+          "result": {
+            "packages": [
+              {
+                "package_id": "1070",
+                "name": "Bear",
+                "version": 100,
+                "type": "static"
+              },
+              {
+                "package_id": "2",
+                "name": "Anim",
+                "version": 7,
+                "type": "animation"
+              },
+              {
+                "package_id": "3",
+                "name": "Text",
+                "version": 1,
+                "type": "name_text",
+                "sendable": false
+              },
+              {
+                "package_id": "4",
+                "name": "",
+                "version": 1002003,
+                "type": "static"
+              }
+            ]
+          }
+        },
+        {
+          "op": "describe",
+          "args": {
+            "package": "1070",
+            "sticker": "10",
+            "text": "bear waving"
+          },
+          "from": 2,
+          "result": "bear waving"
+        },
+        {
+          "op": "list_package_stickers",
+          "args": {
+            "package_id": "1070"
+          },
+          "from": 2,
+          "result": {
+            "package_id": "1070",
+            "name": "Bear",
+            "version": 100,
+            "type": "static",
+            "stickers": [
+              {
+                "sticker_id": "30",
+                "described": false
+              },
+              {
+                "sticker_id": "10",
+                "description": "bear waving"
+              },
+              {
+                "sticker_id": "20",
+                "described": false
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_package_stickers",
+          "args": {
+            "package_id": "1070"
+          },
+          "from": 3,
+          "result": {
+            "package_id": "1070",
+            "name": "Bear",
+            "version": 100,
+            "type": "static",
+            "stickers": [
+              {
+                "sticker_id": "30",
+                "described": false
+              },
+              {
+                "sticker_id": "10",
+                "description": "bear waving"
+              },
+              {
+                "sticker_id": "20",
+                "described": false
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_package_stickers",
+          "args": {
+            "package_id": "4"
+          },
+          "from": 3,
+          "result": {
+            "package_id": "4",
+            "name": "",
+            "version": 1002003,
+            "type": "static",
+            "stickers": [
+              {
+                "sticker_id": "9",
+                "described": false
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_package_stickers",
+          "args": {
+            "package_id": "2"
+          },
+          "from": 4,
+          "error": {
+            "kind": "LookupError",
+            "message": "package info not available (HTTP 404)"
+          }
+        },
+        {
+          "op": "list_package_stickers",
+          "args": {
+            "package_id": "999"
+          },
+          "from": 5,
+          "error": {
+            "kind": "LookupError",
+            "message": "package 999 is not among the owned stickers (line_list_owned_stickers)"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "package_id": "1070",
+            "sticker_id": "10",
+            "reply_to_message_id": "55"
+          },
+          "from": 6,
+          "result": {
+            "sent": true,
+            "message_id": "5000",
+            "time": "2027-01-15T07:59:59",
+            "package_id": "1070",
+            "sticker_id": "10"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "package_id": "2",
+            "sticker_id": "30"
+          },
+          "from": 7,
+          "result": {
+            "sent": true,
+            "message_id": "5000",
+            "time": "2027-01-15T07:59:59",
+            "package_id": "2",
+            "sticker_id": "30"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "package_id": "3",
+            "sticker_id": "1"
+          },
+          "from": 9,
+          "error": {
+            "kind": "ValueError",
+            "message": "this sticker package needs text typed by the user (text stickers); not supported"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "package_id": "1070",
+            "sticker_id": "77"
+          },
+          "from": 9,
+          "error": {
+            "kind": "LookupError",
+            "message": "sticker 77 is not in package 1070 (line_list_package_stickers)"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "M11111111111111111111111111111111",
+            "package_id": "1070",
+            "sticker_id": "10"
+          },
+          "from": 9,
+          "error": {
+            "kind": "ValueError",
+            "message": "stickers are not sent to Square chats"
+          }
+        },
+        {
+          "op": "send_sticker",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "package_id": "1070",
+            "sticker_id": "30"
+          },
+          "from": 9,
+          "error": {
+            "kind": "LineError",
+            "message": "USER_NOT_STICKER_OWNER: this account does not own that sticker package (not sent, not retried)"
+          }
+        },
+        {
+          "op": "describe",
+          "args": {
+            "package": "2",
+            "sticker": "30",
+            "text": "cat"
+          },
+          "from": 10,
+          "result": "cat"
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "package_id": "2",
+            "sticker_id": "30"
+          },
+          "from": 10,
+          "result": {
+            "package_id": "2",
+            "sticker_id": "30",
+            "description": "cat",
+            "cached": false,
+            "animated": true,
+            "data": {
+              "bytes": "89504e470d0a1a0a0000000d49484452"
+            }
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "package_id": "2",
+            "sticker_id": "30"
+          },
+          "from": 11,
+          "result": {
+            "package_id": "2",
+            "sticker_id": "30",
+            "description": "cat",
+            "cached": true,
+            "data": {
+              "bytes": "89504e470d0a1a0a0000000d49484452"
+            }
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {},
+          "from": 11,
+          "error": {
+            "kind": "ValueError",
+            "message": "give chat_id + message_id, or package_id + sticker_id"
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 11,
+          "error": {
+            "kind": "ValueError",
+            "message": "give chat_id + message_id, or package_id + sticker_id"
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "package_id": "2"
+          },
+          "from": 11,
+          "error": {
+            "kind": "ValueError",
+            "message": "give chat_id + message_id, or package_id + sticker_id"
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "9",
+            "package_id": "2",
+            "sticker_id": "1"
+          },
+          "from": 11,
+          "error": {
+            "kind": "ValueError",
+            "message": "give chat_id + message_id, or package_id + sticker_id"
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "package_id": "3",
+            "sticker_id": "1"
+          },
+          "from": 11,
+          "error": {
+            "kind": "NotImplementedError",
+            "message": "text stickers are drawn from templates by the app; there is no image to fetch"
+          }
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "501",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000501,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "20",
+                "STKVER": "1002003",
+                "STKOPT": "A"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 11,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "502",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000502,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "21"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 11,
+          "result": true
+        },
+        {
+          "op": "unsend_local",
+          "args": {
+            "id": "502"
+          },
+          "from": 11,
+          "result": {
+            "id": "502",
+            "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "toType": 0,
+            "text": null,
+            "contentType": 7,
+            "createdTime": 1700000000502,
+            "contentMetadata": {
+              "STKPKGID": "1070",
+              "STKID": "21"
+            }
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "501"
+          },
+          "from": 11,
+          "result": {
+            "package_id": "1070",
+            "sticker_id": "20",
+            "cached": false,
+            "animated": true,
+            "data": {
+              "bytes": "89504e470d0a1a0a0000000d49484452"
+            }
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "502"
+          },
+          "from": 14,
+          "error": {
+            "kind": "ValueError",
+            "message": "not a sticker message"
+          }
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "101"
+          },
+          "from": 14,
+          "error": {
+            "kind": "LookupError",
+            "message": "message not found in the latest messages; read it first with get_messages"
+          }
+        },
+        {
+          "op": "save_image",
+          "args": {
+            "package": "1070",
+            "sticker": "22",
+            "data": "504e47"
+          },
+          "from": 14,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "503",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000503,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "22"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 14,
+          "result": true
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "503"
+          },
+          "from": 14,
+          "result": {
+            "package_id": "1070",
+            "sticker_id": "22",
+            "cached": true,
+            "data": {
+              "bytes": "504e47"
+            }
+          }
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "504",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": null,
+              "contentType": 7,
+              "createdTime": 1700000000504,
+              "contentMetadata": {
+                "STKPKGID": "7",
+                "STKID": "8",
+                "STKHASH": "ab"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 14,
+          "result": true
+        },
+        {
+          "op": "get_sticker_image",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "504"
+          },
+          "from": 14,
+          "error": {
+            "kind": "LookupError",
+            "message": "sticker image not available (HTTP 404)"
+          }
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "600",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 1000,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "10"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "601",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 2000,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "10"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "602",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 3000,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "10"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "603",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 9000,
+              "contentMetadata": {
+                "STKPKGID": "1070",
+                "STKID": "20"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "604",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 5000,
+              "contentMetadata": {
+                "STKPKGID": "2",
+                "STKID": "30"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "605",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 4000,
+              "contentMetadata": {
+                "STKPKGID": "2",
+                "STKID": "30"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "606",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contentType": 7,
+              "createdTime": 1,
+              "contentMetadata": {
+                "STKPKGID": "9",
+                "STKID": "99"
+              }
+            },
+            "count_unread": false
+          },
+          "from": 15,
+          "result": true
+        },
+        {
+          "op": "list_frequent_stickers",
+          "args": {
+            "limit": 2
+          },
+          "from": 15,
+          "result": {
+            "stickers": [
+              {
+                "package_id": "1070",
+                "sticker_id": "10",
+                "count": 4,
+                "last_used": "2027-01-15T07:59:59",
+                "description": "bear waving",
+                "owned": true,
+                "package_name": "Bear"
+              },
+              {
+                "package_id": "2",
+                "sticker_id": "30",
+                "count": 2,
+                "last_used": "1970-01-01T00:00:05",
+                "description": "cat",
+                "owned": true,
+                "package_name": "Anim"
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_frequent_stickers",
+          "args": {},
+          "from": 15,
+          "result": {
+            "stickers": [
+              {
+                "package_id": "1070",
+                "sticker_id": "10",
+                "count": 4,
+                "last_used": "2027-01-15T07:59:59",
+                "description": "bear waving",
+                "owned": true,
+                "package_name": "Bear"
+              },
+              {
+                "package_id": "2",
+                "sticker_id": "30",
+                "count": 2,
+                "last_used": "1970-01-01T00:00:05",
+                "description": "cat",
+                "owned": true,
+                "package_name": "Anim"
+              },
+              {
+                "package_id": "1070",
+                "sticker_id": "20",
+                "count": 1,
+                "last_used": "1970-01-01T00:00:09",
+                "described": false,
+                "owned": true,
+                "package_name": "Bear"
+              }
+            ]
+          }
+        },
+        {
+          "op": "list_frequent_stickers",
+          "args": {
+            "days": 1
+          },
+          "from": 15,
+          "result": {
+            "stickers": [
+              {
+                "package_id": "1070",
+                "sticker_id": "10",
+                "count": 1,
+                "last_used": "2027-01-15T07:59:59",
+                "description": "bear waving",
+                "owned": true,
+                "package_name": "Bear"
+              }
+            ]
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/TSHOP4",
+          "method": "getOwnedProductSummaries",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101186765744f776e656450726f6475637453756d6d6172696573280b737469636b657273686f70150015c8011c18057a685f5457180254570000",
+          "reply": {
+            "status": 200,
+            "body": "824100186765744f776e656450726f6475637453756d6d61726965730c00194c180431303730a80442656172a5c801b20cba011c550245c80100001600350200180132a804416e696da50eb20cba011c550445c801080602686800001600350200180133a80454657874a502b20cba011c550e45c80100001600350200180134a800a5a6a87ab20cba011c550245c80100001600350200150015080000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/TSHOP4",
+          "method": "getOwnedProductSummaries",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101186765744f776e656450726f6475637453756d6d6172696573280b737469636b657273686f70150015c8011c18057a685f5457180254570000",
+          "reply": {
+            "status": 200,
+            "body": "824100186765744f776e656450726f6475637453756d6d61726965730c00194c180431303730a80442656172a5c801b20cba011c550245c80100001600350200180132a804416e696da50eb20cba011c550445c801080602686800001600350200180133a80454657874a502b20cba011c550e45c80100001600350200180134a800a5a6a87ab20cba011c550245c80100001600350200150015080000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/products/0/0/100/1070/android/productInfo.meta",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22737469636b657273223a205b7b226964223a2033307d2c207b226964223a2031307d2c207b226964223a2032307d5d2c20227469746c65223a207b22656e223a202242656172222c20227a685f5457223a20225c7537313861227d2c2022686173416e696d6174696f6e223a20747275657d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/products/1/1002/3/4/android/productInfo.meta",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22737469636b657273223a205b7b226964223a202239227d5d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/stickershop/v2/product/2/hh/android/productInfo.meta?v=7",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 404,
+            "body": "",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/TSHOP4",
+          "method": "getOwnedProductSummaries",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "822101186765744f776e656450726f6475637453756d6d6172696573280b737469636b657273686f70150015c8011c18057a685f5457180254570000",
+          "reply": {
+            "status": 200,
+            "body": "824100186765744f776e656450726f6475637453756d6d61726965730c00194c180431303730a80442656172a5c801b20cba011c550245c80100001600350200180132a804416e696da50eb20cba011c550445c801080602686800001600350200180133a80454657874a502b20cba011c550e45c80100001600350200180134a800a5a6a87ab20cba011c550245c80100001600350200150015080000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515021c182175616161616161616161616161616161616161616161616161616161616161616118217562626262626262626262626262626262626262626262626262626262626262623600160082150e3b04880853544b504b47494404313037300653544b564552033130300553544b4944023130154e4f54494649434154494f4e5f44495341424c4544046e756c6c13002802353515062502390c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167650c0048043530303016f6bfe285e3680000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/stickershop/v2/product/2/hh/android/productInfo.meta?v=7",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Line/26.19.0"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22737469636b657273223a205b7b226964223a2033307d5d2c20227469746c65223a207b7d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515041c182175616161616161616161616161616161616161616161616161616161616161616118216364646464646464646464646464646464646464646464646464646464646464643600160082150e3b06880853544b504b47494401320653544b56455201370553544b49440233300653544b4f505401410753544b48415348026868154e4f54494649434154494f4e5f44495341424c4544046e756c6c1300890c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167650c0048043530303016f6bfe285e3680000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "sendMessage",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010b73656e644d65737361676515061c182175616161616161616161616161616161616161616161616161616161616161616118217562626262626262626262626262626262626262626262626262626262626262623600160082150e3b04880853544b504b47494404313037300653544b564552033130300553544b4944023330154e4f54494649434154494f4e5f44495341424c4544046e756c6c1300890c0000",
+          "reply": {
+            "status": 200,
+            "body": "8241000b73656e644d6573736167651c15401816555345525f4e4f545f535449434b45525f4f574e45520000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/stickershop/v2/sticker/30/hh/android/sticker_animation.png?v=7",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Dalvik/2.1.0 (Linux; U; Android 14; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "89504e470d0a1a0a0000000d49484452",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/products/1/1002/3/1070/android/animation/20.png",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Dalvik/2.1.0 (Linux; U; Android 14; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 500,
+            "body": "",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/products/1/1002/3/1070/android/animation/20.png",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Dalvik/2.1.0 (Linux; U; Android 14; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 500,
+            "body": "",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/products/1/1002/3/1070/android/animation/20.png",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Dalvik/2.1.0 (Linux; U; Android 14; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "89504e470d0a1a0a0000000d49484452",
+            "headers": []
+          }
+        },
+        {
+          "kind": "cdn",
+          "url": "https://stickershop.line-scdn.net/stickershop/v2/sticker/8/ab/android/sticker.png?v=0",
+          "method": "",
+          "headers": [
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "user-agent",
+              "Dalvik/2.1.0 (Linux; U; Android 14; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 404,
+            "body": "",
+            "headers": []
+          }
+        }
+      ],
+      "name": "stickers"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "99",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "old",
+              "contentType": 0,
+              "createdTime": 1700000000099
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "101",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "hello",
+              "contentType": 0,
+              "createdTime": 1700000000101
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "102",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "mine",
+              "contentType": 0,
+              "createdTime": 1700000000102
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "103",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "最新",
+              "contentType": 0,
+              "createdTime": 1700000000103
+            },
+            "count_unread": true
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message": {
+              "id": "104",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "text": "剛剛",
+              "contentType": 0,
+              "createdTime": 1799999940000
+            },
+            "count_unread": false
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "message": {
+              "id": "150",
+              "from": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "text": "廣告",
+              "contentType": 0,
+              "createdTime": 1700000000150
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "200",
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "群組公告",
+              "contentType": 0,
+              "createdTime": 1700000000200
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "add_message",
+          "args": {
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "message": {
+              "id": "201",
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "text": "@我 @All 收到",
+              "contentType": 0,
+              "createdTime": 1700000000201,
+              "contentMetadata": {
+                "MENTION": "{\"MENTIONEES\": [{\"S\": \"0\", \"E\": \"3\", \"M\": \"uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, {\"S\": \"4\", \"E\": \"8\", \"A\": \"1\"}]}"
+              }
+            }
+          },
+          "from": 0,
+          "result": true
+        },
+        {
+          "op": "get_media",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "101"
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "message is not media (type text)"
+          }
+        },
+        {
+          "op": "get_media",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "message_id": "999",
+            "original": true
+          },
+          "from": 0,
+          "error": {
+            "kind": "LookupError",
+            "message": "message not found in the latest messages; read it first with get_messages / search_messages"
+          }
+        },
+        {
+          "op": "send_media",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "file_path": "/nonexistent/a.png"
+          },
+          "from": 0,
+          "error": {
+            "kind": "FileNotFoundError",
+            "message": "file not found: /nonexistent/a.png"
+          }
+        },
+        {
+          "op": "send_media",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "file_path": "/nonexistent/a.png",
+            "quality": "low"
+          },
+          "from": 0,
+          "error": {
+            "kind": "FileNotFoundError",
+            "message": "file not found: /nonexistent/a.png"
+          }
+        },
+        {
+          "op": "send_images",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "file_paths": [
+              "/nonexistent/a.png"
+            ],
+            "quality": "low"
+          },
+          "from": 0,
+          "error": {
+            "kind": "ValueError",
+            "message": "quality must be \"original\" or \"standard\""
+          }
+        },
+        {
+          "op": "send_images",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "file_paths": [
+              "/nonexistent/a.png",
+              "/nonexistent/b.png"
+            ]
+          },
+          "from": 0,
+          "error": {
+            "kind": "FileNotFoundError",
+            "message": "file not found: /nonexistent/a.png"
+          }
+        }
+      ],
+      "exchanges": [],
+      "name": "media_args"
+    },
+    {
+      "steps": [
+        {
+          "op": "profile",
+          "args": {
+            "value": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "我",
+              "regionCode": "TW",
+              "statusMessage": "hi"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "contact",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "fullSyncDone",
+            "key": "group",
+            "value": true
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "value": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "維尼",
+              "contactStatus": "FRIEND",
+              "displayNameOverridden": "小熊"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "value": {
+              "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "displayName": "Bank",
+              "contactStatus": "FRIEND",
+              "type": 8
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "contacts",
+            "key": "ucccccccccccccccccccccccccccccccc",
+            "value": {
+              "mid": "ucccccccccccccccccccccccccccccccc",
+              "displayName": "Other",
+              "contactStatus": "RECOMMEND"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "cdddddddddddddddddddddddddddddddd",
+            "value": {
+              "chatMid": "cdddddddddddddddddddddddddddddddd",
+              "chatName": "遠銀保代",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1,
+                    "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": 1
+                  },
+                  "inviteeMids": {
+                    "ucccccccccccccccccccccccccccccccc": 1
+                  }
+                }
+              }
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "local_put",
+          "args": {
+            "section": "groups",
+            "key": "c99999999999999999999999999999999",
+            "value": {
+              "chatMid": "c99999999999999999999999999999999",
+              "chatName": "Invited",
+              "_membership": "INVITED"
+            }
+          },
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "restart",
+          "args": {},
+          "from": 0,
+          "result": null
+        },
+        {
+          "op": "get_announcements",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd"
+          },
+          "from": 0,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "announcements": [
+              {
+                "order": 1,
+                "seq": 30,
+                "type": "note",
+                "text": "Newest note pin",
+                "creator_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "creator_name": "我",
+                "created_time": "2023-11-14T22:13:23"
+              },
+              {
+                "order": 2,
+                "seq": 20,
+                "type": "channel",
+                "text": "Unknown author",
+                "creator_mid": "ucccccccccccccccccccccccccccccccc",
+                "creator_name": "Other",
+                "created_time": "2023-11-14T22:13:22"
+              },
+              {
+                "order": 3,
+                "seq": 10,
+                "type": "message",
+                "text": "Older pin",
+                "creator_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "creator_name": "小熊",
+                "created_time": "2023-11-14T22:13:21",
+                "link": "line://nv/chatMsg"
+              }
+            ]
+          }
+        },
+        {
+          "op": "get_announcements",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 1,
+          "error": {
+            "kind": "ValueError",
+            "message": "only group chats (C...) have announcements"
+          }
+        },
+        {
+          "op": "get_announcements",
+          "args": {
+            "chat_id": "m55555555555555555555555555555555"
+          },
+          "from": 1,
+          "error": {
+            "kind": "ValueError",
+            "message": "announcements are not supported on Square chats"
+          }
+        },
+        {
+          "op": "get_announcements",
+          "args": {
+            "chat_id": "t11111111111111111111111111111111"
+          },
+          "from": 1,
+          "error": {
+            "kind": "ValueError",
+            "message": "announcements are not supported on Square chats"
+          }
+        },
+        {
+          "op": "get_notes",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "limit": 5
+          },
+          "from": 1,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "posts": [
+              {
+                "post_id": "111",
+                "author_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "author_name": "PeerNick",
+                "text": "First note body",
+                "created_time": "2023-11-14T22:13:30",
+                "updated_time": "2023-11-14T22:13:40",
+                "like_count": 3,
+                "comment_count": 2,
+                "has_media": true
+              },
+              {
+                "post_id": "110",
+                "author_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "author_name": "我",
+                "text": "Second note",
+                "created_time": "2023-11-14T22:13:25",
+                "updated_time": "1970-01-01T00:00:00",
+                "like_count": 0,
+                "comment_count": 0,
+                "has_media": false
+              },
+              {
+                "post_id": "109",
+                "author_mid": "ucccccccccccccccccccccccccccccccc",
+                "author_name": "Other",
+                "text": "",
+                "created_time": "1970-01-01T00:00:00",
+                "updated_time": "1970-01-01T00:00:00",
+                "like_count": 0,
+                "comment_count": 0,
+                "has_media": false
+              }
+            ],
+            "has_next": true
+          }
+        },
+        {
+          "op": "get_notes",
+          "args": {
+            "chat_id": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "from": 4,
+          "error": {
+            "kind": "ValueError",
+            "message": "only group chats (C...) have group notes"
+          }
+        },
+        {
+          "op": "get_note_comments",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": " 222 ",
+            "limit": 5
+          },
+          "from": 4,
+          "result": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "222",
+            "comments": [
+              {
+                "comment_id": "c1",
+                "author_mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "author_name": "小熊",
+                "text": "@我 please check",
+                "created_time": "2023-11-14T22:15:00",
+                "like_count": 1,
+                "mentions": [
+                  {
+                    "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "name": "我",
+                    "start": 0,
+                    "end": 2
+                  },
+                  {
+                    "mid": "ucccccccccccccccccccccccccccccccc",
+                    "name": "Oth",
+                    "start": -1,
+                    "end": -1
+                  }
+                ]
+              },
+              {
+                "comment_id": "c2",
+                "author_mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "author_name": "我",
+                "text": "Got it!",
+                "created_time": "2023-11-14T22:16:40",
+                "like_count": 0
+              }
+            ],
+            "comment_count": 2,
+            "has_next": true
+          }
+        },
+        {
+          "op": "get_note_comments",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "  "
+          },
+          "from": 6,
+          "error": {
+            "kind": "ValueError",
+            "message": "post_id is empty"
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "text": " "
+          },
+          "from": 6,
+          "error": {
+            "kind": "ValueError",
+            "message": "text is empty"
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "text": "hi {@all}"
+          },
+          "from": 6,
+          "error": {
+            "kind": "ValueError",
+            "message": "@all mentions are not supported in note comments; tag specific group members with {@mid}"
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "text": "hi {@ucccccccccccccccccccccccccccccccc}"
+          },
+          "from": 6,
+          "error": {
+            "kind": "ValueError",
+            "message": "only group members can be tagged in note comments: ucccccccccccccccccccccccccccccccc not in cdddddddddddddddddddddddddddddddd"
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "c99999999999999999999999999999999",
+            "post_id": "111",
+            "text": "hi {@ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}"
+          },
+          "from": 6,
+          "error": {
+            "kind": "ValueError",
+            "message": "only group members can be tagged in note comments: ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb not in c99999999999999999999999999999999"
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "text": "😀 {@ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb} and {@uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa} ok"
+          },
+          "from": 6,
+          "result": {
+            "commented": true,
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "comment_id": "c10",
+            "text": "😀 @維尼 and @我 ok",
+            "created_time": "2023-11-14T22:18:20",
+            "tagged_mids": [
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ]
+          }
+        },
+        {
+          "op": "comment_note",
+          "args": {
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "text": "plain"
+          },
+          "from": 7,
+          "result": {
+            "commented": true,
+            "chat_id": "cdddddddddddddddddddddddddddddddd",
+            "post_id": "111",
+            "comment_id": "c11",
+            "text": "plain",
+            "created_time": "1970-01-01T00:00:00"
+          }
+        }
+      ],
+      "exchanges": [
+        {
+          "kind": "post",
+          "path": "/S4",
+          "method": "getChatRoomAnnouncements",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221011867657443686174526f6f6d416e6e6f756e63656d656e7473282163646464646464646464646464646464646464646464646464646464646464646400",
+          "reply": {
+            "status": 200,
+            "body": "8241001867657443686174526f6f6d416e6e6f756e63656d656e747309003c161415001c150a18094f6c6465722070696e18116c696e653a2f2f6e762f636861744d736700182175626262626262626262626262626262626262626262626262626262626262626216d0afabfef962150000163c15021c150a180f4e6577657374206e6f74652070696e00182175616161616161616161616161616161616161616161616161616161616161616116f0ceabfef962150200162815041c280e556e6b6e6f776e20617574686f7200182175636363636363636363636363636363636363636363636363636363636363636316a0bfabfef9620000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/CH4",
+          "method": "issueChannelToken",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221011169737375654368616e6e656c546f6b656e180a3136353535393939333200",
+          "reply": {
+            "status": 200,
+            "body": "8241001169737375654368616e6e656c546f6b656e0c001802743118046f6273311680fa9989e36818047265663118086368616e2d746f6b0000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post",
+          "path": "/CH4",
+          "method": "getChannelInfo",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "body": "8221010e6765744368616e6e656c496e666f280a3136353535393939333218057a685f545700",
+          "reply": {
+            "status": 200,
+            "body": "8241000e6765744368616e6e656c496e666f0c00180a313635353539393933320000",
+            "headers": []
+          }
+        },
+        {
+          "kind": "get",
+          "url": "https://legy.line-apps.com/ext/note/nt/api/v57/post/list.json?homeId=cdddddddddddddddddddddddddddddddd&postLimit=5&likeLimit=0&commentLimit=0&sourceType=GROUPHOME",
+          "method": "",
+          "headers": [
+            [
+              "x-line-mid",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            [
+              "user-agent",
+              "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "x-line-channeltoken",
+              "chan-tok"
+            ],
+            [
+              "x-lsr",
+              "TW"
+            ],
+            [
+              "content-type",
+              "application/json; charset=UTF-8"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ],
+            [
+              "x-line-bdbtemplateversion",
+              "v1"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "x-lal",
+              "zh-Hant_TW"
+            ],
+            [
+              "x-lpv",
+              "1"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22636f6465223a20302c20226d657373616765223a202273756363657373222c2022726573756c74223a207b226665656473223a205b7b22706f7374223a207b2275736572496e666f223a207b227772697465724d6964223a2022756262626262626262626262626262626262626262626262626262626262626262222c20226e69636b6e616d65223a2022506565724e69636b227d2c2022706f7374496e666f223a207b22686f6d654964223a2022636464646464646464646464646464646464646464646464646464646464646464222c2022706f73744964223a2022313131222c20226372656174656454696d65223a20313730303030303031303030302c20227570646174656454696d65223a20313730303030303032303030302c20226c696b65436f756e74223a20332c2022636f6d6d656e74436f756e74223a20327d2c2022636f6e74656e7473223a207b2274657874223a20224669727374206e6f746520626f6479222c20226d65646961223a205b7b226f626a6563744964223a20226d31227d5d7d7d7d2c207b22706f7374223a207b2275736572496e666f223a207b226d6964223a2022756161616161616161616161616161616161616161616161616161616161616161227d2c2022706f7374496e666f223a207b22686f6d654964223a2022636464646464646464646464646464646464646464646464646464646464646464222c2022706f73744964223a203131302c20226372656174656454696d65223a20313730303030303030353030307d2c2022636f6e74656e7473223a207b2274657874223a20225365636f6e64206e6f7465227d7d7d2c207b22706f7374223a207b2275736572496e666f223a207b226d6964223a2022756363636363636363636363636363636363636363636363636363636363636363227d2c2022706f7374496e666f223a207b22686f6d654964223a2022636464646464646464646464646464646464646464646464646464646464646464222c2022706f73744964223a2022313039227d2c2022636f6e74656e7473223a207b7d7d7d5d2c20226e6578745363726f6c6c4964223a20227363726f6c6c2d32227d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "get",
+          "url": "https://legy.line-apps.com/ext/note/nt/api/v57/post/get.json?homeId=cdddddddddddddddddddddddddddddddd&postId=222&sourceType=GROUPHOME",
+          "method": "",
+          "headers": [
+            [
+              "x-line-mid",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            [
+              "user-agent",
+              "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "x-line-channeltoken",
+              "chan-tok"
+            ],
+            [
+              "x-lsr",
+              "TW"
+            ],
+            [
+              "content-type",
+              "application/json; charset=UTF-8"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ],
+            [
+              "x-line-bdbtemplateversion",
+              "v1"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "x-lal",
+              "zh-Hant_TW"
+            ],
+            [
+              "x-lpv",
+              "1"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22636f6465223a20302c2022726573756c74223a207b2266656564223a207b22706f7374223a207b2275736572496e666f223a207b227772697465724d6964223a2022756262626262626262626262626262626262626262626262626262626262626262227d2c2022706f7374496e666f223a207b22706f73744964223a2022323232227d7d7d7d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "get",
+          "url": "https://legy.line-apps.com/ext/note/nt/api/v57/comment/getList.json?homeId=cdddddddddddddddddddddddddddddddd&contentId=222&actorId=ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "method": "",
+          "headers": [
+            [
+              "x-line-mid",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            [
+              "user-agent",
+              "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "x-line-channeltoken",
+              "chan-tok"
+            ],
+            [
+              "x-lsr",
+              "TW"
+            ],
+            [
+              "content-type",
+              "application/json; charset=UTF-8"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ],
+            [
+              "x-line-bdbtemplateversion",
+              "v1"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "x-lal",
+              "zh-Hant_TW"
+            ],
+            [
+              "x-lpv",
+              "1"
+            ]
+          ],
+          "body": "",
+          "reply": {
+            "status": 200,
+            "body": "7b22636f6465223a20302c20226d657373616765223a202273756363657373222c2022726573756c74223a207b22636f6d6d656e74436f756e74223a20302c202265786973744e657874223a20747275652c2022636f6d6d656e744c697374223a205b7b22636f6d6d656e744964223a20226331222c2022706f73744964223a2022323232222c202275736572496e666f223a207b226163746f724964223a2022756262626262626262626262626262626262626262626262626262626262626262227d2c20226372656174656454696d65223a20313730303030303130303030302c2022636f6d6d656e7454657874223a2022405c753632313120706c6561736520636865636b222c20226c696b65436f756e74223a20312c2022726563616c6c496e666f73223a205b7b227374617274223a20302c2022656e64223a20322c202275736572223a207b226163746f724964223a2022756161616161616161616161616161616161616161616161616161616161616161227d7d2c207b226d6964223a2022756363636363636363636363636363636363636363636363636363636363636363222c2022646973706c617954657874223a20224f7468227d5d7d2c207b22636f6d6d656e744964223a20226332222c2022706f73744964223a2022323232222c202275736572496e666f223a207b226d6964223a2022756161616161616161616161616161616161616161616161616161616161616161227d2c20226372656174656454696d65223a20313730303030303230303030302c2022636f6d6d656e7454657874223a2022476f7420697421222c20226c696b65436f756e74223a20307d5d7d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post_exact",
+          "url": "https://legy.line-apps.com/ext/note/nt/api/v57/comment/create.json?homeId=cdddddddddddddddddddddddddddddddd&sourceType=GROUPHOME&ruid=1800000000000_19088743",
+          "method": "",
+          "headers": [
+            [
+              "x-line-mid",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            [
+              "user-agent",
+              "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "x-line-channeltoken",
+              "chan-tok"
+            ],
+            [
+              "x-lsr",
+              "TW"
+            ],
+            [
+              "content-type",
+              "application/json; charset=UTF-8"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ],
+            [
+              "x-line-bdbtemplateversion",
+              "v1"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "x-lal",
+              "zh-Hant_TW"
+            ],
+            [
+              "x-lpv",
+              "1"
+            ],
+            [
+              "content-length",
+              "313"
+            ]
+          ],
+          "body": "7b22636f6e74656e744964223a22313131222c226163746f724964223a22756262626262626262626262626262626262626262626262626262626262626262222c22636f6e74656e74734c697374223a5b7b2263617465676f72794964223a2274657874227d5d2c22636f6d6d656e7454657874223a22f09f98802040e7b6ade5b0bc20616e642040e68891206f6b222c22726563616c6c496e666f73223a5b7b227374617274223a31312c22656e64223a31332c2275736572223a7b226163746f724964223a22756161616161616161616161616161616161616161616161616161616161616161227d7d2c7b227374617274223a332c22656e64223a362c2275736572223a7b226163746f724964223a22756262626262626262626262626262626262626262626262626262626262626262227d7d5d7d",
+          "reply": {
+            "status": 200,
+            "body": "7b22636f6465223a20302c2022726573756c74223a207b22636f6d6d656e744964223a2022633130222c20226372656174656454696d65223a20313730303030303330303030307d7d",
+            "headers": []
+          }
+        },
+        {
+          "kind": "post_exact",
+          "url": "https://legy.line-apps.com/ext/note/nt/api/v57/comment/create.json?homeId=cdddddddddddddddddddddddddddddddd&sourceType=GROUPHOME&ruid=1800000000000_19088743",
+          "method": "",
+          "headers": [
+            [
+              "x-line-mid",
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            [
+              "user-agent",
+              "androidapp.line/26.19.0 (Linux; U; Android 14; zh-TW; SM-X710 Build/UP1A.231005.007)"
+            ],
+            [
+              "x-line-channeltoken",
+              "chan-tok"
+            ],
+            [
+              "x-lsr",
+              "TW"
+            ],
+            [
+              "content-type",
+              "application/json; charset=UTF-8"
+            ],
+            [
+              "accept-encoding",
+              "gzip"
+            ],
+            [
+              "x-line-bdbtemplateversion",
+              "v1"
+            ],
+            [
+              "x-line-access",
+              "TOKEN"
+            ],
+            [
+              "x-line-application",
+              "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+            ],
+            [
+              "x-lal",
+              "zh-Hant_TW"
+            ],
+            [
+              "x-lpv",
+              "1"
+            ],
+            [
+              "content-length",
+              "126"
+            ]
+          ],
+          "body": "7b22636f6e74656e744964223a22313131222c226163746f724964223a22756262626262626262626262626262626262626262626262626262626262626262222c22636f6e74656e74734c697374223a5b7b2263617465676f72794964223a2274657874227d5d2c22636f6d6d656e7454657874223a22706c61696e227d",
+          "reply": {
+            "status": 200,
+            "body": "7b22636f6465223a20302c2022726573756c74223a207b22636f6d6d656e744964223a2022633131222c2022636f6d6d656e7454657874223a2022706c61696e227d7d",
+            "headers": []
+          }
+        }
+      ],
+      "name": "groups"
+    }
+  ]
+}
