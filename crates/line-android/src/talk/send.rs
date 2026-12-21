@@ -190,8 +190,8 @@ impl Talk {
         };
         if !self.session.config().e2ee_send_enabled()? {
             return Ok(Some(
-                "E2EE is off for this account (lh8.c.b(): getSettings e2eeEnable and the server \
-configuration function.e2ee == \"Y\" are both needed)"
+                "E2EE is off for this account: getSettings e2eeEnable and the server configuration \
+function.e2ee == \"Y\" are both needed"
                     .into(),
             ));
         }
