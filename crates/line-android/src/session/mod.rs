@@ -87,6 +87,7 @@ pub trait Rpc: Send + Sync {
         method: &str,
         params: &Params,
         headers: &[(&str, &str)],
+        timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>>;
 
     fn call_raw(
@@ -125,8 +126,9 @@ impl Rpc for Transport {
         method: &str,
         params: &Params,
         headers: &[(&str, &str)],
+        timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
-        Transport::call(self, path, method, params, headers, None)
+        Transport::call(self, path, method, params, headers, timeout)
     }
 
     fn call_raw(
@@ -375,7 +377,7 @@ impl Session {
     ) -> transport::Result<Option<ThriftValue>> {
         let token = self.access_token();
         self.rpc
-            .call(path, method, params, &[("x-line-access", &token)])
+            .call(path, method, params, &[("x-line-access", &token)], None)
     }
 
     fn finish<T>(&self, path: &str, res: transport::Result<T>, due: bool) -> Result<T> {

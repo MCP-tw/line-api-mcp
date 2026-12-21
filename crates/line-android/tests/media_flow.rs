@@ -80,6 +80,7 @@ impl Rpc for Fake {
         method: &str,
         params: &Params,
         _: &[(&str, &str)],
+        _: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
         let ev = self.0.next("rpc");
         assert_eq!(

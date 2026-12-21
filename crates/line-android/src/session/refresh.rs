@@ -1,3 +1,5 @@
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread;
 use std::time::Duration;
 
 use line_core::thrift::ThriftValue;
@@ -17,7 +19,8 @@ const IO_LIMIT: u32 = 3;
 const STEP_ATTEMPTS: u32 = 4;
 const INVALID_REQUEST: i64 = 1000;
 const FORCED_WAIT: Duration = Duration::from_secs(60);
-const LEASE_TTL: Duration = Duration::from_secs(600);
+const LEASE_TTL: Duration = Duration::from_secs(30);
+const LEASE_RENEW: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SavedState {
@@ -247,6 +250,7 @@ impl Session {
             "reportRefreshedAccessToken",
             &token_struct(token),
             &[("x-line-access", token)],
+            None,
         )
     }
 
@@ -266,22 +270,35 @@ impl Session {
     }
 
     fn renew(&self, wait: Duration) -> Result<()> {
-        let _lease = if self.shared {
-            let busy = || {
+        if !self.shared {
+            return self.refresh_token_pair();
+        }
+        let lease = self
+            .store
+            .lease(REFRESH_LEASE, LEASE_TTL, wait)?
+            .ok_or_else(|| {
                 Error::RefreshBusy(NativeError::new(
                     "refresh",
                     None,
                     "another process is refreshing the token",
                 ))
-            };
-            Some(
-                self.store
-                    .lease(REFRESH_LEASE, LEASE_TTL, wait)?
-                    .ok_or_else(busy)?,
-            )
-        } else {
-            None
-        };
+            })?;
+        let (done, stop) = mpsc::channel::<()>();
+        thread::scope(|s| {
+            s.spawn(move || {
+                while let Err(RecvTimeoutError::Timeout) = stop.recv_timeout(LEASE_RENEW) {
+                    if !lease.renew().unwrap_or(false) {
+                        break;
+                    }
+                }
+            });
+            let result = self.refresh_token_pair();
+            drop(done);
+            result
+        })
+    }
+
+    fn refresh_token_pair(&self) -> Result<()> {
         if self.adopt_saved_token()? {
             return Ok(());
         }
@@ -308,6 +325,7 @@ impl Session {
                     "refresh",
                     &token_struct(&refresh_token),
                     &[("x-line-access", &old)],
+                    None,
                 )
             })?
             .flatten();

@@ -1,4 +1,3 @@
-use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::io;
 use std::sync::{Arc, Mutex};
@@ -6,10 +5,11 @@ use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
-use line_android::config::AndroidTabletDevice;
+use line_android::config::{AndroidConfig, AndroidTabletDevice};
 use line_android::login::{
-    logout, qr_png, qr_url, CurveKey, Error, LoginEvents, LoginResult, LoginStatus, QrLogin, Rpc,
+    logout, qr_png, qr_url, CurveKey, Error, LoginEvents, LoginResult, LoginStatus, QrLogin,
 };
+use line_android::session::{Params, RefreshRequired, Rpc};
 use line_android::transport::{self, unwrap_result, NativeError, Transport};
 use line_core::qr::{EcLevel, QrCode};
 use line_core::thrift::{compact, ThriftValue};
@@ -25,36 +25,36 @@ fn fixture(name: &str) -> Value {
 }
 
 struct Fake {
-    device: AndroidTabletDevice,
-    script: RefCell<VecDeque<Value>>,
-    requests: RefCell<Vec<Value>>,
+    config: AndroidConfig,
+    script: Mutex<VecDeque<Value>>,
+    requests: Mutex<Vec<Value>>,
 }
 
 impl Fake {
     fn new(script: &Value) -> Self {
         Self {
-            device: AndroidTabletDevice::default(),
-            script: RefCell::new(script.as_array().unwrap().iter().cloned().collect()),
-            requests: RefCell::new(Vec::new()),
+            config: AndroidConfig::default(),
+            script: Mutex::new(script.as_array().unwrap().iter().cloned().collect()),
+            requests: Mutex::new(Vec::new()),
         }
     }
 }
 
 impl Rpc for Fake {
-    fn device(&self) -> &AndroidTabletDevice {
-        &self.device
+    fn config(&self) -> &AndroidConfig {
+        &self.config
     }
 
     fn call(
         &self,
         path: &str,
         method: &str,
-        params: &[(i16, ThriftValue)],
+        params: &Params,
         headers: &[(&str, &str)],
         timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
         let body = compact::write_request(method, params, AndroidTabletDevice::THRIFT_SEQID);
-        self.requests.borrow_mut().push(json!({
+        self.requests.lock().unwrap().push(json!({
             "path": path,
             "body": hex::encode(body),
             "headers": headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
@@ -62,7 +62,8 @@ impl Rpc for Fake {
         }));
         let step = self
             .script
-            .borrow_mut()
+            .lock()
+            .unwrap()
             .pop_front()
             .expect("scripted response");
         if step["timeout"] == true {
@@ -85,6 +86,18 @@ impl Rpc for Fake {
             compact::read_response(&content).unwrap(),
         )?)
     }
+
+    fn call_raw(
+        &self,
+        _: &str,
+        _: &[u8],
+        _: &str,
+        _: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>> {
+        unreachable!()
+    }
+
+    fn on_refresh_required(&self, _: RefreshRequired) {}
 }
 
 #[derive(Default)]
@@ -214,11 +227,11 @@ fn login_conversations_match_python() {
             .run(&mut events, |_| summary);
 
         assert_eq!(
-            Value::Array(fake.requests.take()),
+            Value::Array(std::mem::take(&mut *fake.requests.lock().unwrap())),
             case["requests"],
             "{name} requests"
         );
-        assert!(fake.script.borrow().is_empty(), "{name} script left");
+        assert!(fake.script.lock().unwrap().is_empty(), "{name} script left");
         assert_eq!(Value::Array(events.0), case["events"], "{name} events");
         assert_eq!(result_json(&outcome), case["result"], "{name} result");
         check_tokens(&store, &case["tokens"], name);
@@ -272,11 +285,11 @@ fn logout_matches_python() {
         let result = logout(&fake, &store, None, forget).unwrap();
 
         assert_eq!(
-            Value::Array(fake.requests.take()),
+            Value::Array(std::mem::take(&mut *fake.requests.lock().unwrap())),
             case["requests"],
             "{name} requests"
         );
-        assert!(fake.script.borrow().is_empty(), "{name} script left");
+        assert!(fake.script.lock().unwrap().is_empty(), "{name} script left");
         assert_eq!(
             serde_json::to_value(&result).unwrap(),
             case["result"],
@@ -305,7 +318,7 @@ fn logout_uses_the_current_login() {
     let result = logout(&fake, &store, Some(&current), false).unwrap();
     assert!(result.logged_out_on_server);
     assert_eq!(
-        fake.requests.borrow()[0]["headers"],
+        fake.requests.lock().unwrap()[0]["headers"],
         json!([["x-line-access", "LIVE"]])
     );
 }

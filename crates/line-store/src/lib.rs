@@ -158,9 +158,6 @@ impl Store {
         if config::forget(self, mid)? {
             removed.push("configurations");
         }
-        if self.counters(mid).forget()? {
-            removed.push("counters");
-        }
         if self.messages(mid).forget()? {
             removed.push("local_db");
         }

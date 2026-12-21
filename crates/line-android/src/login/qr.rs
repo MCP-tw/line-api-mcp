@@ -6,8 +6,9 @@ use line_store::{Store, Tokens};
 use serde_json::{json, Map, Value};
 
 use super::keychain::{unwrap_key_chain, CurveKey};
-use super::{int, json_value, last, text, value_text, Error, Result, Rpc};
+use super::{int, json_value, last, text, value_text, Error, Result};
 use crate::config::{AndroidTabletDevice, DEVICE_TYPE, SQR_LP_PATH, SQR_PATH};
+use crate::session::Rpc;
 use crate::transport::NativeError;
 
 pub const DEFAULT_POLL_INTERVAL: i64 = 120;
@@ -192,11 +193,11 @@ impl<'a, R: Rpc> QrLogin<'a, R> {
     }
 
     fn qr_code_login_v2(&self, session: &str, nonce: Option<&str>) -> Result<Fields> {
-        let device = self.rpc.device();
+        let config = self.rpc.config();
         let mut fields = vec![
             (1, ThriftValue::String(session.into())),
-            (2, ThriftValue::String(device.system_name().into())),
-            (3, ThriftValue::String(device.model_name().into())),
+            (2, ThriftValue::String(config.model.clone())),
+            (3, ThriftValue::String(config.model.clone())),
             (
                 4,
                 ThriftValue::Bool(AndroidTabletDevice::AUTO_LOGIN_REQUIRED),
@@ -252,7 +253,7 @@ impl<'a, R: Rpc> QrLogin<'a, R> {
             .save_token_v3(&saved, (!mid.is_empty()).then_some(mid.as_str()))?;
         self.store.save_tokens(&Tokens {
             device_type: Some(DEVICE_TYPE.into()),
-            app: Some(self.rpc.device().app_name()),
+            app: Some(self.rpc.config().app_name()),
             login_at: Some(now_secs()),
             ..tokens
         })?;

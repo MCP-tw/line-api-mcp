@@ -107,7 +107,9 @@ fn process() {
 
     let out = binary(&home, &["--transport", "ws"], &[]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&out.stderr).replace("line-mcp", PROG);
+    let stderr = String::from_utf8_lossy(&out.stderr)
+        .replace("line-mcp.exe", PROG)
+        .replace("line-mcp", PROG);
     let want = fx["bad_transport_arg"]["stderr"].as_str().unwrap();
     assert_eq!(stderr.trim().lines().last(), want.lines().last());
 

@@ -104,6 +104,7 @@ impl Rpc for Replay {
         method: &str,
         params: &Params,
         headers: &[(&str, &str)],
+        _timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
         let body = self.post(
             path,
@@ -436,6 +437,19 @@ fn expected_kind(kind: &str) -> &str {
     }
 }
 
+fn platform_names(op: &str, want: &Value) -> Value {
+    match want {
+        Value::Array(names) if op == "safe" && cfg!(windows) => names
+            .iter()
+            .map(|n| match n.as_str() {
+                Some(n) if n.len() == 120 => json!(&n[..80]),
+                _ => n.clone(),
+            })
+            .collect(),
+        _ => want.clone(),
+    }
+}
+
 fn key_order(path: &str, got: &Value, want: &Value) {
     match (got, want) {
         (Value::Object(g), Value::Object(w)) => {
@@ -507,6 +521,7 @@ fn run_case(name: &str) {
         };
         match (step.get("result"), step.get("error")) {
             (Some(want), _) => {
+                let want = &platform_names(op, want);
                 assert_eq!(&got["result"], want, "{at}: {got}");
                 key_order(&at, &got["result"], want);
             }
