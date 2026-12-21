@@ -1,6 +1,7 @@
-use std::io;
+use std::io::{self, Read};
 use std::time::Duration;
 
+use flate2::read::MultiGzDecoder;
 use line_android::config::AndroidConfig;
 use line_android::transport::h2::H2Client;
 use line_android::transport::Response;
@@ -23,6 +24,19 @@ impl Http for H2Client {
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> io::Result<Response> {
         H2Client::get(self, url, headers, Some(TIMEOUT))
     }
+}
+
+fn get(http: &dyn Http, url: &str, user_agent: &str) -> io::Result<Response> {
+    let mut r = http.get(url, &request_headers(user_agent))?;
+    let gzipped = r
+        .header("content-encoding")
+        .is_some_and(|v| v.split(',').any(|c| c.trim().eq_ignore_ascii_case("gzip")));
+    if gzipped {
+        let mut out = Vec::new();
+        MultiGzDecoder::new(r.content.as_slice()).read_to_end(&mut out)?;
+        r.content = out;
+    }
+    Ok(r)
 }
 
 pub fn client() -> H2Client {
@@ -124,8 +138,7 @@ pub fn fetch_product_info(
 ) -> Result<ProductInfo> {
     let url = meta_url(package_id, version, sticker_hash)?;
     let ua = config.user_agent();
-    let r = http
-        .get(&url, &request_headers(&ua))
+    let r = get(http, &url, &ua)
         .map_err(|_| Error::Lookup("package info not available (HTTPError)".into()))?;
     if !(200..300).contains(&r.status) {
         return Err(Error::Lookup(format!(
@@ -177,7 +190,7 @@ pub fn fetch(
     let ua = user_agent(config);
     let mut last = String::new();
     for _ in 0..TRIES {
-        match http.get(&url, &request_headers(&ua)) {
+        match get(http, &url, &ua) {
             Ok(r) if r.status == 200 && !r.content.is_empty() => return Ok((r.content, animated)),
             Ok(r) => {
                 last = format!("HTTP {}", r.status);

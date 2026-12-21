@@ -715,6 +715,7 @@ name = "line-sdk"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "flate2",
  "hex",
  "line-android",
  "line-core",
