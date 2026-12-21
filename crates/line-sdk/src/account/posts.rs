@@ -29,8 +29,8 @@ impl Account {
         out
     }
 
-    pub fn create_post(&self, chat_id: Option<&str>, text: &str) -> Result<Value> {
-        let home = self.home(chat_id);
+    pub fn create_post(&self, chat_id: &str, text: &str) -> Result<Value> {
+        let home = required(chat_id, "chat_id")?;
         let text = required(text, "text")?;
         self.pacer.before_send(&home, &text);
         let res = self.talk.create_post(&home, &text)?;

@@ -172,7 +172,7 @@ pub enum Call {
         text: String,
     },
     CreatePost {
-        chat_id: Option<String>,
+        chat_id: String,
         text: String,
     },
     UpdatePost {
@@ -202,7 +202,7 @@ pub enum Call {
         address: Option<String>,
     },
     ListAlbums {
-        chat_id: String,
+        chat_id: Option<String>,
         cursor: Option<String>,
     },
     GetAlbumPhotos {

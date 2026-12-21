@@ -20,6 +20,7 @@ pub enum LegyService {
     Note,
     MyHome,
     SquareNote,
+    Timeline,
     Album,
 }
 
@@ -37,13 +38,14 @@ impl LegyService {
             Self::Note => "note",
             Self::MyHome => "myhome",
             Self::SquareNote => "square note",
+            Self::Timeline => "timeline",
             Self::Album => "album",
         }
     }
 
     pub fn prefix(self) -> &'static str {
         match self {
-            Self::Note => "/ext/note/nt",
+            Self::Note | Self::Timeline => "/ext/note/nt",
             Self::MyHome => "/mh",
             Self::SquareNote => "/sn",
             Self::Album => "/ext/album",
@@ -53,8 +55,7 @@ impl LegyService {
     pub fn channel_id(self) -> &'static str {
         match self {
             Self::Note => "1655599932",
-            Self::MyHome => "1341209850",
-            Self::SquareNote => "1657618623",
+            Self::MyHome | Self::SquareNote | Self::Timeline => "1341209850",
             Self::Album => "1375220249",
         }
     }

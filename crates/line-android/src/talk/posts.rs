@@ -40,7 +40,7 @@ impl Talk {
 
     pub fn create_post(&self, home_id: &str, text: &str) -> Result<Map<String, Value>> {
         require(home_id, "homeId")?;
-        if home_id.starts_with('u') && home_id != self.mid() {
+        if home_id.starts_with('u') {
             return Err(LineError::new("Not support oto").into());
         }
         let query = urlencode(&[("homeId", home_id), ("sourceType", "TIMELINE")]);
@@ -134,7 +134,7 @@ impl Talk {
         let body = json!({"sourceType": "TIMELINE", "likeType": like_type, "contentId": post_id});
         self.legy_api(
             "likePost",
-            LegyService::Note,
+            LegyService::Timeline,
             &format!("/api/v57/like/create.json?{query}"),
             Method::Post(Some(&body)),
             &[],

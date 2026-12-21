@@ -29,11 +29,16 @@ fn reply(chat: &str, extra: Value, result: Map<String, Value>) -> Value {
 }
 
 impl Account {
-    pub fn list_albums(&self, chat_id: &str, cursor: Option<&str>) -> Result<Value> {
-        let chat = required(chat_id, "chat_id")?;
+    pub fn list_albums(&self, chat_id: Option<&str>, cursor: Option<&str>) -> Result<Value> {
         self.pacer.before_action();
-        let res = self.talk.list_albums(&chat, trimmed(cursor))?;
-        Ok(reply(&chat, json!({}), res))
+        let mut res = self.talk.list_albums(trimmed(cursor))?;
+        let chat = trimmed(chat_id);
+        if let (Some(chat), Some(Value::Array(albums))) = (chat, res.get_mut("albums")) {
+            albums.retain(|a| a.get("chatId").and_then(Value::as_str) == Some(chat));
+        }
+        let mut out = json!({"chat_id": chat});
+        out["result"] = Value::Object(res);
+        Ok(out)
     }
 
     pub fn get_album_photos(
@@ -137,10 +142,7 @@ impl Account {
         let album = required(album_id, "album_id")?;
         let oid = required(oid, "oid")?;
         self.pacer.before_action();
-        let token = self.talk.album_token()?;
-        let data = self
-            .media
-            .download_album_photo(&chat, &album, &token, &oid, false)?;
+        let data = self.talk.download_album_photo(&chat, &album, &oid, false)?;
         let mut info = Map::new();
         info.insert("album_id".into(), album.into());
         info.insert("oid".into(), oid.clone().into());

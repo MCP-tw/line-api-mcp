@@ -198,7 +198,6 @@ fn linejs_post_tools() {
     let (out, calls) = run_tools(
         table,
         &[
-            ("line_create_post", json!({"text": "hi"})),
             ("line_create_post", json!({"chat_id": "c1", "text": "hi"})),
             (
                 "line_update_post",
@@ -215,7 +214,6 @@ fn linejs_post_tools() {
     assert_eq!(
         Value::Array(calls),
         json!([
-            {"method": "create_post", "args": {"chat_id": null, "text": "hi"}},
             {"method": "create_post", "args": {"chat_id": "c1", "text": "hi"}},
             {"method": "update_post", "args": {"chat_id": "c1", "post_id": "9", "text": "new"}},
             {"method": "delete_post", "args": {"chat_id": null, "post_id": "9"}},
@@ -223,7 +221,7 @@ fn linejs_post_tools() {
             {"method": "share_post", "args": {"chat_id": null, "post_id": "9", "to_chat_id": "u2"}},
         ])
     );
-    assert_eq!(out.len(), 7);
+    assert_eq!(out.len(), 6);
     assert!(out[1..].iter().all(|o| o["result"]["isError"] == false));
 }
 

@@ -1171,20 +1171,12 @@
       "openWorldHint": true,
       "readOnlyHint": false
     },
-    "description": "Create a text post (Android login only) on a group's (C...) or room's (R...) posts, or on the\n    user's own timeline when chat_id is omitted. Other 1:1 chats (U...) are refused.\n\n    This publishes a real post from the user's account: ALWAYS confirm the chat and exact text with\n    the user first before calling. Not idempotent: never retry blindly. Never use for auto-reply.\n    ",
+    "description": "Create a text post (Android login only) on a group's (C...) or room's (R...) posts.\n    1:1 chats (U...) are refused.\n\n    This publishes a real post from the user's account: ALWAYS confirm the chat and exact text with\n    the user first before calling. Not idempotent: never retry blindly. Never use for auto-reply.\n    ",
     "inputSchema": {
       "properties": {
         "chat_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Chat Id"
+          "title": "Chat Id",
+          "type": "string"
         },
         "text": {
           "title": "Text",
@@ -1192,6 +1184,7 @@
         }
       },
       "required": [
+        "chat_id",
         "text"
       ],
       "type": "object",
@@ -1363,12 +1356,20 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "List the photo albums of a group (C...), room (R...) or 1:1 chat (Android login only).\n\n    Returns the album API's result as is (albums with their id, title, photo count and cover).\n    Pass the returned next cursor as cursor to read the next page.\n    ",
+    "description": "List the user's photo albums across chats (Android login only); chat_id keeps only that\n    chat's albums.\n\n    Returns the album API's result (albums with albumId, chatId, title, photoCount).\n    Pass the returned next cursor as cursor to read the next page.\n    ",
     "inputSchema": {
       "properties": {
         "chat_id": {
-          "title": "Chat Id",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
         },
         "cursor": {
           "anyOf": [
@@ -1383,9 +1384,7 @@
           "title": "Cursor"
         }
       },
-      "required": [
-        "chat_id"
-      ],
+      "required": [],
       "type": "object",
       "title": "line_list_albumsArguments"
     },

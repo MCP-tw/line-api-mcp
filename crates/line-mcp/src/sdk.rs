@@ -255,7 +255,7 @@ impl Account for line_sdk::Account {
                 post_id,
                 text,
             } => self.comment_note(chat_id, post_id, text),
-            Call::CreatePost { chat_id, text } => self.create_post(chat_id.as_deref(), text),
+            Call::CreatePost { chat_id, text } => self.create_post(chat_id, text),
             Call::UpdatePost {
                 chat_id,
                 post_id,
@@ -285,7 +285,9 @@ impl Account for line_sdk::Account {
                 title.as_deref(),
                 address.as_deref(),
             ),
-            Call::ListAlbums { chat_id, cursor } => self.list_albums(chat_id, cursor.as_deref()),
+            Call::ListAlbums { chat_id, cursor } => {
+                self.list_albums(chat_id.as_deref(), cursor.as_deref())
+            }
             Call::GetAlbumPhotos {
                 chat_id,
                 album_id,

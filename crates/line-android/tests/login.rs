@@ -547,7 +547,7 @@ fn email_login_follows_linejs() {
     assert_eq!(field(&first, 6), Some(bin("")));
     assert_eq!(field(&first, 7), Some(bin("ANDROIDSECONDARY")));
     assert_eq!(field(&first, 11), Some(ThriftValue::I32(1)));
-    assert_eq!(field(&first, 12), Some(bin("SM-X710")));
+    assert_eq!(field(&first, 12), Some(bin("System Product Name")));
     let Some(ThriftValue::Binary(credentials)) = field(&first, 4) else {
         panic!("no credentials");
     };
@@ -579,11 +579,13 @@ fn email_login_follows_linejs() {
     assert_eq!(
         sent[2].header_names(),
         [
+            "accept",
             "user-agent",
             "x-line-application",
             "x-line-access",
             "x-lal",
             "x-lpv",
+            "x-lhm",
             "accept-encoding"
         ]
     );

@@ -228,7 +228,7 @@ impl<'a, R: Rpc> EmailLogin<'a, R> {
         fields.extend([
             (10, ThriftValue::Binary(secret.to_vec())),
             (11, ThriftValue::I32(1)),
-            (12, s(&self.rpc.config().model)),
+            (12, s("System Product Name")),
         ]);
         let value = self.rpc.call(
             REGISTRATION_PATH,
@@ -249,11 +249,13 @@ impl<'a, R: Rpc> EmailLogin<'a, R> {
         let url = format!("{}{E2EE_LOGIN_PATH}", config.host);
         let (ua, app, lal) = (config.user_agent(), config.app_name(), config.lal(None));
         let headers = [
+            ("accept", "application/x-thrift"),
             ("user-agent", ua.as_str()),
             ("x-line-application", app.as_str()),
             ("x-line-access", verifier),
             ("x-lal", lal.as_str()),
             ("x-lpv", "1"),
+            ("x-lhm", "GET"),
             ("accept-encoding", "gzip"),
         ];
         let timeout = Duration::from_secs(AndroidTabletDevice::PIN_POLL_TIMEOUT + 10);

@@ -11,7 +11,6 @@ use super::{Media, MediaError};
 use crate::talk::AlbumPhoto;
 
 const IMAGE_SID: &str = "a";
-const VIDEO_SID: &str = "v";
 
 fn md5_hex(data: &[u8]) -> String {
     hex::encode(Md5::digest(data))
@@ -115,35 +114,5 @@ impl Media {
             height,
             duration_ms: 0,
         })
-    }
-
-    pub fn download_album_photo(
-        &self,
-        chat: &str,
-        album_id: &str,
-        channel_token: &str,
-        oid: &str,
-        video: bool,
-    ) -> Result<Vec<u8>> {
-        if oid.is_empty() || oid.contains(['/', '?', '#']) || oid == "." || oid == ".." {
-            return Err(MediaError::Invalid("invalid album object id".into()));
-        }
-        let config = self.session.rpc().config();
-        let headers = [
-            pair("user-agent", config.note_user_agent(None)),
-            pair("x-line-channeltoken", channel_token),
-            pair("x-line-application", config.app_name()),
-            pair("x-line-album", album_id),
-            pair("x-line-mid", chat),
-        ];
-        let sid = if video { VIDEO_SID } else { IMAGE_SID };
-        let r = self.http_request("GET", &album_url(sid, oid), &headers, &[])?;
-        if r.status != 200 {
-            return Err(MediaError::Failed(format!(
-                "album download failed: HTTP {}",
-                r.status
-            )));
-        }
-        Ok(r.content)
     }
 }

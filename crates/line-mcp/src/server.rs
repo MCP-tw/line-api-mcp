@@ -390,7 +390,7 @@ impl Server {
                 text: s("text"),
             }),
             "line_create_post" => json_call(Call::CreatePost {
-                chat_id: opt("chat_id"),
+                chat_id: s("chat_id"),
                 text: s("text"),
             }),
             "line_update_post" => json_call(Call::UpdatePost {
@@ -420,7 +420,7 @@ impl Server {
                 address: opt("address"),
             }),
             "line_list_albums" => json_call(Call::ListAlbums {
-                chat_id: s("chat_id"),
+                chat_id: opt("chat_id"),
                 cursor: opt("cursor"),
             }),
             "line_get_album_photos" => json_call(Call::GetAlbumPhotos {

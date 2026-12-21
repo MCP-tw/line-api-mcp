@@ -35,31 +35,79 @@ fn headers(body: Option<&str>) -> Vec<(String, String)> {
 }
 
 #[test]
-fn list_albums_and_photos() {
+fn list_albums_and_photos_like_linejs() {
     let a = account(vec![
-        Reply::ok(json!({"items": [{"id": 7, "title": "trip"}]})),
-        Reply::ok(json!({"items": []})),
-        Reply::ok(json!({"items": []})),
+        Reply::ok(json!({"albums": [{"albumId": "7", "chatId": GROUP, "title": "trip"}]})),
+        Reply::ok(json!({"photos": []})),
+        Reply::ok(json!({"photos": []})),
     ]);
     let talk = a.talk();
-    let albums = talk.list_albums(GROUP, None).unwrap();
-    assert_eq!(albums["items"][0]["title"], "trip");
+    let albums = talk.list_albums(None).unwrap();
+    assert_eq!(albums["albums"][0]["title"], "trip");
     talk.list_album_photos(GROUP, "7", None).unwrap();
     talk.list_album_photos(GROUP, "7", Some("next 1")).unwrap();
     let sent = a.rpc.sent();
-    assert_eq!(sent[0].kind, "get");
-    assert_eq!(sent[0].target, format!("{BASE}/albums"));
-    assert_eq!(sent[0].headers, headers(None));
+    let base = "https://legy.line-apps.com/ext/album";
+    assert_eq!(sent[0].kind, "post");
+    assert!(sent[0].body.is_empty());
+    assert_eq!(
+        sent[0].target,
+        format!("{base}/moa/v2/albums?cursor=&orderBy=createTimeDesc&include=")
+    );
+    let mut list = legy_headers(ALBUM, &[("accept", "application/json")]);
+    list.push(("content-length".into(), "0".into()));
+    assert_eq!(sent[0].headers, list);
     assert_eq!(
         sent[1].target,
-        format!("{BASE}/albums/7/photos?pageSize=100&orderBy=createTimeDesc&include=all")
+        format!("{base}/api/v6/albums/7/photos?cursor=&pageSize=100&orderBy=createTimeDesc&include=all&filterType=")
     );
+    let mut photos = legy_headers(
+        ALBUM,
+        &[("accept", "application/json"), ("x-line-chat-id", GROUP)],
+    );
+    photos.push(("content-length".into(), "0".into()));
+    assert_eq!(sent[1].headers, photos);
+    assert!(sent[2].target.contains("cursor=next+1&pageSize=100"));
+}
+
+#[test]
+fn download_album_photo_like_linejs() {
+    let a = account(vec![Reply::Http(200, Vec::new(), b"JPG".to_vec())]);
+    let data = a
+        .talk()
+        .download_album_photo(GROUP, "9", "abc.25121719", false)
+        .unwrap();
+    assert_eq!(data, b"JPG");
+    let sent = &a.rpc.sent()[0];
+    let config = AndroidConfig::default();
+    assert_eq!(sent.kind, "post");
     assert_eq!(
-        sent[2].target,
-        format!(
-            "{BASE}/albums/7/photos?cursor=next+1&pageSize=100&orderBy=createTimeDesc&include=all"
-        )
+        sent.target,
+        "https://legy.line-apps.com/oa/r/album/a/abc.25121719"
     );
+    let want: Vec<(String, String)> = [
+        ("accept", "application/x-thrift".to_string()),
+        ("user-agent", config.user_agent()),
+        ("x-line-application", config.app_name()),
+        ("content-type", "application/x-thrift".into()),
+        ("x-lal", config.lal(None)),
+        ("x-lpv", "1".into()),
+        ("x-lhm", "GET".into()),
+        ("accept-encoding", "gzip".into()),
+        ("x-line-access", "TOKEN".into()),
+        ("x-line-channeltoken", format!("CT-{ALBUM}")),
+        ("x-line-album", "9".into()),
+        ("x-line-mid", GROUP.into()),
+        ("content-length", "0".into()),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v))
+    .collect();
+    assert_eq!(sent.headers, want);
+    assert!(a
+        .talk()
+        .download_album_photo(GROUP, "9", "..", false)
+        .is_err());
 }
 
 #[test]
@@ -111,7 +159,7 @@ fn album_ids_are_checked() {
     let a = account(Vec::new());
     let talk = a.talk();
     assert!(talk.rename_album(GROUP, "..", "x").is_err());
-    assert!(talk.list_albums("", None).is_err());
+    assert!(talk.list_album_photos("", "7", None).is_err());
     assert!(a.rpc.sent().is_empty());
 }
 
@@ -265,43 +313,4 @@ fn upload_album_photo() {
         })
     );
     assert_eq!(&body[..2], [0xff, 0xd8]);
-}
-
-#[test]
-fn download_album_photo() {
-    let a = account(Vec::new());
-    let (media, sent) = media(
-        &a,
-        vec![
-            b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nJPG".to_vec(),
-            b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec(),
-        ],
-    );
-    let data = media
-        .download_album_photo(GROUP, "9", "CT-album", "abc.25121719", false)
-        .unwrap();
-    assert_eq!(data, b"JPG");
-    let config = AndroidConfig::default();
-    let (start, headers, _) = split(&sent.lock().unwrap()[0]);
-    assert_eq!(start, "GET /r/album/a/abc.25121719 HTTP/1.1");
-    let host = ("Host".to_string(), "obs.line-apps.com".to_string());
-    let want: Vec<(String, String)> = [
-        ("user-agent", config.note_user_agent(None)),
-        ("x-line-channeltoken", "CT-album".into()),
-        ("x-line-application", config.app_name()),
-        ("x-line-album", "9".into()),
-        ("x-line-mid", GROUP.into()),
-    ]
-    .into_iter()
-    .map(|(k, v)| (k.to_string(), v))
-    .collect();
-    assert_eq!(headers[0], host);
-    assert_eq!(headers[1..], want[..]);
-    let err = media
-        .download_album_photo(GROUP, "9", "CT-album", "gone", false)
-        .unwrap_err();
-    assert!(err.to_string().contains("HTTP 404"));
-    assert!(media
-        .download_album_photo(GROUP, "9", "CT-album", "../x", false)
-        .is_err());
 }
