@@ -6,7 +6,7 @@
 
 發現可能洩漏 token、端對端加密金鑰或訊息內容，或讓他人操作帳號的問題時，**請不要開公開 issue**。
 
-請透過 GitHub 的 [Private vulnerability reporting](https://github.com/MCP-tw/line-api-mcp/security/advisories/new) 私下回報，並附上：
+請透過 GitHub 的 [Private vulnerability reporting](https://github.com/MCP-tw/line-mcp/security/advisories/new) 私下回報，並附上：
 
 - 受影響的版本與平台（macOS arm64 / x86_64、Windows x64）
 - 重現步驟

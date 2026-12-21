@@ -2,7 +2,7 @@ THIRD-PARTY SOFTWARE NOTICES
 
 line-mcp statically links the components below. Most Rust crates it is built from are
 licensed under MIT and/or Apache-2.0; the others are listed here with their licences.
-The full list of crates and versions is in Cargo.lock at https://github.com/MCP-tw/line-api-mcp.
+The full list of crates and versions is in Cargo.lock at https://github.com/MCP-tw/line-mcp.
 
 ================================================================================
 SQLCipher

@@ -10,7 +10,7 @@ A LINE client and MCP server, written in Rust, that runs as a LINE for Android t
 
 ### Claude Desktop
 
-Download the `.mcpb` for your platform from [Releases](https://github.com/MCP-tw/line-api-mcp/releases) and open it with Claude Desktop.
+Download the `.mcpb` for your platform from [Releases](https://github.com/MCP-tw/line-mcp/releases) and open it with Claude Desktop.
 
 | Platform | File |
 |---|---|

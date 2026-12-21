@@ -6,7 +6,7 @@ English | [繁體中文](SECURITY.zh-TW.md)
 
 If you find an issue that could leak tokens, end-to-end encryption keys, or message contents, or let someone else operate an account, **do not open a public issue**.
 
-Report it privately through GitHub [Private vulnerability reporting](https://github.com/MCP-tw/line-api-mcp/security/advisories/new) and include:
+Report it privately through GitHub [Private vulnerability reporting](https://github.com/MCP-tw/line-mcp/security/advisories/new) and include:
 
 - Affected version and platform (macOS arm64 / x86_64, Windows x64)
 - Steps to reproduce

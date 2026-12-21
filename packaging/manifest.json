@@ -6,13 +6,13 @@
   "description": "Read and send LINE messages, stickers, media, group notes, and announcements from Claude Desktop.",
   "author": {
     "name": "CH-Chang",
-    "url": "https://github.com/MCP-tw/line-api-mcp"
+    "url": "https://github.com/MCP-tw/line-mcp"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/MCP-tw/line-api-mcp"
+    "url": "https://github.com/MCP-tw/line-mcp"
   },
-  "homepage": "https://github.com/MCP-tw/line-api-mcp",
+  "homepage": "https://github.com/MCP-tw/line-mcp",
   "license": "MIT",
   "server": {
     "type": "binary",

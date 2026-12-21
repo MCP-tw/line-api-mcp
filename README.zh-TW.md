@@ -10,7 +10,7 @@
 
 ### Claude Desktop
 
-從 [Releases](https://github.com/MCP-tw/line-api-mcp/releases) 下載對應平台的 `.mcpb`，用 Claude Desktop 開啟即可安裝。
+從 [Releases](https://github.com/MCP-tw/line-mcp/releases) 下載對應平台的 `.mcpb`，用 Claude Desktop 開啟即可安裝。
 
 | 平台 | 檔案 |
 |---|---|
