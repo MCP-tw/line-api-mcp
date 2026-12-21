@@ -1357,5 +1357,243 @@
       "title": "line_share_postArguments"
     },
     "name": "line_share_post"
+  },
+  {
+    "annotations": {
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "List the photo albums of a group (C...), room (R...) or 1:1 chat (Android login only).\n\n    Returns the album API's result as is (albums with their id, title, photo count and cover).\n    Pass the returned next cursor as cursor to read the next page.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        }
+      },
+      "required": [
+        "chat_id"
+      ],
+      "type": "object",
+      "title": "line_list_albumsArguments"
+    },
+    "name": "line_list_albums"
+  }
+,
+  {
+    "annotations": {
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "List the photos of one album in a chat (Android login only), newest first, 100 per page.\n\n    album_id comes from line_list_albums. Each photo has an oid that line_get_album_photo opens.\n    Pass the returned next cursor as cursor to read the next page.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        }
+      },
+      "required": [
+        "chat_id",
+        "album_id"
+      ],
+      "type": "object",
+      "title": "line_get_album_photosArguments"
+    },
+    "name": "line_get_album_photos"
+  }
+,
+  {
+    "annotations": {
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "description": "Open one album photo (Android login only) and show it. save=true also writes it to\n    ~/Downloads/LINE/<chat>/album/. oid comes from line_get_album_photos.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        },
+        "oid": {
+          "title": "Oid",
+          "type": "string"
+        },
+        "save": {
+          "default": false,
+          "title": "Save",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "chat_id",
+        "album_id",
+        "oid"
+      ],
+      "type": "object",
+      "title": "line_get_album_photoArguments"
+    },
+    "name": "line_get_album_photo"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Create an empty photo album in a chat (Android login only). Members of the chat see it.\n\n    This really creates the album from the user's account: confirm the chat and the title with the\n    user first. Not idempotent: never retry blindly.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chat_id",
+        "title"
+      ],
+      "type": "object",
+      "title": "line_create_albumArguments"
+    },
+    "name": "line_create_album"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Rename a photo album in a chat (Android login only).\n\n    Members of the chat see the change: confirm the album and the new title with the user first.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chat_id",
+        "album_id",
+        "title"
+      ],
+      "type": "object",
+      "title": "line_rename_albumArguments"
+    },
+    "name": "line_rename_album"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Delete a photo album and all its photos from a chat for every member (Android login only).\n\n    This cannot be undone: ALWAYS confirm the chat and the album with the user first.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chat_id",
+        "album_id"
+      ],
+      "type": "object",
+      "title": "line_delete_albumArguments"
+    },
+    "name": "line_delete_album"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Upload 1 to 20 local images into an existing album of a chat (Android login only), like picking\n    photos in the album's add button. Images are sent at standard quality (max 1280x1280, JPEG).\n\n    This really uploads from the user's account and members see the photos: confirm the chat, the\n    album and the files with the user first. Not idempotent.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "album_id": {
+          "title": "Album Id",
+          "type": "string"
+        },
+        "file_paths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "File Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "chat_id",
+        "album_id",
+        "file_paths"
+      ],
+      "type": "object",
+      "title": "line_add_album_photosArguments"
+    },
+    "name": "line_add_album_photos"
   }
 ]

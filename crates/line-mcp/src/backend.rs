@@ -194,6 +194,39 @@ pub enum Call {
         post_id: String,
         to_chat_id: String,
     },
+    ListAlbums {
+        chat_id: String,
+        cursor: Option<String>,
+    },
+    GetAlbumPhotos {
+        chat_id: String,
+        album_id: String,
+        cursor: Option<String>,
+    },
+    GetAlbumPhoto {
+        chat_id: String,
+        album_id: String,
+        oid: String,
+        save: bool,
+    },
+    CreateAlbum {
+        chat_id: String,
+        title: String,
+    },
+    RenameAlbum {
+        chat_id: String,
+        album_id: String,
+        title: String,
+    },
+    DeleteAlbum {
+        chat_id: String,
+        album_id: String,
+    },
+    AddAlbumPhotos {
+        chat_id: String,
+        album_id: String,
+        file_paths: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

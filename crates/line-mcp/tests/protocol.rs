@@ -11,12 +11,19 @@ use line_mcp::watch::CHANNEL_METHOD;
 use serde_json::{json, Value};
 
 const FAKE_PID: u32 = 0x7fff_fff0;
-const LINEJS_TOOLS: [&str; 5] = [
+const ADDED_TOOLS: &[&str] = &[
     "line_create_post",
     "line_update_post",
     "line_delete_post",
     "line_like_post",
     "line_share_post",
+    "line_list_albums",
+    "line_get_album_photos",
+    "line_get_album_photo",
+    "line_create_album",
+    "line_rename_album",
+    "line_delete_album",
+    "line_add_album_photos",
 ];
 
 fn normalize(line: &str) -> Value {
@@ -25,7 +32,7 @@ fn normalize(line: &str) -> Value {
         .pointer_mut("/result/tools")
         .and_then(Value::as_array_mut)
     {
-        tools.retain(|t| !LINEJS_TOOLS.contains(&t["name"].as_str().unwrap_or_default()));
+        tools.retain(|t| !ADDED_TOOLS.contains(&t["name"].as_str().unwrap_or_default()));
     }
     if let Some(blocks) = value
         .pointer_mut("/result/content")
@@ -215,5 +222,73 @@ fn linejs_post_tools() {
         ])
     );
     assert_eq!(out.len(), 7);
+    assert!(out[1..].iter().all(|o| o["result"]["isError"] == false));
+}
+
+#[test]
+fn album_tools() {
+    let _env = isolate();
+    for name in [
+        "line_create_album",
+        "line_rename_album",
+        "line_delete_album",
+        "line_add_album_photos",
+    ] {
+        let description = line_mcp::tools::find(name).unwrap()["description"]
+            .as_str()
+            .unwrap()
+            .to_lowercase();
+        assert!(description.contains("confirm"), "{name}");
+    }
+    let ok = json!({"return": {"ok": true}});
+    let table = json!({
+        "list_albums": ok, "get_album_photos": ok, "create_album": ok, "rename_album": ok,
+        "delete_album": ok, "add_album_photos": ok,
+        "get_album_photo": {"return": {"oid": "o1", "inline_image": true, "data_b64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}},
+    });
+    let (out, calls) = run_tools(
+        table,
+        &[
+            ("line_list_albums", json!({"chat_id": "c1"})),
+            (
+                "line_get_album_photos",
+                json!({"chat_id": "c1", "album_id": "7", "cursor": "n"}),
+            ),
+            (
+                "line_get_album_photo",
+                json!({"chat_id": "c1", "album_id": "7", "oid": "o1"}),
+            ),
+            (
+                "line_create_album",
+                json!({"chat_id": "c1", "title": "trip"}),
+            ),
+            (
+                "line_rename_album",
+                json!({"chat_id": "c1", "album_id": "7", "title": "trip 2"}),
+            ),
+            (
+                "line_delete_album",
+                json!({"chat_id": "c1", "album_id": "7"}),
+            ),
+            (
+                "line_add_album_photos",
+                json!({"chat_id": "c1", "album_id": "7", "file_paths": ["/a.jpg"]}),
+            ),
+        ],
+    );
+    assert_eq!(
+        Value::Array(calls),
+        json!([
+            {"method": "list_albums", "args": {"chat_id": "c1", "cursor": null}},
+            {"method": "get_album_photos", "args": {"chat_id": "c1", "album_id": "7", "cursor": "n"}},
+            {"method": "get_album_photo", "args": {"chat_id": "c1", "album_id": "7", "oid": "o1", "save": false}},
+            {"method": "create_album", "args": {"chat_id": "c1", "title": "trip"}},
+            {"method": "rename_album", "args": {"chat_id": "c1", "album_id": "7", "title": "trip 2"}},
+            {"method": "delete_album", "args": {"chat_id": "c1", "album_id": "7"}},
+            {"method": "add_album_photos", "args": {"chat_id": "c1", "album_id": "7", "file_paths": ["/a.jpg"]}},
+        ])
+    );
+    let photo = &out[3]["result"]["content"];
+    assert_eq!(photo[1]["type"], "image");
     assert!(out[1..].iter().all(|o| o["result"]["isError"] == false));
 }

@@ -261,6 +261,35 @@ impl Account for line_sdk::Account {
                 post_id,
                 to_chat_id,
             } => self.share_post(chat_id.as_deref(), post_id, to_chat_id),
+            Call::ListAlbums { chat_id, cursor } => self.list_albums(chat_id, cursor.as_deref()),
+            Call::GetAlbumPhotos {
+                chat_id,
+                album_id,
+                cursor,
+            } => self.get_album_photos(chat_id, album_id, cursor.as_deref()),
+            Call::GetAlbumPhoto {
+                chat_id,
+                album_id,
+                oid,
+                save,
+            } => {
+                return self
+                    .get_album_photo(chat_id, album_id, oid, *save)
+                    .map(blob)
+                    .map_err(error);
+            }
+            Call::CreateAlbum { chat_id, title } => self.create_album(chat_id, title),
+            Call::RenameAlbum {
+                chat_id,
+                album_id,
+                title,
+            } => self.rename_album(chat_id, album_id, title),
+            Call::DeleteAlbum { chat_id, album_id } => self.delete_album(chat_id, album_id),
+            Call::AddAlbumPhotos {
+                chat_id,
+                album_id,
+                file_paths,
+            } => self.add_album_photos(chat_id, album_id, file_paths),
         };
         value.map(Reply::from).map_err(error)
     }

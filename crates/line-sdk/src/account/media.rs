@@ -20,7 +20,7 @@ pub struct Blob {
     pub data: Vec<u8>,
 }
 
-fn expand(path: &str) -> PathBuf {
+pub(super) fn expand(path: &str) -> PathBuf {
     match path.strip_prefix("~") {
         Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => dirs_home().map_or_else(
             || PathBuf::from(path),
@@ -36,7 +36,7 @@ fn dirs_home() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-fn read_file(path: &Path, suffix: bool) -> Result<Vec<u8>> {
+pub(super) fn read_file(path: &Path, suffix: bool) -> Result<Vec<u8>> {
     let label = |m: &str| {
         if suffix {
             format!("{m}: {}", path.display())
@@ -70,7 +70,7 @@ fn check_quality(quality: &str) -> Result<()> {
     }
 }
 
-fn split_name(name: &str) -> (String, String) {
+pub(super) fn split_name(name: &str) -> (String, String) {
     let file = Path::new(name)
         .file_name()
         .map(|f| f.to_string_lossy().into_owned())
@@ -82,7 +82,7 @@ fn split_name(name: &str) -> (String, String) {
 }
 
 impl Account {
-    fn download_dir(&self) -> PathBuf {
+    pub(super) fn download_dir(&self) -> PathBuf {
         if let Some(d) = &self.download_dir {
             return d.clone();
         }

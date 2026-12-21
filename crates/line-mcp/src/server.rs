@@ -407,6 +407,46 @@ impl Server {
                 post_id: s("post_id"),
                 to_chat_id: s("to_chat_id"),
             }),
+            "line_list_albums" => json_call(Call::ListAlbums {
+                chat_id: s("chat_id"),
+                cursor: opt("cursor"),
+            }),
+            "line_get_album_photos" => json_call(Call::GetAlbumPhotos {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                cursor: opt("cursor"),
+            }),
+            "line_get_album_photo" => {
+                let (info, data) = self.call(Call::GetAlbumPhoto {
+                    chat_id: s("chat_id"),
+                    album_id: s("album_id"),
+                    oid: s("oid"),
+                    save: flag("save"),
+                });
+                let mut info = object(info);
+                let inline = info
+                    .remove("inline_image")
+                    .is_some_and(|v| v.as_bool().unwrap_or(false));
+                Output::Blocks(with_image(info, data.filter(|_| inline), false))
+            }
+            "line_create_album" => json_call(Call::CreateAlbum {
+                chat_id: s("chat_id"),
+                title: s("title"),
+            }),
+            "line_rename_album" => json_call(Call::RenameAlbum {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                title: s("title"),
+            }),
+            "line_delete_album" => json_call(Call::DeleteAlbum {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+            }),
+            "line_add_album_photos" => json_call(Call::AddAlbumPhotos {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                file_paths: list("file_paths").unwrap_or_default(),
+            }),
             "line_subscribe" => {
                 let chat_ids = match &a["chat_id"] {
                     Value::String(c) => vec![c.clone()],

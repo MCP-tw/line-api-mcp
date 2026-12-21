@@ -1,3 +1,4 @@
+mod album;
 mod chats;
 mod groups;
 mod media;

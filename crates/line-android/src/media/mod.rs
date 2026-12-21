@@ -1,3 +1,4 @@
+mod album;
 mod client;
 pub mod crypto;
 mod download;
@@ -14,6 +15,7 @@ mod talk;
 pub mod video;
 pub mod voice;
 
+pub use album::{album_oid, album_params};
 pub use client::{Media, MessageRequest, Messenger, Sent};
 pub use download::{Downloaded, DOWNLOAD_MAX_BYTES};
 pub use send::PreparedImage;

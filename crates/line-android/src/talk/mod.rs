@@ -1,3 +1,4 @@
+mod album;
 mod announcements;
 mod chats;
 mod contacts;
@@ -23,6 +24,7 @@ use crate::e2ee::{E2ee, E2eeError};
 use crate::session::{self, Session};
 use crate::transport::NativeError;
 
+pub use album::AlbumPhoto;
 pub use announcements::Announcement;
 pub use contacts::{contact_from_v3, contact_status, unknown_label, MentionPart};
 pub use notes::RecallInfo;
