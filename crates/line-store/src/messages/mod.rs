@@ -1,32 +1,16 @@
 use std::collections::BTreeMap;
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Row};
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use crate::{now_ms, Error, Result, Store};
 
-pub const CHAT_TYPE: [(char, i64); 3] = [('u', 1), ('r', 2), ('c', 3)];
-pub const FULL_SYNC_CATEGORIES: [&str; 18] = [
-    "profile",
-    "extended_profile",
-    "settings",
-    "general_storage_settings",
-    "contact",
-    "group",
-    "message",
-    "announcement",
-    "chat_room_bgm",
-    "read_count",
-    "lyp_premium_user_status",
-    "ai_assistant_subscription_status",
-    "ai_subscription_status",
-    "multi_profile",
-    "premium_backup_status",
-    "message_request_box",
-    "gcs",
-    "scheduled_message",
-];
+pub use model::*;
+pub use reaction::{message_reactions, paid_reaction_json};
+
+mod model;
+mod reaction;
+
 const TABLES: [&str; 6] = [
     "sync_state",
     "full_sync",
@@ -35,177 +19,6 @@ const TABLES: [&str; 6] = [
     "uen_job",
     "reactions",
 ];
-const PREDEFINED_REACTION: [(i64, &str); 6] = [
-    (2, "nice"),
-    (3, "love"),
-    (4, "fun"),
-    (5, "amazing"),
-    (6, "sad"),
-    (7, "omg"),
-];
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct SyncState {
-    pub local_revision: i64,
-    pub global_revision: i64,
-    pub individual_revision: i64,
-    pub initial_full_sync_prepared: bool,
-    pub other_full_sync_requested: bool,
-    pub last_partial_full_syncs: BTreeMap<i64, i64>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SyncProgress {
-    pub retry: i64,
-    pub api: bool,
-}
-
-impl Default for SyncProgress {
-    fn default() -> Self {
-        Self {
-            retry: 0,
-            api: true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FullSync {
-    pub next_local_revision: i64,
-    pub trigger_reasons: Vec<i64>,
-    pub categories: Vec<String>,
-    pub requested_at: i64,
-    pub progress: BTreeMap<String, SyncProgress>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Chat {
-    pub chat_id: String,
-    pub chat_type: Option<i64>,
-    pub last_from_mid: Option<String>,
-    pub last_message: Option<String>,
-    pub last_message_id: Option<String>,
-    pub last_created_time: Option<i64>,
-    pub message_count: i64,
-    pub read_message_count: i64,
-    pub read_up: Option<String>,
-    pub is_archived: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct HistoryRow {
-    pub local_id: i64,
-    pub server_id: String,
-    pub chat_id: String,
-    pub from_mid: Option<String>,
-    pub content_type: Option<i64>,
-    pub content: Option<String>,
-    pub created_time: Option<i64>,
-    pub delivered_time: Option<i64>,
-    pub parameter: Option<String>,
-    pub message: Value,
-    pub kind: Option<String>,
-    pub status: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Reaction {
-    pub member_id: String,
-    pub reaction_time_millis: i64,
-    pub reaction_type: String,
-    pub custom_reaction: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StickerUsage {
-    pub package_id: String,
-    pub sticker_id: String,
-    pub count: i64,
-    pub last_used_ms: i64,
-}
-
-pub fn chat_id_of(message: &Value, me: &str) -> Option<String> {
-    let to = text(message.get("to")).filter(|t| !t.is_empty())?;
-    if to.starts_with(['u', 'U']) {
-        let from = text(message.get("from"));
-        return if from.as_deref() == Some(me) {
-            Some(to)
-        } else {
-            from
-        };
-    }
-    Some(to)
-}
-
-pub fn preview(message: &Value) -> String {
-    match message.get("text").and_then(Value::as_str) {
-        Some(t) if !t.is_empty() => t.to_string(),
-        _ => format!("[type {}]", int(message.get("contentType"))),
-    }
-}
-
-pub fn paid_reaction_json(
-    product_id: &str,
-    emoji_id: &str,
-    resource_type: i64,
-    version: i64,
-) -> String {
-    json!({"paidReactionType": {"productId": product_id, "emojiId": emoji_id,
-                                "resourceType": resource_type, "version": version}})
-    .to_string()
-}
-
-pub fn message_reactions(message: &Value) -> Result<Vec<Reaction>> {
-    let mut out = Vec::new();
-    for gf in message
-        .get("reactions")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        let member = text(field(gf, 1, "fromUserMid")).unwrap_or_default();
-        let at = int(field(gf, 2, "atMillis"));
-        let hf = field(gf, 3, "reactionType");
-        let predefined = hf
-            .and_then(|h| field(h, 1, "predefinedReactionType"))
-            .filter(|v| !v.is_null());
-        let paid = hf
-            .and_then(|h| field(h, 2, "paidReactionType"))
-            .filter(|v| !v.is_null());
-        if let Some(pre) = predefined {
-            let code = int(Some(pre));
-            let kind = PREDEFINED_REACTION
-                .iter()
-                .find(|(c, _)| *c == code)
-                .map(|(_, k)| *k)
-                .ok_or_else(|| {
-                    Error::Invalid(format!("unknown predefined reaction type {code}"))
-                })?;
-            out.push(Reaction {
-                member_id: member,
-                reaction_time_millis: at,
-                reaction_type: kind.into(),
-                custom_reaction: None,
-            });
-        } else if let Some(paid) = paid {
-            let rt = int(field(paid, 3, "resourceType"));
-            let custom = paid_reaction_json(
-                &text(field(paid, 1, "productId")).unwrap_or_else(|| "None".into()),
-                &text(field(paid, 2, "emojiId")).unwrap_or_else(|| "None".into()),
-                if matches!(rt, 1 | 2) { rt } else { 1 },
-                int(field(paid, 4, "version")),
-            );
-            out.push(Reaction {
-                member_id: member,
-                reaction_time_millis: at,
-                reaction_type: String::new(),
-                custom_reaction: Some(custom),
-            });
-        }
-    }
-    Ok(out)
-}
-
 pub struct Messages<'a> {
     store: &'a Store,
     mid: &'a str,
@@ -1099,14 +912,14 @@ fn parse(s: &str) -> Result<Value> {
     Ok(serde_json::from_str(s)?)
 }
 
-fn field<'v>(v: &'v Value, id: u32, name: &str) -> Option<&'v Value> {
+pub(super) fn field<'v>(v: &'v Value, id: u32, name: &str) -> Option<&'v Value> {
     let obj = v.as_object()?;
     obj.get(&format!("_{id}"))
         .or_else(|| obj.get(&id.to_string()))
         .or_else(|| obj.get(name))
 }
 
-fn text(v: Option<&Value>) -> Option<String> {
+pub(super) fn text(v: Option<&Value>) -> Option<String> {
     match v? {
         Value::String(s) => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
@@ -1114,7 +927,7 @@ fn text(v: Option<&Value>) -> Option<String> {
     }
 }
 
-fn int(v: Option<&Value>) -> i64 {
+pub(super) fn int(v: Option<&Value>) -> i64 {
     match v {
         Some(Value::Number(n)) => n
             .as_i64()
