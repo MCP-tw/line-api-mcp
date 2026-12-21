@@ -1,0 +1,2909 @@
+{
+  "accounts": {
+    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "keyId": 11,
+      "private": "k2LH9VuMpM3tP4BFJMMbZZSuYm9VomehWVfN55PRmFk="
+    },
+    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "keyId": 22,
+      "private": "NytU8PuhHnc1F4dqk8E+6LPX6QISyMVwYime9qK3FPQ="
+    },
+    "ucccccccccccccccccccccccccccccccc": {
+      "keyId": 33,
+      "private": "oRO4Mv1w9m6xg3G4MeI00ANn3a68sehW5u9CBHkOLsY="
+    }
+  },
+  "primitives": {
+    "a_private": "9362c7f55b8ca4cded3f804524c31b6594ae626f55a267a15957cde793d19859",
+    "b_private": "372b54f0fba11e773517876a93c13ee8b3d7e90212c8c57062299ef6a2b714f4",
+    "a_public": "4f40bc64a0ba9344c5293f8791a125707e212227f4f3fa372f8e86597c19984f",
+    "b_public": "a0c720955a3a5559e4dcfd8c573d00e99e2be2e5c2966dedec0fcb3ab3525339",
+    "shared": "f7ea2ab0efea9268f55ae9837658f316589e122875b2c92b92edf5f80f3cf558",
+    "plaintext": "7b2274657874223a2268656c6c6f206e6174697665227d",
+    "v1": {
+      "salt": "0001020304050607",
+      "ct": "bc1f2b5bc8a5c562fb5e77ff0c8bc50658f5a21982f748fa5e91282801da1a77",
+      "mac": "1b9660fe9535d056d3c4fafdb2388fb0"
+    },
+    "v2": {
+      "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sender_key_id": 11,
+      "receiver_key_id": 22,
+      "content_type": 0,
+      "aad": "7562626262626262626262626262626262626262626262626262626262626262627561616161616161616161616161616161616161616161616161616161616161610000000b000000160000000200000000",
+      "sequence": 42,
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "nonce": "000000000000002aa1b2c3d4",
+      "ct": "c04b348fe928e5434a14f9e166168b48f65ee69692fb702dc8a13c8ba55f4362f093fe1f5f2cc8"
+    },
+    "group": {
+      "private": "ad936fcbed631fa67e05c3ea03953905221c9d46af0616b70badf105a966fb11",
+      "wrapped": "ef6bc848e496cc5e685f33f0d516e3619993d9d3add46f7d1e0539b127b140e2732f6ce89a01691555b401b4ab6eaa0b"
+    },
+    "errors": {
+      "v1_mac": "V1 message MAC mismatch",
+      "v2_auth": "V2 message authentication failed",
+      "unwrap_length": "group shared key did not unwrap to a 32-byte key",
+      "unwrap_padding": "Invalid padding bytes.",
+      "unwrap_block": "The length of the provided data is not a multiple of the block length."
+    }
+  },
+  "bodies": [
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "嗨 1:1 / slash   sep   end",
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"text\":\"嗨 1:1 \\/ slash \\u2028 sep \\u2029 end\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "VvstJgfW47XYzxck70KRGasp0SsA5tmdukBw94zwPqQmy9WUHzGdzUmHQ7IdzrlptAPsjO4qzOY9vyZE8/DZ2g==",
+          "vdxybVgW/PU6YCF2Fv2dSQ==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [],
+        "text": "嗨 1:1 / slash   sep   end"
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "line1\nline2\ttab \"q\" \\ \u0001",
+        "contentMetadata": {
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        }
+      },
+      "plaintext": "{\"text\":\"line1\\nline2\\ttab \\\"q\\\" \\\\ \\u0001\",\"REPLACE\":{\"sticon\":{\"resources\":[{\"S\":0,\"E\":2}]}}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "g/5ODJ23SLtbSUEOz8jIMdwoOHicd7rrgwXI6fxiOy8O5CPCjHK0+g1a9cSMpO6bmhtaOE3OyZZFkEI0dF7+XrE5Z/baXCuI4BAIOyoOlVmMIMpdFecgh+VMK+KZ17V7",
+          "9vQa92Wza3kUPQsNMUtsMg==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1",
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        },
+        "chunks": [],
+        "text": "line1\nline2\ttab \"q\" \\ \u0001"
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "",
+        "contentMetadata": {
+          "REPLACE": "not json"
+        }
+      },
+      "plaintext": "{\"text\":\"\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "id4XeGaXDKc5mc5aHKUFeQ==",
+          "o/mLm3bem1xem9eDEntYaA==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        },
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"location\":{\"title\":\"台北 101\",\"address\":\"信義路\\/五段\",\"latitude\":25.033964,\"longitude\":121.564472}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "xf+wlF5fm89D4Atctlar5z34EJ21+aNalxX3nluzrvKm+i2NW/R6t7wTdaJRGEKS3pgO8MAsg7PygqdP7StL4fbqF6PLavgwR2mG1CarVyfeRWElAtRhA/aSWddKRnzgKzLho7j8mzvumN2Y8vvj5A==",
+          "FsQoExEqgexW7wGGisUhJQ==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [],
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        }
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "a.jpg"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "T5o9PPbKoidVf634MCOTOssy+s7p/jN1r19oN4rCNp0fHk1pO28eoMFhMU7a8FkfNh2ZYiaCYzHlPszCl2IoLQ==",
+          "S+aqWZMa3AW567QL4IZB+w==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "1",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf",
+          "FILE_SIZE": "10"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"fileName\":\"報告\\/v2.pdf\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "T5o9PPbKoidVf634MCOTOssy+s7p/jN1r19oN4rCNp0fHk1pO28eoMFhMU7a8FkfPK44iCEQ8V01qRBf78ybW6HgIMiZNMWm3xdPuOdfjbV2zyF4GYvsEmDgE4PzhIDX",
+          "Dj0CT04LSErB3N18rIzICw==",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "1",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "嗨 1:1 / slash   sep   end",
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"text\":\"嗨 1:1 \\/ slash \\u2028 sep \\u2029 end\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "BDMp33MAyFT4/cF89YFMMC9sZ7mc0UrhjNdZRkIkIQGej27MB8+wUUUKdyXb7lTw/cAi855Z5Db92oiNj/9yyw==",
+          "jB1M+UOSKJYDHBBPhkipMQ==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [],
+        "text": "嗨 1:1 / slash   sep   end"
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "line1\nline2\ttab \"q\" \\ \u0001",
+        "contentMetadata": {
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        }
+      },
+      "plaintext": "{\"text\":\"line1\\nline2\\ttab \\\"q\\\" \\\\ \\u0001\",\"REPLACE\":{\"sticon\":{\"resources\":[{\"S\":0,\"E\":2}]}}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "iHAXjs+1XGNUWEnGDlL3lSqnFgiNv693p+YffzGmXGB/VpDr6dItWAtzrpOFXwrH0rhPvXjOWv9jmJshxNtZPSWx+0FcM4II0QTrcKVhX3Cw4hokHYVwgCGMggVnfYU7",
+          "gC4bLg/t/nfu5K61SSarQQ==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1",
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        },
+        "chunks": [],
+        "text": "line1\nline2\ttab \"q\" \\ \u0001"
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "",
+        "contentMetadata": {
+          "REPLACE": "not json"
+        }
+      },
+      "plaintext": "{\"text\":\"\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "gLpjCEWb0QJLrz6iLG+9wQ==",
+          "+ouaTbwwlvUGYRLxvKReBQ==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        },
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"location\":{\"title\":\"台北 101\",\"address\":\"信義路\\/五段\",\"latitude\":25.033964,\"longitude\":121.564472}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "lR9Btc/A9nHhKX4h4sutEF/6WhY1XE4e1d9Ds8XxsehJZtriTm+X1ab5v7iAzwZDnSPDNQF1rIo/hh9LtqzAC5HLQvvtej52WrVcL2PQnm2hMHrfo1yVSDfLaCIye/8V/HtdytU2ppwX7cdFUNaUuA==",
+          "AAy4cYjXMedFDuVAaSfduw==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [],
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        }
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "a.jpg"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "iP/zXz5fjHz5ypFvawutFol4TGhf5EDLmkebZ9IEVYST8boDdIeIbbaA8oQGEVdXC/JoXOM8WkOiEUuEjivXlQ==",
+          "TlhyKhzXCqsU3eClwKeAyA==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "1",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 1,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf",
+          "FILE_SIZE": "10"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"fileName\":\"報告\\/v2.pdf\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "1"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8=",
+          "iP/zXz5fjHz5ypFvawutFol4TGhf5EDLmkebZ9IEVYST8boDdIeIbbaA8oQGEVdXnMu1o+YMuJRTEyls+83GJMJ63+j30cIEZ+0QGZLuMC+J5oi7bDwQU3PnjmdtNc8Z",
+          "EDD6zZ1sGNePyyb3i/1zTQ==",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "1",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "嗨 1:1 / slash   sep   end",
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"text\":\"嗨 1:1 \\/ slash \\u2028 sep \\u2029 end\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MUpBjEKkalObX2C3sRTglyWX8Uv664JvjUs8Pu08R4CfbdT2Ofw2hA354eKvUzf7Y/oj4miGbv3NqEh4mRBXE=",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [],
+        "text": "嗨 1:1 / slash   sep   end"
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "line1\nline2\ttab \"q\" \\ \u0001",
+        "contentMetadata": {
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        }
+      },
+      "plaintext": "{\"text\":\"line1\\nline2\\ttab \\\"q\\\" \\\\ \\u0001\",\"REPLACE\":{\"sticon\":{\"resources\":[{\"S\":0,\"E\":2}]}}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MUpBjEKkalsEswTnt3EUVHGDpVj7u/L7qomtOvvd54Js+NM0rawWhDxJJZFtRBTmBzgZFQIkkASZqq9Qb3pGcOOxDN7639d0lNeWo1hurE137FBW0GTVaNsDd8+pmvC9mP9SbB3v/pOzrBfm+z",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2",
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        },
+        "chunks": [],
+        "text": "line1\nline2\ttab \"q\" \\ \u0001"
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "",
+        "contentMetadata": {
+          "REPLACE": "not json"
+        }
+      },
+      "plaintext": "{\"text\":\"\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MUpBjEKkal/l+RcIh3rSiZBrroC/fg3Orp",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        },
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"location\":{\"title\":\"台北 101\",\"address\":\"信義路\\/五段\",\"latitude\":25.033964,\"longitude\":121.564472}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MMrgPRfBXosgBkUGhfFl1CE31d8SpE/j0EUdHv0c16VrHMC1uYlCsBxIRZoC6w5Z+ZLATFBUSXh2cvNN33sj5AKAHX9K3rcQ4EaWVAzfukzHLBBW0vAALYpB5044FYv015a0BTwGmBvQzgqd1nfqxpZbOLtuUkz7H0wvk=",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [],
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        }
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "a.jpg"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MLpBn9aQjirks/R2gRXWhvMxwmpJ6NDL/rj7KPjrAcO6PiK0erox0aq+s9FshJRWNbpfQSLg87Vcv0uBXbMY73nF79JermL+dhfebI",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "2",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf",
+          "FILE_SIZE": "10"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"fileName\":\"報告\\/v2.pdf\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "V1MLpBn9aQjirks/R2gRXWhvMxwmpJ6NDL/rj7KPjrAcO6PiK0erox0aq+s9FshJRWNbpfQSLg87Vcv0uET3+HVALDvf7b2tLg7b++GLbELL2jLHBz8nCU7CScc6fwuIgStTU7jppUTeWg==",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAAFg=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "toType": 0,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "2",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "嗨 1:1 / slash   sep   end",
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"text\":\"嗨 1:1 \\/ slash \\u2028 sep \\u2029 end\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPt1Q7vDxhkrdI43+ZnwAEpd6NOtgHT4VdPJJEPGzXOie2pmbF6oal9F+L/S4xqeZ0OmkGW7uW453gZwkuxC4CA=",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [],
+        "text": "嗨 1:1 / slash   sep   end"
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "line1\nline2\ttab \"q\" \\ \u0001",
+        "contentMetadata": {
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        }
+      },
+      "plaintext": "{\"text\":\"line1\\nline2\\ttab \\\"q\\\" \\\\ \\u0001\",\"REPLACE\":{\"sticon\":{\"resources\":[{\"S\":0,\"E\":2}]}}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPt1Q7vDxhkr/XDxvJmWXwZoqZbssGH/XJG1DVOHo2miVFM2EHftaF9G47OV3zvsVkeax03M2LKwq6mIdjJHdPgenw4eCLByQVceormmc1Q/nG5P23dAGwJv11OxKb95Juogq5Y5D3kFqGgICjOn",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2",
+          "REPLACE": "{\"sticon\": {\"resources\": [{\"S\": 0, \"E\": 2}]}}"
+        },
+        "chunks": [],
+        "text": "line1\nline2\ttab \"q\" \\ \u0001"
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "text": "",
+        "contentMetadata": {
+          "REPLACE": "not json"
+        }
+      },
+      "plaintext": "{\"text\":\"\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPt1Q7vDxhkrs2TWmcQXnaBz7o8dC5crqeqE",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 0,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        },
+        "contentMetadata": {}
+      },
+      "plaintext": "{\"location\":{\"title\":\"台北 101\",\"address\":\"信義路\\/五段\",\"latitude\":25.033964,\"longitude\":121.564472}}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPttSaDWkEpm/zulooq+WB5totHkzvAEjRYZxlHHz3qgJC13KGavPRwE46WVacEd/bhwathZ/78nZVQNt+lHYqFQjB8EE7BkRxBXsrbTOEVfh2JL23dpVlY6w3q5MKcM4UKQWGSj44SFRzbFDqAOvtGfnldVtVdGHvtb6gI=",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 15,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [],
+        "location": {
+          "title": "台北 101",
+          "address": "信義路/五段",
+          "latitude": 25.033964,
+          "longitude": 121.564472
+        }
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "a.jpg"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPtqQ7r6hVds43D+tYrwEytAgrCfm0TNf5T2GDKnkAfGST9ZCHqcCiofjMrx3yfkXUSy4yiO1PSLt/jWOyE/b82noW86zecM8tK10WAz",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 1,
+        "contentMetadata": {
+          "e2eeVersion": "2",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        },
+        "chunks": []
+      }
+    },
+    {
+      "spec": 2,
+      "message": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf",
+          "FILE_SIZE": "10"
+        }
+      },
+      "plaintext": "{\"keyMaterial\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"fileName\":\"報告\\/v2.pdf\"}",
+      "encrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "2"
+        },
+        "chunks": [
+          "Hz9ff5+/3/8fP19/n7/f/w==",
+          "nPtqQ7r6hVds43D+tYrwEytAgrCfm0TNf5T2GDKnkAfGST9ZCHqcCiofjMrx3yfkXUSy4yiO1PSLt/jWO3BHKOpQiCUMCqAiGBCIIDIYmfwwkSJN2SVhXxogMhvovPgw99uZIvM78wc5Ug==",
+          "AAAAAAAAAAEPL09v",
+          "AAAACw==",
+          "AAAABw=="
+        ]
+      },
+      "decrypted": {
+        "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "to": "cdddddddddddddddddddddddddddddddd",
+        "toType": 2,
+        "id": "local-1",
+        "contentType": 14,
+        "contentMetadata": {
+          "FILE_SIZE": "10",
+          "e2eeVersion": "2",
+          "ENC_KM": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+          "FILE_NAME": "報告/v2.pdf"
+        },
+        "chunks": []
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "negotiate_user",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "negotiateE2EEPublicKey": [
+          {
+            "ok": {
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "publicKey": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "specVersion": 2
+            }
+          },
+          {
+            "ok": {
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "publicKey": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          },
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "reload"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "force": true
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          },
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        }
+      ],
+      "negotiation": {
+        "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+          "specVersion": 2,
+          "allowedTypes": [
+            0,
+            15
+          ],
+          "keyId": 22
+        }
+      },
+      "counters": {}
+    },
+    {
+      "name": "negotiate_user_plain",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "negotiateE2EEPublicKey": [
+          {
+            "ok": {
+              "allowedTypes": []
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": null,
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": null
+      },
+      "counters": {}
+    },
+    {
+      "name": "negotiate_user_error",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "negotiateE2EEPublicKey": [
+          {
+            "err": 81
+          },
+          {
+            "ok": {
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "publicKey": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "error": "code=81",
+          "errorKind": "TalkError",
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "keyId": 22
+          },
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        }
+      ],
+      "negotiation": {
+        "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+          "specVersion": 2,
+          "allowedTypes": [
+            0,
+            15
+          ],
+          "keyId": 22
+        }
+      },
+      "counters": {}
+    },
+    {
+      "name": "negotiate_group_existing",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 11,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ],
+        "getE2EEPublicKey": [
+          {
+            "ok": {
+              "keyId": 33,
+              "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": {
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "specVersion": 2,
+            "keyId": 7
+          },
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "keys": [
+              "chunks",
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ],
+            "chunkLens": [
+              16,
+              29,
+              12,
+              4,
+              4
+            ],
+            "keyIds": [
+              11,
+              7
+            ],
+            "seq": 1
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "reload"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "keys": [
+              "chunks",
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ],
+            "chunkLens": [
+              16,
+              29,
+              12,
+              4,
+              4
+            ],
+            "keyIds": [
+              11,
+              7
+            ],
+            "seq": 2
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": {
+          "allowedTypes": [
+            0,
+            15
+          ],
+          "specVersion": 2,
+          "keyId": 7
+        }
+      },
+      "counters": {
+        "e2eeSeq:cdddddddddddddddddddddddddddddddd": 2
+      }
+    },
+    {
+      "name": "negotiate_group_register",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "err": 5
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                "keyId": 11,
+                "keyData": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8="
+              },
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "ucccccccccccccccccccccccccccccccc": {
+                "keyId": 33,
+                "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+              }
+            }
+          }
+        ],
+        "registerE2EEGroupKey": [
+          {
+            "echo": {
+              "groupKeyId": 9,
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 1
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": {
+            "allowedTypes": [
+              0,
+              15
+            ],
+            "specVersion": 1,
+            "keyId": 9
+          },
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "registerE2EEGroupKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "ucccccccccccccccccccccccccccccccc"
+              ],
+              [
+                11,
+                22,
+                33
+              ]
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "1"
+            },
+            "keys": [
+              "chunks",
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ],
+            "chunkLens": [
+              8,
+              16,
+              16,
+              4,
+              4
+            ],
+            "keyIds": [
+              11,
+              9
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": {
+          "allowedTypes": [
+            0,
+            15
+          ],
+          "specVersion": 1,
+          "keyId": 9
+        }
+      },
+      "counters": {}
+    },
+    {
+      "name": "negotiate_group_foreign_receiver",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 99,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                "keyId": 11,
+                "keyData": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8="
+              },
+              "ucccccccccccccccccccccccccccccccc": {
+                "keyId": 33,
+                "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+              }
+            }
+          }
+        ],
+        "registerE2EEGroupKey": [
+          {
+            "echo": {
+              "groupKeyId": 8,
+              "allowedTypes": [
+                0
+              ],
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": {
+            "allowedTypes": [
+              0
+            ],
+            "specVersion": 2,
+            "keyId": 8
+          },
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "registerE2EEGroupKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "ucccccccccccccccccccccccccccccccc"
+              ],
+              [
+                11,
+                33
+              ]
+            ]
+          ]
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": {
+          "allowedTypes": [
+            0
+          ],
+          "specVersion": 2,
+          "keyId": 8
+        }
+      },
+      "counters": {}
+    },
+    {
+      "name": "register_retry_plain",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "err": 5
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                "keyId": 11,
+                "keyData": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8="
+              },
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              }
+            }
+          }
+        ],
+        "registerE2EEGroupKey": [
+          {
+            "err": 98
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": null,
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "registerE2EEGroupKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              ],
+              [
+                11,
+                22
+              ]
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": null
+      },
+      "counters": {}
+    },
+    {
+      "name": "register_no_members",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {}
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "register",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": null,
+          "calls": [
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ]
+          ]
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "register_updates_peer_key",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "negotiateE2EEPublicKey": [
+          {
+            "ok": {
+              "allowedTypes": [
+                0
+              ],
+              "publicKey": {
+                "keyId": 21,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              }
+            }
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                "keyId": 11,
+                "keyData": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8="
+              }
+            }
+          }
+        ],
+        "registerE2EEGroupKey": [
+          {
+            "echo": {
+              "groupKeyId": 3,
+              "allowedTypes": [
+                0,
+                15
+              ]
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": {
+            "specVersion": 2,
+            "allowedTypes": [
+              0
+            ],
+            "keyId": 21
+          },
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "register",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": {
+            "groupKeyId": 3,
+            "receiverKeyId": 11
+          },
+          "calls": [
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "registerE2EEGroupKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              [
+                "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              ],
+              [
+                22,
+                11
+              ]
+            ]
+          ]
+        }
+      ],
+      "negotiation": {
+        "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+          "specVersion": 2,
+          "allowedTypes": [
+            0
+          ],
+          "keyId": 22
+        },
+        "cdddddddddddddddddddddddddddddddd": {
+          "allowedTypes": [
+            0,
+            15
+          ],
+          "specVersion": 2,
+          "keyId": 3
+        }
+      },
+      "counters": {}
+    },
+    {
+      "name": "register_own_key_mismatch",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEPublicKeys": [
+          {
+            "ok": {
+              "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                "keyId": 12,
+                "keyData": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8="
+              },
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              }
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "register",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "error": "cdddddddddddddddddddddddddddddddd: the server lists our key 12, this device uses 11",
+          "errorKind": "OwnKeyMissing",
+          "calls": [
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ]
+          ]
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "public_key_negative_cache",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEPublicKey": [
+          {
+            "err": 5
+          },
+          {
+            "err": 81
+          },
+          {
+            "ok": {
+              "keyId": 33,
+              "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+            }
+          },
+          {
+            "ok": {
+              "keyId": 22,
+              "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "keyId": 22
+          },
+          "error": "code=5",
+          "errorKind": "TalkError",
+          "calls": [
+            [
+              "getE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              1,
+              22
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "keyId": 22
+          },
+          "error": "User E2EE public key is known to be unresolvable. keyId=22 (ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)",
+          "errorKind": "UnresolvableKey",
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "ucccccccccccccccccccccccccccccccc",
+            "keyId": 33
+          },
+          "error": "code=81",
+          "errorKind": "TalkError",
+          "calls": [
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "ucccccccccccccccccccccccccccccccc",
+            "keyId": 33
+          },
+          "result": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E=",
+          "calls": [
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "keyId": 11
+          },
+          "result": "T0C8ZKC6k0TFKT+HkaElcH4hIif08/o3L46GWXwZmE8=",
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "drop_own_key"
+          },
+          "result": null,
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "fetch_public_key",
+            "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "keyId": 22
+          },
+          "result": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk=",
+          "calls": [
+            [
+              "getE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              1,
+              22
+            ]
+          ]
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "group_key_my_key_missing",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 99,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "cdddddddddddddddddddddddddddddddd: group key 7 is not wrapped for a key of this device",
+          "errorKind": "E2EEError",
+          "calls": [
+            [
+              "getE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              7
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "Group E2EE key is known to be unresolvable (MY_KEY_MISSING). groupKeyId=7",
+          "errorKind": "UnresolvableKey",
+          "calls": []
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "group_key_creator_unavailable",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 11,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ],
+        "getE2EEPublicKey": [
+          {
+            "err": 9
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "code=9",
+          "errorKind": "TalkError",
+          "calls": [
+            [
+              "getE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              7
+            ],
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "Group E2EE key is known to be unresolvable (CREATOR_KEY_UNAVAILABLE). groupKeyId=7",
+          "errorKind": "UnresolvableKey",
+          "calls": []
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "group_key_undecryptable",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 11,
+              "encryptedSharedKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ],
+        "getE2EEPublicKey": [
+          {
+            "ok": {
+              "keyId": 33,
+              "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "Invalid padding bytes.",
+          "errorKind": "ValueError",
+          "calls": [
+            [
+              "getE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              7
+            ],
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "error": "Group E2EE key is known to be unresolvable (SHARED_KEY_UNDECRYPTABLE). groupKeyId=7",
+          "errorKind": "UnresolvableKey",
+          "calls": []
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "group_key_fetch",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 11,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ],
+        "getE2EEPublicKey": [
+          {
+            "ok": {
+              "keyId": 33,
+              "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "result": "rZNvy+1jH6Z+BcPqA5U5BSIcnUavBha3C63xBalm+xE=",
+          "calls": [
+            [
+              "getE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              7
+            ],
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "fetch_group_key",
+            "chat": "cdddddddddddddddddddddddddddddddd",
+            "groupKeyId": 7
+          },
+          "result": "rZNvy+1jH6Z+BcPqA5U5BSIcnUavBha3C63xBalm+xE=",
+          "calls": []
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "decrypt",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getE2EEPublicKey": [
+          {
+            "ok": {
+              "keyId": 22,
+              "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+            }
+          },
+          {
+            "ok": {
+              "keyId": 33,
+              "keyData": "dNBZNc5sojHV9RNbG7EfXLCYikvVBAx0n2scMao/z1E="
+            }
+          }
+        ],
+        "getE2EEGroupSharedKey": [
+          {
+            "ok": {
+              "keyVersion": 1,
+              "groupKeyId": 7,
+              "creator": "ucccccccccccccccccccccccccccccccc",
+              "creatorKeyId": 33,
+              "receiver": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "receiverKeyId": 11,
+              "encryptedSharedKey": "5RvArkyEO3yakpkiuzMI6lYnCgOz/AqhJ5RN2Xdj0vkGMgITNzIq5m1hMsD7Z4TI",
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8fP19/n7/f/w==",
+                "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+                "AAAAAAAAAAEPL09v",
+                "AAAAFg==",
+                "AAAACw=="
+              ]
+            }
+          },
+          "result": {
+            "text": "從 peer 來",
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "chunks": []
+          },
+          "calls": [
+            [
+              "getE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              1,
+              22
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "1"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8=",
+                "jptilbZ/avuHYctCmcfbNkDZUw4IgQkw/2ACvLNaKEg=",
+                "j+XDCtMdKZq6tGGabS2uPw==",
+                "AAAAFg==",
+                "AAAACw=="
+              ]
+            }
+          },
+          "result": {
+            "text": "v1 來",
+            "contentMetadata": {
+              "e2eeVersion": "1"
+            },
+            "chunks": []
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "contentType": 15,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8fP19/n7/f/w==",
+                "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+                "AAAAAAAAAAEPL09v",
+                "AAAAFg==",
+                "AAAACw=="
+              ]
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "chunks": [
+              "Hz9ff5+/3/8fP19/n7/f/w==",
+              "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+              "AAAAAAAAAAEPL09v",
+              "AAAAFg==",
+              "AAAACw=="
+            ],
+            "_e2eeError": "V2 message authentication failed"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ucccccccccccccccccccccccccccccccc",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8fP19/n7/f/w==",
+                "IW0MLlmjg2T3v2vgpPQkUVeeWn1RGw/iErXlZfpPr30u",
+                "AAAAAAAAAAEPL09v",
+                "AAAAIQ==",
+                "AAAABw=="
+              ]
+            }
+          },
+          "result": {
+            "text": "群組",
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "chunks": []
+          },
+          "calls": [
+            [
+              "getE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd",
+              7
+            ],
+            [
+              "getE2EEPublicKey",
+              "ucccccccccccccccccccccccccccccccc",
+              1,
+              33
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "contentType": 7,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8fP19/n7/f/w==",
+                "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+                "AAAAAAAAAAEPL09v",
+                "AAAAFg==",
+                "AAAACw=="
+              ]
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "chunks": [
+              "Hz9ff5+/3/8fP19/n7/f/w==",
+              "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+              "AAAAAAAAAAEPL09v",
+              "AAAAFg==",
+              "AAAACw=="
+            ],
+            "_e2eeError": "Not decryptable content type 7"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "contentType": 0,
+              "contentMetadata": {
+                "e2eeVersion": "2"
+              },
+              "chunks": [
+                "Hz9ff5+/3/8fP19/n7/f/w==",
+                "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+                "AAAAAAAAAAEPL09v",
+                "AAAAFg=="
+              ]
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "chunks": [
+              "Hz9ff5+/3/8fP19/n7/f/w==",
+              "V1MUpBjEKkalOZzACzpOGlsOkuHh8bJEN1/oq30r44V6hPP55pvt",
+              "AAAAAAAAAAEPL09v",
+              "AAAAFg=="
+            ],
+            "_e2eeError": "Unsupported chunk layout"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "decrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "text": "hi",
+            "contentMetadata": {}
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {},
+      "counters": {}
+    },
+    {
+      "name": "sticker_and_counter",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "negotiateE2EEPublicKey": [
+          {
+            "ok": {
+              "allowedTypes": [
+                0,
+                15
+              ],
+              "publicKey": {
+                "keyId": 22,
+                "keyData": "oMcglVo6VVnk3P2MVz0A6Z4r4uXClm3t7A/LOrNSUzk="
+              },
+              "specVersion": 2
+            }
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 7,
+              "contentMetadata": {
+                "STKID": "1"
+              }
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "STKID": "1"
+            },
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": [
+            [
+              "negotiateE2EEPublicKey",
+              "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "keys": [
+              "chunks",
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ],
+            "chunkLens": [
+              16,
+              29,
+              12,
+              4,
+              4
+            ],
+            "keyIds": [
+              11,
+              22
+            ],
+            "seq": 2
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 1,
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 15,
+              "text": null,
+              "contentMetadata": {},
+              "location": {
+                "title": "x"
+              }
+            }
+          },
+          "result": {
+            "contentMetadata": {
+              "e2eeVersion": "2"
+            },
+            "keys": [
+              "chunks",
+              "contentMetadata",
+              "contentType",
+              "from",
+              "to",
+              "toType"
+            ],
+            "chunkLens": [
+              16,
+              42,
+              12,
+              4,
+              4
+            ],
+            "keyIds": [
+              11,
+              22
+            ],
+            "seq": 3
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "mark_plain",
+            "chat": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "result": null,
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "toType": 0,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": null
+      },
+      "counters": {
+        "e2eeSeq:ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 3
+      }
+    }
+  ]
+}
