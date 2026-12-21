@@ -1,8 +1,11 @@
+mod album;
 mod announcements;
 mod chats;
 mod contacts;
 mod e2ee;
+mod legy;
 mod notes;
+mod posts;
 mod react;
 mod send;
 mod shop;
@@ -21,9 +24,11 @@ use crate::e2ee::{E2ee, E2eeError};
 use crate::session::{self, Session};
 use crate::transport::NativeError;
 
+pub use album::AlbumPhoto;
 pub use announcements::Announcement;
 pub use contacts::{contact_from_v3, contact_status, unknown_label, MentionPart};
 pub use notes::RecallInfo;
+pub use posts::LIKE_TYPES;
 pub use send::{InflightSends, MediaForward, Outgoing, SendOutcome};
 pub use shop::OwnedProduct;
 

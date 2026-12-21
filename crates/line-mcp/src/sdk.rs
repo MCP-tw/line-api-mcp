@@ -66,6 +66,17 @@ impl Backend for Sdk {
             .map_err(error)
     }
 
+    fn login_email(
+        &self,
+        email: &str,
+        password: &str,
+        events: &mut dyn LoginEvents,
+    ) -> backend::Result<Option<LoginResult>> {
+        line_sdk::login::login_email(&self.store, email, password, &mut Forward(events))
+            .map(Some)
+            .map_err(error)
+    }
+
     fn logout(&self, account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value {
         let account = account
             .as_deref()
@@ -269,6 +280,67 @@ impl Account for line_sdk::Account {
             Call::CallDecline { call_id } => self.call_decline(call_id),
             Call::CallHangup => self.call_hangup(),
             Call::CallStatus => self.call_status(),
+            Call::CreatePost { chat_id, text } => self.create_post(chat_id, text),
+            Call::UpdatePost {
+                chat_id,
+                post_id,
+                text,
+            } => self.update_post(chat_id.as_deref(), post_id, text),
+            Call::DeletePost { chat_id, post_id } => self.delete_post(chat_id.as_deref(), post_id),
+            Call::LikePost {
+                chat_id,
+                post_id,
+                like,
+            } => self.like_post(chat_id.as_deref(), post_id, like),
+            Call::SharePost {
+                chat_id,
+                post_id,
+                to_chat_id,
+            } => self.share_post(chat_id.as_deref(), post_id, to_chat_id),
+            Call::SendLocation {
+                chat_id,
+                latitude,
+                longitude,
+                title,
+                address,
+            } => self.send_location(
+                chat_id,
+                *latitude,
+                *longitude,
+                title.as_deref(),
+                address.as_deref(),
+            ),
+            Call::ListAlbums { chat_id, cursor } => {
+                self.list_albums(chat_id.as_deref(), cursor.as_deref())
+            }
+            Call::GetAlbumPhotos {
+                chat_id,
+                album_id,
+                cursor,
+            } => self.get_album_photos(chat_id, album_id, cursor.as_deref()),
+            Call::GetAlbumPhoto {
+                chat_id,
+                album_id,
+                oid,
+                save,
+            } => {
+                return self
+                    .get_album_photo(chat_id, album_id, oid, *save)
+                    .map(blob)
+                    .map_err(error);
+            }
+            Call::CreateAlbum { chat_id, title } => self.create_album(chat_id, title),
+            Call::RenameAlbum {
+                chat_id,
+                album_id,
+                title,
+            } => self.rename_album(chat_id, album_id, title),
+            Call::DeleteAlbum { chat_id, album_id } => self.delete_album(chat_id, album_id),
+            Call::AddAlbumPhotos {
+                chat_id,
+                album_id,
+                file_paths,
+            } => self.add_album_photos(chat_id, album_id, file_paths),
         };
         value.map(Reply::from).map_err(error)
     }

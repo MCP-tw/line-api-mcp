@@ -104,6 +104,15 @@ pub trait Rpc: Send + Sync {
         Err(io::ErrorKind::Unsupported.into())
     }
 
+    fn get_with_timeout(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        _timeout: Duration,
+    ) -> io::Result<Response> {
+        self.get(url, headers)
+    }
+
     fn post_exact(
         &self,
         _url: &str,
@@ -147,6 +156,15 @@ impl Rpc for Transport {
 
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> io::Result<Response> {
         self.client.get(url, headers, Some(READ_TIMEOUT))
+    }
+
+    fn get_with_timeout(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        timeout: Duration,
+    ) -> io::Result<Response> {
+        self.client.get(url, headers, Some(timeout))
     }
 
     fn post_exact(

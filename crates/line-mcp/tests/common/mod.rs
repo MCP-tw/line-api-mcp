@@ -87,6 +87,21 @@ impl Backend for FakeBackend {
         }
     }
 
+    fn login_email(
+        &self,
+        email: &str,
+        password: &str,
+        events: &mut dyn LoginEvents,
+    ) -> Result<Option<LoginResult>> {
+        self.0.calls.lock().unwrap().push(
+            json!({"method": "login_email", "args": {"email": email, "password_length": password.len()}}),
+        );
+        events.pin("114514");
+        loop {
+            thread::park();
+        }
+    }
+
     fn logout(&self, _account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value {
         self.0
             .calls

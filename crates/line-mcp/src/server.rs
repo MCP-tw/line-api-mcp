@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 
 use crate::backend::{Account, Backend, Call, Error, Result};
-use crate::login_web::LoginSession;
+use crate::login_web::{LoginSession, OnSuccess, LINGER};
 use crate::watch::{self, ChannelSender, Options, WatchError, Watcher};
 use crate::{image, pyjson};
 
@@ -42,6 +42,9 @@ const WEB_INSTRUCTIONS: &str =
 const TERMINAL_INSTRUCTIONS: &str =
     "Show qr_text to the user exactly as is, inside a code block. They scan it \
 with the LINE app; then poll line_login_status(include_qr=true).";
+const EMAIL_INSTRUCTIONS: &str =
+    "Poll line_login_status every few seconds. When a PIN appears, tell the user right away to \
+enter it in the LINE app on their phone; state \"done\" means logged in.";
 const STICKER_NEXT: &str = "line_describe_sticker with a few words on what it shows";
 
 pub enum Output {
@@ -209,6 +212,7 @@ impl Server {
         let opt = |k: &str| a[k].as_str().map(str::to_string);
         let int = |k: &str| a[k].as_i64().unwrap_or_default();
         let opt_int = |k: &str| a[k].as_i64();
+        let num = |k: &str| a[k].as_f64().unwrap_or(f64::NAN);
         let flag = |k: &str| a[k].as_bool().unwrap_or_default();
         let list = |k: &str| {
             a[k].as_array().map(|v| {
@@ -220,6 +224,7 @@ impl Server {
         let json_call = |call| Output::Json(self.call(call).0);
         match name {
             "line_login" => Output::Json(self.login(&s("mode"), &s("theme"), flag("open_browser"))),
+            "line_login_email" => Output::Json(self.login_email(s("email"), s("password"))),
             "line_logout" => match self.logout(flag("forget_certificate")) {
                 Ok(v) => Output::Json(v),
                 Err(e) => Output::Failed(format!("Error executing tool line_logout: {e}")),
@@ -403,6 +408,76 @@ impl Server {
             }),
             "line_call_hangup" => json_call(Call::CallHangup),
             "line_call_status" => json_call(Call::CallStatus),
+            "line_create_post" => json_call(Call::CreatePost {
+                chat_id: s("chat_id"),
+                text: s("text"),
+            }),
+            "line_update_post" => json_call(Call::UpdatePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                text: s("text"),
+            }),
+            "line_delete_post" => json_call(Call::DeletePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+            }),
+            "line_like_post" => json_call(Call::LikePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                like: s("like"),
+            }),
+            "line_share_post" => json_call(Call::SharePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                to_chat_id: s("to_chat_id"),
+            }),
+            "line_send_location" => json_call(Call::SendLocation {
+                chat_id: s("chat_id"),
+                latitude: num("latitude"),
+                longitude: num("longitude"),
+                title: opt("title"),
+                address: opt("address"),
+            }),
+            "line_list_albums" => json_call(Call::ListAlbums {
+                chat_id: opt("chat_id"),
+                cursor: opt("cursor"),
+            }),
+            "line_get_album_photos" => json_call(Call::GetAlbumPhotos {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                cursor: opt("cursor"),
+            }),
+            "line_get_album_photo" => {
+                let (info, data) = self.call(Call::GetAlbumPhoto {
+                    chat_id: s("chat_id"),
+                    album_id: s("album_id"),
+                    oid: s("oid"),
+                    save: flag("save"),
+                });
+                let mut info = object(info);
+                let inline = info
+                    .remove("inline_image")
+                    .is_some_and(|v| v.as_bool().unwrap_or(false));
+                Output::Blocks(with_image(info, data.filter(|_| inline), false))
+            }
+            "line_create_album" => json_call(Call::CreateAlbum {
+                chat_id: s("chat_id"),
+                title: s("title"),
+            }),
+            "line_rename_album" => json_call(Call::RenameAlbum {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                title: s("title"),
+            }),
+            "line_delete_album" => json_call(Call::DeleteAlbum {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+            }),
+            "line_add_album_photos" => json_call(Call::AddAlbumPhotos {
+                chat_id: s("chat_id"),
+                album_id: s("album_id"),
+                file_paths: list("file_paths").unwrap_or_default(),
+            }),
             "line_subscribe" => {
                 let chat_ids = match &a["chat_id"] {
                     Value::String(c) => vec![c.clone()],
@@ -473,16 +548,9 @@ impl Server {
             }
             return Value::Object(out);
         }
-        let server = Arc::downgrade(self);
-        let on_success = move || {
-            if let Some(server) = server.upgrade() {
-                let _window = lock(&server.window);
-                server.reset(&mut lock(&server.state));
-            }
-        };
         let login = match LoginSession::start(
             self.backend.clone(),
-            Box::new(on_success),
+            self.on_login(),
             open_browser && mode != "terminal",
         ) {
             Ok(l) => l,
@@ -508,6 +576,40 @@ impl Server {
         out.extend(object(login.status()));
         out.insert("qr_text".into(), json!(login.qr_text(theme)));
         out.insert("instructions".into(), TERMINAL_INSTRUCTIONS.into());
+        Value::Object(out)
+    }
+
+    fn on_login(self: &Arc<Self>) -> OnSuccess {
+        let server = Arc::downgrade(self);
+        Box::new(move || {
+            if let Some(server) = server.upgrade() {
+                let _window = lock(&server.window);
+                server.reset(&mut lock(&server.state));
+            }
+        })
+    }
+
+    fn login_email(self: &Arc<Self>, email: String, password: String) -> Value {
+        let _window = lock(&self.window);
+        if let Some(login) = lock(&self.state).login.clone().filter(|l| l.active()) {
+            let mut out = object(login.status());
+            out.insert("note".into(), "login already in progress".into());
+            return Value::Object(out);
+        }
+        let backend = self.backend.clone();
+        let flow = Box::new(move |events: &mut dyn line_android::login::LoginEvents| {
+            backend.login_email(&email, &password, events)
+        });
+        let login = match LoginSession::with_flow(flow, self.on_login(), false, LINGER) {
+            Ok(l) => l,
+            Err(e) => {
+                lock(&self.state).login = Some(LoginSession::unstarted());
+                return json!({"error": e.to_string()});
+            }
+        };
+        lock(&self.state).login = Some(login.clone());
+        let mut out = object(login.status());
+        out.insert("instructions".into(), EMAIL_INSTRUCTIONS.into());
         Value::Object(out)
     }
 

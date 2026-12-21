@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use line_android::config::{AndroidConfig, AndroidTabletDevice};
-use line_android::login::{self, LoginEvents, LoginResult, LogoutResult, QrLogin};
+use line_android::login::{self, EmailLogin, LoginEvents, LoginResult, LogoutResult, QrLogin};
 use line_android::session::Session;
 use line_android::transport::Transport;
 use line_store::{Store, Tokens};
@@ -29,8 +29,32 @@ pub fn login_with(
     transport: Arc<Transport>,
     events: &mut impl LoginEvents,
 ) -> Result<LoginResult> {
-    let rpc = transport.clone();
-    let post_login = |res: &LoginResult| -> Value {
+    let post_login = post_login(store, transport.clone());
+    Ok(QrLogin::new(&*transport, store).run(events, post_login)?)
+}
+
+pub fn login_email(
+    store: &Store,
+    email: &str,
+    password: &str,
+    events: &mut impl LoginEvents,
+) -> Result<LoginResult> {
+    login_email_with(store, transport(), email, password, events)
+}
+
+pub fn login_email_with(
+    store: &Store,
+    transport: Arc<Transport>,
+    email: &str,
+    password: &str,
+    events: &mut impl LoginEvents,
+) -> Result<LoginResult> {
+    let post_login = post_login(store, transport.clone());
+    Ok(EmailLogin::new(&*transport, store).run(email, password, events, post_login)?)
+}
+
+fn post_login(store: &Store, rpc: Arc<Transport>) -> impl FnOnce(&LoginResult) -> Value + '_ {
+    move |res: &LoginResult| -> Value {
         let tokens = Tokens {
             mid: Some(res.mid.clone()),
             auth_token: Some(res.access_token.clone()),
@@ -53,8 +77,7 @@ pub fn login_with(
                 json!({"result": "Failure", "steps": [], "failed_at": "post_login", "error": e.to_string()})
             }
         }
-    };
-    Ok(QrLogin::new(&*transport, store).run(events, post_login)?)
+    }
 }
 
 pub fn logout(

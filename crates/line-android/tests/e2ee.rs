@@ -467,3 +467,53 @@ fn generated_private_keys_are_clamped() {
         );
     }
 }
+
+#[test]
+fn linejs_location_messages() {
+    let fx = fixture();
+    let acct = account(&fx);
+    let peer = format!("u{}", "b".repeat(32));
+    let accounts = &fx["accounts"];
+    let key_id = |mid: &str| accounts[mid]["keyId"].as_i64().unwrap() as i32;
+    let location = json!({"title": "Taipei 101", "address": "No. 7, Xinyi Rd", "latitude": 25.033964, "longitude": 121.564468});
+    let outgoing = json!({"from": ME, "to": peer, "toType": 0, "contentType": 15, "contentMetadata": {}, "location": location});
+    let (mut e, server) = negotiated(&fx, &acct.store, &outgoing, 2);
+
+    let shared = shared_secret(
+        &b64(&accounts[peer.as_str()]["private"]),
+        &public_of(&b64(&accounts[ME]["private"])).unwrap(),
+    )
+    .unwrap();
+    let plaintext = json!({"location": location}).to_string();
+    let aad = v2_aad(ME, &peer, key_id(&peer), key_id(ME), 15);
+    let (salt, nonce) = ([3; 16], v2_nonce(1, [9; 4]));
+    let ct = encrypt_v2(&shared, plaintext.as_bytes(), &aad, &salt, &nonce);
+    let received = json!({
+        "from": peer, "to": ME, "toType": 0, "id": "9001", "contentType": 15,
+        "contentMetadata": {"e2eeVersion": "2", "contentType": "15", "e2eeMark": "2"},
+        "chunks": [STANDARD.encode(salt), STANDARD.encode(&ct), STANDARD.encode(nonce),
+                   STANDARD.encode(be4(key_id(&peer))), STANDARD.encode(be4(key_id(ME)))],
+    });
+    let decrypted = e.decrypt_message(&server, &received).unwrap();
+    assert_eq!(decrypted["location"], location);
+    assert_eq!(decrypted["chunks"], json!([]));
+
+    let enc = e.encrypt_message(&server, &outgoing).unwrap();
+    assert!(enc.get("location").is_none());
+    assert_eq!(enc["contentMetadata"], json!({"e2eeVersion": "2"}));
+    let chunks: Vec<Vec<u8>> = enc["chunks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(chunk)
+        .collect();
+    let aad = v2_aad(&peer, ME, key_id(ME), key_id(&peer), 15);
+    let shared = shared_secret(
+        &b64(&accounts[ME]["private"]),
+        &public_of(&b64(&accounts[peer.as_str()]["private"])).unwrap(),
+    )
+    .unwrap();
+    let opened = decrypt_v2(&shared, &chunks[0], &chunks[1], &chunks[2], &aad).unwrap();
+    let body: Value = serde_json::from_slice(&opened).unwrap();
+    assert_eq!(body, json!({"location": location}));
+}

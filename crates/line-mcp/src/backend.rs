@@ -188,6 +188,69 @@ pub enum Call {
     },
     CallHangup,
     CallStatus,
+    CreatePost {
+        chat_id: String,
+        text: String,
+    },
+    UpdatePost {
+        chat_id: Option<String>,
+        post_id: String,
+        text: String,
+    },
+    DeletePost {
+        chat_id: Option<String>,
+        post_id: String,
+    },
+    LikePost {
+        chat_id: Option<String>,
+        post_id: String,
+        like: String,
+    },
+    SharePost {
+        chat_id: Option<String>,
+        post_id: String,
+        to_chat_id: String,
+    },
+    SendLocation {
+        chat_id: String,
+        latitude: f64,
+        longitude: f64,
+        title: Option<String>,
+        address: Option<String>,
+    },
+    ListAlbums {
+        chat_id: Option<String>,
+        cursor: Option<String>,
+    },
+    GetAlbumPhotos {
+        chat_id: String,
+        album_id: String,
+        cursor: Option<String>,
+    },
+    GetAlbumPhoto {
+        chat_id: String,
+        album_id: String,
+        oid: String,
+        save: bool,
+    },
+    CreateAlbum {
+        chat_id: String,
+        title: String,
+    },
+    RenameAlbum {
+        chat_id: String,
+        album_id: String,
+        title: String,
+    },
+    DeleteAlbum {
+        chat_id: String,
+        album_id: String,
+    },
+    AddAlbumPhotos {
+        chat_id: String,
+        album_id: String,
+        file_paths: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -223,6 +286,12 @@ pub trait Backend: Send + Sync {
     fn open(&self) -> Result<Arc<dyn Account>>;
     fn has_saved_login(&self) -> bool;
     fn login(&self, events: &mut dyn LoginEvents) -> Result<Option<LoginResult>>;
+    fn login_email(
+        &self,
+        email: &str,
+        password: &str,
+        events: &mut dyn LoginEvents,
+    ) -> Result<Option<LoginResult>>;
     fn logout(&self, account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value;
     fn store(&self) -> Store;
 }

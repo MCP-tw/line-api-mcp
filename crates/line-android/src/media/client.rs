@@ -195,6 +195,16 @@ impl Media {
         (config.app_name(), config.user_agent())
     }
 
+    pub(super) fn http_request(
+        &self,
+        method: &str,
+        url: &str,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> Result<Response> {
+        Ok(self.http.request(method, url, &borrowed(headers), body)?)
+    }
+
     pub(super) fn get(&self, url: &str, headers: &[(String, String)]) -> Result<Response> {
         let r = self.http.request("GET", url, &borrowed(headers), &[])?;
         if r.status == 401 {

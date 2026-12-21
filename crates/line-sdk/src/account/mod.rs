@@ -1,8 +1,11 @@
+mod album;
 mod call;
 mod chats;
 mod groups;
+mod location;
 mod media;
 mod messages;
+mod posts;
 mod stickers;
 
 pub use media::Blob;

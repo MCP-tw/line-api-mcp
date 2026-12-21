@@ -397,3 +397,255 @@ fn png_draws_the_qr_code() {
         assert_eq!(p.0[0], if dark { 0 } else { 255 });
     }
 }
+
+mod common;
+
+const RSA_N: &str = "aa352bc64ad2171e5897733a723e8cb28c31b878dd91fda9365bcc510ddc3b13d8fa92af992d232110520194bcabe240769c9b60359f81615649251c2671b211f0d91b63f69b2aedf9d631b06d80ae72a4905a3d5ae3b8d22633e7e9b477ac5a4a9116346559e89d0e1345c8065501ab137418f379f7500d5c93ae98d308ff3f";
+const RSA_D: &str = "a69902aec53f5bf78cf93885059ba9b57db990f964ce67bd7f825cbb1d58e9ce647be6a5cfc539743c783829f07e41279db16df7bea4d04b88dc71615b53bfd96b9dad0e423aebcd634554ca4d9d22eeb6d6b4fdc2cd594fd3863d6d474d674ddb26f4840bfcf657ef328f8f5ce6c08cf061c15826c1ae7732eed9dac7a4e8b9";
+const EMAIL: &str = "someone@example.com";
+const PASSWORD: &str = "Hunter2!pass";
+
+fn binary_reply(method: &str, value: ThriftValue) -> common::Reply {
+    let mut buf = 0x8001_0002u32.to_be_bytes().to_vec();
+    buf.extend_from_slice(&(method.len() as i32).to_be_bytes());
+    buf.extend_from_slice(method.as_bytes());
+    buf.extend_from_slice(&1i32.to_be_bytes());
+    line_core::thrift::binary::write_fields(&mut buf, &[(0, value)]);
+    buf.push(0);
+    common::Reply::Thrift(buf)
+}
+
+fn login_args(body: &[u8]) -> Vec<(i16, ThriftValue)> {
+    let mut reader = compact::CompactReader::new(body);
+    reader.read_message_begin().unwrap();
+    match reader.read_struct().unwrap().remove(0).1 {
+        ThriftValue::Struct(f) => f,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn field(fields: &[(i16, ThriftValue)], id: i16) -> Option<ThriftValue> {
+    fields
+        .iter()
+        .find(|(f, _)| *f == id)
+        .map(|(_, v)| v.clone())
+}
+
+fn bin(v: &str) -> ThriftValue {
+    ThriftValue::Binary(v.as_bytes().to_vec())
+}
+
+fn key_chain(server: &[u8; 32], curve_public: &[u8]) -> (Vec<u8>, [u8; 32], KeyPair) {
+    use line_android::e2ee::crypto::{cbc_encrypt, public_of, shared_secret};
+    let private = [0x21u8; 32];
+    let key = KeyPair {
+        key_id: 77,
+        version: 1,
+        public_key: public_of(&private).unwrap().to_vec(),
+        private_key: private.to_vec(),
+        created_time: 1_700_000_000_000,
+    };
+    let entry = ThriftValue::Struct(vec![
+        (1, ThriftValue::I32(1)),
+        (2, ThriftValue::I32(77)),
+        (4, ThriftValue::Binary(key.public_key.clone())),
+        (5, ThriftValue::Binary(key.private_key.clone())),
+        (6, ThriftValue::I64(key.created_time)),
+    ]);
+    let mut w = compact::CompactWriter::new();
+    w.write_struct_begin();
+    w.write_field_begin(line_core::thrift::CompactType::List, 1);
+    w.write_value(&ThriftValue::List(
+        line_core::thrift::CompactType::Struct,
+        vec![entry],
+    ));
+    w.write_field_stop();
+    w.write_struct_end();
+    let shared = shared_secret(server, curve_public).unwrap();
+    let (k, iv) = line_android::login::channel_key_iv(&shared);
+    (cbc_encrypt(&k, &iv, w.as_bytes()), k, key)
+}
+
+#[test]
+fn email_login_follows_linejs() {
+    use aes::cipher::{BlockEncrypt, KeyInit};
+    use line_android::login::{key_chain_hash, EmailLogin};
+    use line_core::rsa::modpow;
+
+    let curve_private = [0x42u8; 32];
+    let curve_public = line_android::e2ee::crypto::public_of(&curve_private).unwrap();
+    let server_private = [0x09u8; 32];
+    let server_public = line_android::e2ee::crypto::public_of(&server_private).unwrap();
+    let (chain, channel_key, key) = key_chain(&server_private, &curve_public);
+    let mid = "u0123456789abcdef0123456789abcdef";
+    let rsa = ThriftValue::Struct(vec![
+        (1, ThriftValue::String("kn-1".into())),
+        (2, ThriftValue::String(RSA_N.into())),
+        (3, ThriftValue::String("010001".into())),
+        (4, ThriftValue::String("session-key".into())),
+    ]);
+    let token = ThriftValue::Struct(vec![
+        (1, ThriftValue::String("ACCESS".into())),
+        (2, ThriftValue::String("REFRESH".into())),
+        (3, ThriftValue::I64(3600)),
+        (6, ThriftValue::I64(1_766_000_000)),
+    ]);
+    let account = common::Account::new(vec![
+        binary_reply("getRSAKeyInfo", rsa),
+        common::Reply::success(ThriftValue::Struct(vec![(
+            3,
+            ThriftValue::String("VERIFIER-1".into()),
+        )])),
+        common::Reply::json(json!({"code": 0, "result": {"metadata": {
+            "encryptedKeyChain": STANDARD.encode(&chain), "keyId": 77,
+            "publicKey": STANDARD.encode(server_public), "e2eeVersion": 1,
+        }}})),
+        common::Reply::success(ThriftValue::String("VERIFIER-2".into())),
+        common::Reply::success(ThriftValue::Struct(vec![
+            (2, ThriftValue::String("CERT-1".into())),
+            (9, token),
+            (10, ThriftValue::String(mid.into())),
+        ])),
+    ]);
+    let mut events = Recorder::default();
+    let result = EmailLogin::with_curve(
+        &*account.rpc,
+        &account.store,
+        CurveKey::from_private(curve_private),
+    )
+    .run(
+        EMAIL,
+        PASSWORD,
+        &mut events,
+        |r| json!({"result": "Success", "mid": r.mid}),
+    )
+    .unwrap();
+
+    let sent = account.rpc.sent();
+    assert_eq!(sent.len(), 5);
+    assert_eq!(sent[0].target, "/api/v3/TalkService.do");
+    assert_eq!(
+        sent[0].body,
+        line_core::thrift::binary::write_request(
+            "getRSAKeyInfo",
+            &[(1, ThriftValue::Struct(vec![(2, ThriftValue::I32(0))]))],
+            1
+        )
+    );
+
+    let first = login_args(&sent[1].body);
+    assert_eq!(
+        (sent[1].target.as_str(), sent[1].method.as_str()),
+        ("/api/v4p/rs", "loginV2")
+    );
+    let ids: Vec<i16> = first.iter().map(|(f, _)| *f).collect();
+    assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]);
+    assert_eq!(field(&first, 1), Some(ThriftValue::I32(2)));
+    assert_eq!(field(&first, 2), Some(ThriftValue::I32(1)));
+    assert_eq!(field(&first, 3), Some(bin("kn-1")));
+    assert_eq!(field(&first, 5), Some(ThriftValue::Bool(false)));
+    assert_eq!(field(&first, 6), Some(bin("")));
+    assert_eq!(field(&first, 7), Some(bin("ANDROIDSECONDARY")));
+    assert_eq!(field(&first, 11), Some(ThriftValue::I32(1)));
+    assert_eq!(field(&first, 12), Some(bin("System Product Name")));
+    let Some(ThriftValue::Binary(credentials)) = field(&first, 4) else {
+        panic!("no credentials");
+    };
+    let block = modpow(
+        &hex::decode(&credentials).unwrap(),
+        &hex::decode(RSA_D).unwrap(),
+        &hex::decode(RSA_N).unwrap(),
+    );
+    let start = block[2..].iter().position(|&b| b == 0).unwrap() + 3;
+    let mut message = vec![11u8];
+    message.extend_from_slice(b"session-key");
+    message.push(EMAIL.len() as u8);
+    message.extend_from_slice(EMAIL.as_bytes());
+    message.push(PASSWORD.len() as u8);
+    message.extend_from_slice(PASSWORD.as_bytes());
+    assert_eq!(block[start..], message[..]);
+    let pin_key = line_android::e2ee::crypto::sha(&[b"114514"]);
+    let cipher = aes::Aes256::new(&pin_key.into());
+    let mut expected = Vec::new();
+    for half in curve_public.chunks(16) {
+        let mut b = aes::Block::clone_from_slice(half);
+        cipher.encrypt_block(&mut b);
+        expected.extend_from_slice(&b);
+    }
+    assert_eq!(field(&first, 10), Some(ThriftValue::Binary(expected)));
+
+    assert_eq!(sent[2].kind, "get");
+    assert_eq!(sent[2].target, "https://legy.line-apps.com/LF1");
+    assert_eq!(
+        sent[2].header_names(),
+        [
+            "accept",
+            "user-agent",
+            "x-line-application",
+            "x-line-access",
+            "x-lal",
+            "x-lpv",
+            "x-lhm",
+            "accept-encoding"
+        ]
+    );
+    assert_eq!(sent[2].header("x-line-access"), Some("VERIFIER-1"));
+
+    let mut reader = compact::CompactReader::new(&sent[3].body);
+    let (name, _, _) = reader.read_message_begin().unwrap();
+    assert_eq!(name, "confirmE2EELogin");
+    let confirm = reader.read_struct().unwrap();
+    assert_eq!(field(&confirm, 1), Some(bin("VERIFIER-1")));
+    assert_eq!(
+        field(&confirm, 2),
+        Some(ThriftValue::Binary(
+            key_chain_hash(&channel_key, &chain).to_vec()
+        ))
+    );
+
+    let second = login_args(&sent[4].body);
+    assert_eq!(field(&second, 1), Some(ThriftValue::I32(1)));
+    assert_eq!(field(&second, 9), Some(bin("VERIFIER-2")));
+    assert_eq!(field(&second, 4), Some(ThriftValue::Binary(credentials)));
+
+    assert!(events.0.contains(&json!(["pin", "114514"])));
+    assert_eq!(result.mid, mid);
+    assert_eq!(result.access_token, "ACCESS");
+    assert_eq!(result.e2ee_key_ids, [77]);
+    assert_eq!(result.certificate.as_deref(), Some("CERT-1"));
+    assert_eq!(
+        account.store.device().certificate().unwrap().as_deref(),
+        Some("CERT-1")
+    );
+    let tokens = account.store.tokens().unwrap().unwrap();
+    assert_eq!(tokens.auth_token.as_deref(), Some("ACCESS"));
+    assert_eq!(tokens.mid.as_deref(), Some(mid));
+    assert_eq!(
+        key_json(&account.store.e2ee_keys(mid).all().unwrap()[0]),
+        key_json(&key)
+    );
+
+    let leaked = |data: &[u8]| {
+        data.windows(PASSWORD.len())
+            .any(|w| w == PASSWORD.as_bytes())
+    };
+    assert!(sent.iter().all(|s| !leaked(&s.body)));
+    assert!(!events.0.iter().any(|e| e.to_string().contains(PASSWORD)));
+}
+
+#[test]
+fn email_login_checks_credentials_first() {
+    use line_android::login::{valid_email, valid_password, EmailLogin};
+    assert!(valid_email("a.b+c@mail.example.co"));
+    assert!(!valid_email("no-at-sign"));
+    assert!(!valid_email("a@b..c"));
+    assert!(valid_password("Abcdef1!"));
+    assert!(!valid_password("short1!"));
+    assert!(!valid_password("has space 123"));
+    let account = common::Account::new(Vec::new());
+    let err = EmailLogin::new(&*account.rpc, &account.store)
+        .run("bad", PASSWORD, &mut Recorder::default(), |_| json!({}))
+        .unwrap_err();
+    assert!(err.to_string().contains("invalid email"));
+    assert!(account.rpc.sent().is_empty());
+}

@@ -8,11 +8,58 @@ pub const SQUARE_PATH: &str = "/SQ1";
 pub const SHOP_PATH: &str = "/TSHOP4";
 pub const USER_SETTING_PATH: &str = "/US4";
 pub const AUTH_PATH: &str = "/RS4";
-pub const NOTE_CHANNEL_ID: &str = "1655599932";
-pub const NOTE_PREFIX: &str = "/ext/note/nt";
 pub const TOKEN_REFRESH_PATH: &str = "/EXT/auth/tokenrefresh/v1";
 pub const SQR_PATH: &str = "/acct/lgn/sq/v1";
 pub const SQR_LP_PATH: &str = "/acct/lp/lgn/sq/v1";
+pub const TALK_SERVICE_PATH: &str = "/api/v3/TalkService.do";
+pub const REGISTRATION_PATH: &str = "/api/v4p/rs";
+pub const E2EE_LOGIN_PATH: &str = "/LF1";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LegyService {
+    Note,
+    MyHome,
+    SquareNote,
+    Timeline,
+    Album,
+}
+
+impl LegyService {
+    pub fn for_home(home_id: &str) -> Self {
+        if home_id.starts_with('s') {
+            Self::SquareNote
+        } else {
+            Self::MyHome
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Note => "note",
+            Self::MyHome => "myhome",
+            Self::SquareNote => "square note",
+            Self::Timeline => "timeline",
+            Self::Album => "album",
+        }
+    }
+
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Self::Note | Self::Timeline => "/ext/note/nt",
+            Self::MyHome => "/mh",
+            Self::SquareNote => "/sn",
+            Self::Album => "/ext/album",
+        }
+    }
+
+    pub fn channel_id(self) -> &'static str {
+        match self {
+            Self::Note => "1655599932",
+            Self::MyHome | Self::SquareNote | Self::Timeline => "1341209850",
+            Self::Album => "1375220249",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AndroidConfig {

@@ -36,11 +36,15 @@ impl CurveKey {
         Self { private, public }
     }
 
+    pub(super) fn public(&self) -> &[u8; 32] {
+        &self.public
+    }
+
     pub fn public_b64(&self) -> String {
         STANDARD.encode(self.public)
     }
 
-    fn shared(&self, peer_public: &[u8]) -> Result<[u8; 32], KeyChainError> {
+    pub(super) fn shared(&self, peer_public: &[u8]) -> Result<[u8; 32], KeyChainError> {
         shared_secret(&self.private, peer_public).map_err(|e| KeyChainError(e.to_string()))
     }
 }
