@@ -9,11 +9,11 @@ Python 版保留在 `python` 分支。
 ```
 Cargo.toml        workspace
 crates/
-  line-thrift/    Thrift compact protocol
-  line-core/      共用型別、錯誤與 Backend trait
-  line-android/   Android 平板用戶端：登入、RPC、E2EE、推播、本機資料庫、媒體
-  line-mcp/       MCP server（stdio，http feature 提供 HTTP / SSE）
-fixtures/         由 Python 版產生的對照資料，測試用
+  line-core/      Thrift compact 與 binary、pacing、錯誤型別
+  line-android/   Android 平板用戶端
+  line-sdk/       給程式呼叫的高階 API
+  line-mcp/       MCP server，只呼叫 line-sdk
+fixtures/         Python 版產生的對照資料，產生腳本在 python 分支 tests/fixtures_gen/
 ```
 
 ## 建置與測試

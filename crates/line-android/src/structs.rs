@@ -1,10 +1,7 @@
-//! Thrift struct field maps and converters (`src/native/structs.py`).
-
-use line_thrift::ThriftValue;
+use line_core::thrift::ThriftValue;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-/// Spec describing how to convert a raw Thrift field value into JSON-friendly structure.
 #[derive(Debug, Clone, Copy)]
 pub enum Spec {
     Str,
@@ -262,7 +259,6 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
     }
 }
 
-/// Fields of `Message` written when sending (`structs.MESSAGE_WRITE`).
 pub fn message_write_fields() -> BTreeMap<&'static str, (u8, i16)> {
     let mut m = BTreeMap::new();
     m.insert("from", (11, 1));
@@ -296,7 +292,6 @@ fn thrift_key_to_string(v: &ThriftValue) -> String {
     }
 }
 
-/// Convert a raw Thrift value to a named `serde_json::Value` using the spec map.
 pub fn convert_value(val: &ThriftValue, spec: Spec) -> Value {
     match spec {
         Spec::Str => match val {

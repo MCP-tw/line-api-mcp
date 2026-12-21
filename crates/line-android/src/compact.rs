@@ -1,8 +1,4 @@
-//! LINE for Android's compact message protocol (`/CA5` plain, `/ECA5` E2EE).
-//!
-//! Mirrors `src/android/compact.py`.
-
-use line_core::Message;
+use serde_json::Value;
 use std::collections::BTreeMap;
 use thiserror::Error;
 
@@ -203,42 +199,38 @@ fn has_sticon_ownership(meta: &BTreeMap<String, String>) -> Result<bool, Compact
     }
 }
 
-pub fn classify(msg: &Message) -> Result<i32, CompactError> {
-    if msg.message_relation_type.is_some() || msg.app_extension_type.is_some() {
+pub fn classify(msg: &Value) -> Result<i32, CompactError> {
+    let present = |key: &str| msg.get(key).is_some_and(|v| !v.is_null());
+    if present("messageRelationType") || present("appExtensionType") {
         return Ok(NOT_COMPACT);
     }
-    if !msg.content_metadata.is_empty() {
-        if flag(&msg.content_metadata, "RICHMENU_CHECK")
-            || has_mention(&msg.content_metadata)?
-            || has_sticon_ownership(&msg.content_metadata)?
-            || parse_bool(&msg.content_metadata, "NOTIFICATION_DISABLED")
-            || flag(&msg.content_metadata, "PREMIUM_MUTE_MESSAGE")
+    let meta: Option<BTreeMap<String, String>> = msg
+        .get("contentMetadata")
+        .and_then(Value::as_object)
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string())).collect());
+    if let Some(meta) = &meta {
+        if flag(meta, "RICHMENU_CHECK")
+            || has_mention(meta)?
+            || has_sticon_ownership(meta)?
+            || parse_bool(meta, "NOTIFICATION_DISABLED")
+            || flag(meta, "PREMIUM_MUTE_MESSAGE")
         {
             return Ok(NOT_COMPACT);
         }
     }
-    let ct = msg.content_type;
-    if e2ee_version(Some(&msg.content_metadata)).is_some() {
+    let ct = msg.get("contentType").and_then(Value::as_i64).map(|c| c as i32);
+    if e2ee_version(meta.as_ref()).is_some() {
+        let ct = ct.ok_or_else(|| CompactError::Invalid("encrypted message without contentType".into()))?;
         if matches!(ct, CT_IMAGE | CT_VIDEO | CT_AUDIO | CT_FILE) {
             return Ok(NOT_COMPACT);
         }
-        return Ok(if ct == CT_LOCATION {
-            E2EE_LOCATION_V1 as i32
-        } else {
-            E2EE_TEXT_V1 as i32
-        });
+        return Ok(i32::from(if ct == CT_LOCATION { E2EE_LOCATION_V1 } else { E2EE_TEXT_V1 }));
     }
-    if ct == CT_NONE {
-        return Ok(if msg.location.is_none() {
-            TEXT_V2 as i32
-        } else {
-            NOT_COMPACT
-        });
-    }
-    if ct == CT_STICKER {
-        return Ok(STICKER_V2 as i32);
-    }
-    Ok(NOT_COMPACT)
+    Ok(match ct.unwrap_or(CT_NONE) {
+        CT_NONE if !present("location") => i32::from(TEXT_V2),
+        CT_STICKER => i32::from(STICKER_V2),
+        _ => NOT_COMPACT,
+    })
 }
 
 pub fn text_v2_body(

@@ -1,8 +1,5 @@
-//! LINE for Android 26.19.0 push stream (`POST /PUSH/1/subs`) codecs & session state.
-//!
-//! Mirrors `src/android/push_codec.py`.
-
-use line_thrift::{CompactType, CompactWriter, ThriftValue};
+use line_core::thrift::compact;
+use line_core::thrift::{CompactType, ThriftValue};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const PUSH_PATH: &str = "/PUSH/1/subs";
@@ -122,18 +119,8 @@ pub fn control_retry_after(payload: &[u8]) -> Option<i64> {
     if rv.is_boolean() {
         return None;
     }
-    let n = if let Some(i) = rv.as_i64() {
-        i
-    } else if let Some(f) = rv.as_f64() {
-        f as i64
-    } else {
-        return None;
-    };
-    if n >= 0 {
-        Some(n)
-    } else {
-        None
-    }
+    let n = rv.as_i64().or_else(|| rv.as_f64().map(|f| f as i64))?;
+    (n >= 0).then_some(n)
 }
 
 pub fn sync_request(
@@ -161,7 +148,7 @@ pub fn sync_request(
         ThriftValue::Map(CompactType::I32, CompactType::I64, map_entries),
     ));
 
-    CompactWriter::write_request("sync", &[(1, ThriftValue::Struct(req_fields))], 1)
+    compact::write_request("sync", &[(1, ThriftValue::Struct(req_fields))], 1)
 }
 
 pub struct IdPool {
@@ -263,7 +250,6 @@ pub enum SessionEvent {
     RetryAfter(i64),
 }
 
-/// Packet state machine mirroring `push_codec.SessionState`.
 pub struct SessionState {
     services: BTreeSet<u8>,
     pub sign_on: IdPool,
@@ -347,7 +333,6 @@ impl SessionState {
     }
 }
 
-// ── xk8.d (0x92) Huffman compact protocol reader ──
 
 pub const XK_PROTOCOL_ID: u8 = 0x92;
 

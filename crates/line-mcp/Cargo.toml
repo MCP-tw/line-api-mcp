@@ -3,13 +3,6 @@ name = "line-mcp"
 version.workspace = true
 edition.workspace = true
 
-[features]
-default = []
-http = ["line-android/http"]
-
 [dependencies]
-line-core = { path = "../line-core" }
-line-android = { path = "../line-android" }
-serde.workspace = true
+line-sdk = { path = "../line-sdk" }
 serde_json.workspace = true
-base64.workspace = true

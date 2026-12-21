@@ -1,43 +1,26 @@
+use serde_json::Value;
 use thiserror::Error;
 
-/// Unified error type across all platforms (mirrors `src/account/backend.py::LineError`).
-#[derive(Debug, Clone, Error, PartialEq, Eq)]
+#[derive(Debug, Clone, Error, PartialEq)]
 #[error("{message}")]
 pub struct LineError {
     pub message: String,
-    pub code: Option<i64>,
-    /// True when the session is gone (invalid token, logged out) and a new login is required.
+    pub code: Option<Value>,
     pub need_login: bool,
 }
 
 impl LineError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-            code: None,
-            need_login: false,
-        }
+        Self { message: message.into(), code: None, need_login: false }
     }
 
-    pub fn with_code(message: impl Into<String>, code: i64) -> Self {
-        Self {
-            message: message.into(),
-            code: Some(code),
-            need_login: false,
-        }
+    pub fn with_code(message: impl Into<String>, code: impl Into<Value>) -> Self {
+        Self { code: Some(code.into()), ..Self::new(message) }
     }
 
-    pub fn not_logged_in(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-            code: None,
-            need_login: true,
-        }
-    }
-
-    pub fn unsupported(feature: &str) -> Self {
-        Self::new(format!("{feature} is not supported on this platform"))
+    pub fn not_logged_in() -> Self {
+        Self { need_login: true, ..Self::new("Not logged in") }
     }
 }
 
-pub type LineResult<T> = Result<T, LineError>;
+pub type Result<T, E = LineError> = std::result::Result<T, E>;

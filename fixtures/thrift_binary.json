@@ -1,0 +1,183 @@
+{
+  "requests": [
+    {
+      "method": "getRSAKeyInfo",
+      "seqid": 0,
+      "params": [
+        [
+          8,
+          1,
+          1
+        ]
+      ],
+      "hex": "800100010000000d6765745253414b6579496e666f000000000800010000000100"
+    },
+    {
+      "method": "loginZ",
+      "seqid": 7,
+      "params": [
+        [
+          12,
+          2,
+          [
+            [
+              8,
+              1,
+              2
+            ],
+            [
+              11,
+              2,
+              "user@example.com"
+            ],
+            [
+              11,
+              3,
+              ""
+            ],
+            [
+              2,
+              4,
+              true
+            ],
+            [
+              11,
+              5,
+              "1.2.3.4"
+            ],
+            [
+              11,
+              6,
+              "SM-X710"
+            ],
+            [
+              11,
+              8,
+              "端末"
+            ],
+            [
+              3,
+              9,
+              -3
+            ],
+            [
+              6,
+              10,
+              -300
+            ],
+            [
+              4,
+              11,
+              2.5
+            ],
+            [
+              10,
+              12,
+              -1234567890123
+            ]
+          ]
+        ]
+      ],
+      "hex": "80010001000000066c6f67696e5a000000070c0002080001000000020b00020000001075736572406578616d706c652e636f6d0b000300000000020004010b000500000007312e322e332e340b000600000007534d2d583731300b000800000006e7abafe69cab030009fd06000afed404000b40040000000000000a000cfffffee08e04fb350000"
+    },
+    {
+      "method": "withCollections",
+      "seqid": 2147483647,
+      "params": [
+        [
+          13,
+          1,
+          [
+            11,
+            8,
+            {
+              "map": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  -2
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          15,
+          2,
+          [
+            11,
+            [
+              "x",
+              "yz"
+            ]
+          ]
+        ],
+        [
+          15,
+          3,
+          [
+            12,
+            [
+              [
+                [
+                  8,
+                  1,
+                  5
+                ]
+              ],
+              [
+                [
+                  11,
+                  2,
+                  "s"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          14,
+          4,
+          [
+            8,
+            [
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          11,
+          5,
+          null
+        ]
+      ],
+      "hex": "800100010000000f77697468436f6c6c656374696f6e737fffffff0d00010b08000000020000000161000000010000000162fffffffe0f00020b00000002000000017800000002797a0f00030c0000000208000100000005000b00020000000173000e00040b00050000000000"
+    }
+  ],
+  "talk_meta": [
+    {
+      "message_id": "123456789012345",
+      "platform": "android",
+      "value": "eyJtZXNzYWdlIjoiQ3dBRUFBQUFEekV5TXpRMU5qYzRPVEF4TWpNME5Rb0FCUUFBQUFBQUFBQUFDZ0FHQUFBQUFBQUFBQUFDQUE0QUF3QVRBQThBR3d3QUFBQUFBQT09In0="
+    },
+    {
+      "message_id": "123456789012345",
+      "platform": "mac",
+      "value": "eyJtZXNzYWdlIjoiQ3dBRUFBQUFEekV5TXpRMU5qYzRPVEF4TWpNME5RQT0ifQ=="
+    },
+    {
+      "message_id": "/a+b",
+      "platform": "android",
+      "value": "eyJtZXNzYWdlIjoiQ3dBRUFBQUFCQzloSzJJS0FBVUFBQUFBQUFBQUFBb0FCZ0FBQUFBQUFBQUFBZ0FPQUFNQUV3QVBBQnNNQUFBQUFBQT0ifQ=="
+    },
+    {
+      "message_id": "/a+b",
+      "platform": "mac",
+      "value": "eyJtZXNzYWdlIjoiQ3dBRUFBQUFCQzloSzJJQSJ9"
+    }
+  ]
+}

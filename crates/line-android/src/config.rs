@@ -1,18 +1,6 @@
-//! Identity of LINE for Android 26.19.0 in tablet mode (`ANDROIDSECONDARY`).
-//!
-//! Mirrors `src/android/config.py`.
+use std::env;
 
-use line_core::Device;
-use std::collections::BTreeMap;
-
-pub const DEFAULT_HOST: &str = "https://legy.line-apps.com";
-pub const DEFAULT_APP_VERSION: &str = "26.19.0";
-pub const DEFAULT_OS_VERSION: &str = "14";
-pub const DEFAULT_MODEL: &str = "SM-X710";
-pub const DEFAULT_BUILD_ID: &str = "UP1A.231005.007";
-pub const DEFAULT_LOCALE: &str = "zh_TW";
 pub const DEVICE_TYPE: &str = "ANDROIDSECONDARY";
-
 pub const TALK_PATH: &str = "/S4";
 pub const RELATION_PATH: &str = "/RE4";
 pub const CHANNEL_PATH: &str = "/CH4";
@@ -20,15 +8,14 @@ pub const SQUARE_PATH: &str = "/SQ1";
 pub const SHOP_PATH: &str = "/TSHOP4";
 pub const USER_SETTING_PATH: &str = "/US4";
 pub const AUTH_PATH: &str = "/RS4";
-pub const SYNC_PATH: &str = "/SYNC4";
+pub const NOTE_CHANNEL_ID: &str = "1655599932";
+pub const NOTE_PREFIX: &str = "/ext/note/nt";
 pub const TOKEN_REFRESH_PATH: &str = "/EXT/auth/tokenrefresh/v1";
 pub const SQR_PATH: &str = "/acct/lgn/sq/v1";
 pub const SQR_LP_PATH: &str = "/acct/lp/lgn/sq/v1";
+pub const SYNC_PATH: &str = "/SYNC4";
 
-pub const NOTE_CHANNEL_ID: &str = "1655599932";
-pub const NOTE_PREFIX: &str = "/ext/note/nt";
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AndroidConfig {
     pub host: String,
     pub app_version: String,
@@ -43,106 +30,84 @@ pub struct AndroidConfig {
 impl Default for AndroidConfig {
     fn default() -> Self {
         Self {
-            host: DEFAULT_HOST.to_string(),
-            app_version: DEFAULT_APP_VERSION.to_string(),
-            os_version: DEFAULT_OS_VERSION.to_string(),
-            model: DEFAULT_MODEL.to_string(),
-            build_id: DEFAULT_BUILD_ID.to_string(),
-            locale: DEFAULT_LOCALE.to_string(),
+            host: "https://legy.line-apps.com".into(),
+            app_version: "26.19.0".into(),
+            os_version: "14".into(),
+            model: "SM-X710".into(),
+            build_id: "UP1A.231005.007".into(),
+            locale: "zh_TW".into(),
             app_override: None,
             ua_override: None,
         }
     }
 }
 
+fn split_locale(locale: &str) -> (String, String) {
+    let normalized = locale.replace('-', "_");
+    let (lang, country) = normalized.split_once('_').unwrap_or((&normalized, ""));
+    (lang.to_string(), country.to_string())
+}
+
 impl AndroidConfig {
     pub fn from_env() -> Self {
+        let d = Self::default();
+        let var = |name: &str, default: String| env::var(name).unwrap_or(default);
+        let non_empty = |name: &str| env::var(name).ok().filter(|v| !v.is_empty());
         Self {
-            host: std::env::var("LINE_ANDROID_HOST").unwrap_or_else(|_| DEFAULT_HOST.to_string()),
-            app_version: std::env::var("LINE_ANDROID_VERSION")
-                .unwrap_or_else(|_| DEFAULT_APP_VERSION.to_string()),
-            os_version: std::env::var("LINE_ANDROID_OS")
-                .unwrap_or_else(|_| DEFAULT_OS_VERSION.to_string()),
-            model: std::env::var("LINE_ANDROID_MODEL")
-                .unwrap_or_else(|_| DEFAULT_MODEL.to_string()),
-            build_id: std::env::var("LINE_ANDROID_BUILD_ID")
-                .unwrap_or_else(|_| DEFAULT_BUILD_ID.to_string()),
-            locale: std::env::var("LINE_LOCALE").unwrap_or_else(|_| DEFAULT_LOCALE.to_string()),
-            app_override: std::env::var("LINE_ANDROID_APP").ok(),
-            ua_override: std::env::var("LINE_ANDROID_UA").ok(),
+            host: var("LINE_ANDROID_HOST", d.host),
+            app_version: var("LINE_ANDROID_VERSION", d.app_version),
+            os_version: var("LINE_ANDROID_OS", d.os_version),
+            model: var("LINE_ANDROID_MODEL", d.model),
+            build_id: var("LINE_ANDROID_BUILD_ID", d.build_id),
+            locale: var("LINE_LOCALE", d.locale),
+            app_override: non_empty("LINE_ANDROID_APP"),
+            ua_override: non_empty("LINE_ANDROID_UA"),
         }
     }
 
-    pub fn locale_country(&self, locale: &str) -> String {
-        let normalized = locale.replace('-', "_");
-        let (_, country) = normalized.split_once('_').unwrap_or((&normalized, ""));
-        if country.is_empty() {
-            String::new()
-        } else {
-            country.split('_').next_back().unwrap_or("").to_uppercase()
-        }
+    fn locale_or_default<'a>(&'a self, locale: Option<&'a str>) -> &'a str {
+        locale.filter(|l| !l.is_empty()).unwrap_or(&self.locale)
     }
 
-    pub fn note_user_agent(&self, locale: &str) -> String {
-        let normalized = locale.replace('-', "_");
-        let (lang_raw, country_raw) = normalized.split_once('_').unwrap_or((&normalized, ""));
-        let lang = if lang_raw.is_empty() {
-            "en".to_string()
-        } else {
-            lang_raw.to_lowercase()
-        };
-        let country = if country_raw.is_empty() {
-            String::new()
-        } else {
-            country_raw
-                .split('_')
-                .next_back()
-                .unwrap_or("")
-                .to_uppercase()
-        };
+    pub fn locale_country(&self, locale: Option<&str>) -> String {
+        let (_, country) = split_locale(self.locale_or_default(locale));
+        country.rsplit('_').next().unwrap_or_default().to_uppercase()
+    }
+
+    pub fn note_user_agent(&self, locale: Option<&str>) -> String {
+        let (lang, country) = split_locale(self.locale_or_default(locale));
+        let lang = if lang.is_empty() { "en".to_string() } else { lang.to_lowercase() };
+        let country = country.rsplit('_').next().unwrap_or_default().to_uppercase();
         format!(
-            "androidapp.line/{} (Linux; U; Android {}; {}-{}; {} Build/{})",
-            self.app_version, self.os_version, lang, country, self.model, self.build_id
+            "androidapp.line/{} (Linux; U; Android {}; {lang}-{country}; {} Build/{})",
+            self.app_version, self.os_version, self.model, self.build_id
         )
     }
 
-    pub fn shop_language(&self, locale: &str) -> String {
-        let normalized = locale.replace('-', "_");
-        let (lang_raw, country_raw) = normalized.split_once('_').unwrap_or((&normalized, ""));
-        let lang = lang_raw.to_lowercase();
-        let country = country_raw.to_uppercase();
-        if country == "TW" {
-            return "zh_TW".to_string();
+    pub fn shop_language(&self, locale: Option<&str>) -> String {
+        let (lang, country) = split_locale(self.locale_or_default(locale));
+        let (lang, country) = (lang.to_lowercase(), country.to_uppercase());
+        match (lang.as_str(), country.as_str()) {
+            (_, "TW") => "zh_TW".into(),
+            (_, "CN") => "zh_CN".into(),
+            ("zh", "HK") => "zh_HK".into(),
+            ("pt", "") => lang,
+            ("pt", _) | ("es", "ES") => format!("{lang}_{country}"),
+            _ => lang,
         }
-        if country == "CN" {
-            return "zh_CN".to_string();
-        }
-        if country == "HK" && lang == "zh" {
-            return "zh_HK".to_string();
-        }
-        if lang == "pt" || (lang == "es" && country == "ES") {
-            return if country.is_empty() {
-                lang
-            } else {
-                format!("{lang}_{country}")
-            };
-        }
-        lang
     }
 
-    pub fn lal(&self, locale: &str) -> String {
-        let normalized = locale.replace('-', "_");
-        let (lang_raw, country_raw) = normalized.split_once('_').unwrap_or((&normalized, ""));
-        let mut lang = lang_raw.to_lowercase();
-        let country = country_raw.to_uppercase();
+    pub fn lal(&self, locale: Option<&str>) -> String {
+        let (lang, country) = split_locale(self.locale_or_default(locale));
+        let (mut lang, country) = (lang.to_lowercase(), country.to_uppercase());
         if lang == "zh" {
             lang = match country.as_str() {
-                "CN" => "zh-Hans".to_string(),
-                "TW" => "zh-Hant".to_string(),
-                _ => "zh".to_string(),
+                "CN" => "zh-Hans".into(),
+                "TW" => "zh-Hant".into(),
+                _ => "zh".into(),
             };
         } else if lang == "in" {
-            lang = "id".to_string();
+            lang = "id".into();
         }
         if country.is_empty() {
             lang
@@ -150,132 +115,71 @@ impl AndroidConfig {
             format!("{lang}_{country}")
         }
     }
+
+    pub fn app_name(&self) -> String {
+        self.app_override.clone().unwrap_or_else(|| {
+            format!("{DEVICE_TYPE}\t{}\tAndroid OS\t{}", self.app_version, self.os_version.replace('\t', ""))
+        })
+    }
+
+    pub fn user_agent(&self) -> String {
+        self.ua_override.clone().unwrap_or_else(|| format!("Line/{}", self.app_version))
+    }
 }
 
-/// Device implementation for LINE for Android 26.19.0 tablet mode (`ANDROIDSECONDARY`).
 #[derive(Debug, Clone, Default)]
 pub struct AndroidTabletDevice {
     pub config: AndroidConfig,
 }
 
 impl AndroidTabletDevice {
+    pub const NAME: &'static str = "android";
+    pub const THRIFT_SEQID: i32 = 1;
+    pub const SEND_SAVED_CERTIFICATE: bool = false;
+    pub const AUTO_LOGIN_REQUIRED: bool = true;
+    pub const HONOR_RETRY_AFTER: bool = true;
+    pub const HONOR_X_LC: bool = true;
+    pub const HONOR_NEXT_ACCESS: bool = false;
+    pub const HONOR_REFRESH_REQUIRED: bool = true;
+    pub const KEYCHAIN_STRICT: bool = true;
+    pub const PIN_POLL_TIMEOUT: u64 = 120;
+
     pub fn new(config: AndroidConfig) -> Self {
         Self { config }
     }
-}
 
-impl Device for AndroidTabletDevice {
-    fn name(&self) -> &str {
-        "android"
-    }
-
-    fn label(&self) -> String {
+    pub fn label(&self) -> String {
         format!("LINE for Android {} (tablet)", self.config.app_version)
     }
 
-    fn device_type(&self) -> &str {
-        DEVICE_TYPE
+    pub fn host(&self) -> &str {
+        &self.config.host
     }
 
-    fn host(&self) -> String {
-        self.config.host.clone()
+    pub fn app_name(&self) -> String {
+        self.config.app_name()
     }
 
-    fn talk_path(&self) -> &str {
-        TALK_PATH
+    pub fn user_agent(&self) -> String {
+        self.config.user_agent()
     }
 
-    fn auth_path(&self) -> &str {
-        AUTH_PATH
+    pub fn headers(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("accept-encoding", "gzip".into()),
+            ("content-type", "application/x-thrift".into()),
+            ("user-agent", self.user_agent()),
+            ("x-line-application", self.app_name()),
+            ("x-lal", self.config.lal(None)),
+            ("x-lpv", "1".into()),
+        ]
     }
 
-    fn sync_path(&self) -> &str {
-        SYNC_PATH
+    pub fn system_name(&self) -> &str {
+        &self.config.model
     }
 
-    fn token_refresh_path(&self) -> &str {
-        TOKEN_REFRESH_PATH
-    }
-
-    fn sqr_path(&self) -> &str {
-        SQR_PATH
-    }
-
-    fn sqr_lp_path(&self) -> &str {
-        SQR_LP_PATH
-    }
-
-    fn thrift_seqid(&self) -> i32 {
-        1
-    }
-
-    fn send_saved_certificate(&self) -> bool {
-        false
-    }
-
-    fn auto_login_required(&self) -> Option<bool> {
-        Some(true)
-    }
-
-    fn honor_retry_after(&self) -> bool {
-        true
-    }
-
-    fn honor_x_lc(&self) -> bool {
-        true
-    }
-
-    fn honor_next_access(&self) -> bool {
-        false
-    }
-
-    fn honor_refresh_required(&self) -> bool {
-        true
-    }
-
-    fn keychain_strict(&self) -> bool {
-        true
-    }
-
-    fn pin_poll_timeout_secs(&self) -> Option<u64> {
-        Some(120)
-    }
-
-    fn app_name(&self) -> String {
-        if let Some(ref ov) = self.config.app_override {
-            return ov.clone();
-        }
-        format!(
-            "{}\t{}\tAndroid OS\t{}",
-            DEVICE_TYPE,
-            self.config.app_version,
-            self.config.os_version.replace('\t', "")
-        )
-    }
-
-    fn user_agent(&self) -> String {
-        if let Some(ref ov) = self.config.ua_override {
-            return ov.clone();
-        }
-        format!("Line/{}", self.config.app_version)
-    }
-
-    fn headers(&self) -> BTreeMap<String, String> {
-        let mut h = BTreeMap::new();
-        h.insert("accept-encoding".to_string(), "gzip".to_string());
-        h.insert("content-type".to_string(), "application/x-thrift".to_string());
-        h.insert("user-agent".to_string(), self.user_agent());
-        h.insert("x-line-application".to_string(), self.app_name());
-        h.insert("x-lal".to_string(), self.config.lal(&self.config.locale));
-        h.insert("x-lpv".to_string(), "1".to_string());
-        h
-    }
-
-    fn system_name(&self) -> String {
-        self.config.model.clone()
-    }
-
-    fn model_name(&self) -> String {
-        self.config.model.clone()
+    pub fn model_name(&self) -> &str {
+        &self.config.model
     }
 }

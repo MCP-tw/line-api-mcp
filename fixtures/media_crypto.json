@@ -1,0 +1,87 @@
+{
+  "chunk": 131072,
+  "cases": [
+    {
+      "name": "empty",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": false,
+      "size": 0,
+      "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_sha256": "98a9a61e8a1b78c364344af59aae228f9002c5d14901e90e090e44ffb376ec99",
+      "blob_head_hex": "632aaa527a64f6c04fc88d463f2b699a65eec9b32559b310f27b7fbfd24e29e8",
+      "tag_hex": "632aaa527a64f6c04fc88d463f2b699a65eec9b32559b310f27b7fbfd24e29e8",
+      "chunk_hashes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "data_hex": "",
+      "blob_hex": "632aaa527a64f6c04fc88d463f2b699a65eec9b32559b310f27b7fbfd24e29e8"
+    },
+    {
+      "name": "text",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": false,
+      "size": 12,
+      "data_sha256": "8d5eaad3b5bf4f1692b3d5809d9e7732a6cedbd76298a2b73f15f03499609bb0",
+      "blob_sha256": "0acd5c6e122a615c20b014590e93e06022988c771e86a9a35624686886b5ed26",
+      "blob_head_hex": "b0ddb736286676676f8b41a9089eead48758317e398978cc9f5841a7d0c57b5bf417894bba5f7b900e9b099b",
+      "tag_hex": "089eead48758317e398978cc9f5841a7d0c57b5bf417894bba5f7b900e9b099b",
+      "chunk_hashes_sha256": "5603361b528247a5e0323a83b9b4a1f3a57c784f82ad0af9e0e5a91c51abe861",
+      "data_hex": "e5bdb1e5838f206279746573",
+      "blob_hex": "b0ddb736286676676f8b41a9089eead48758317e398978cc9f5841a7d0c57b5bf417894bba5f7b900e9b099b"
+    },
+    {
+      "name": "image",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": false,
+      "size": 70001,
+      "data_sha256": "12d514f11933cb454c74b3304642587efa981bbb3efe40ee1ba916426d388328",
+      "blob_sha256": "7f6e52e8d1e2b1f6cd58aaca39a61884d5b0315d7ed2bf815de662dbf5addbd2",
+      "blob_head_hex": "566a17cbb4cf7b312dbd6d8ae1840d6677d476fb640eace5367486f33571c2d9d895df7c51c538ddbf890f183b1c440a",
+      "tag_hex": "9bbc9d1b0bf5ccb93cb3bb09e991def014a613b66bcbe4fec1191b8f7c608cce",
+      "chunk_hashes_sha256": "e8c1d69d0233e1c48e0143f9285c7f862a395871b5339707bfae38cc70662231"
+    },
+    {
+      "name": "video_one_chunk",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": true,
+      "size": 1000,
+      "data_sha256": "a9425c416f534025a4e2422bd14adba4ec3d4a68d10c3329be8df612964d2b6e",
+      "blob_sha256": "6b3e218bfd31fb0a94f74910cde5f54ac4b6c0352b5432ac7e88aab76c0a32fd",
+      "blob_head_hex": "566a17cbb4cf7b312dbd6d8ae1840d6677d476fb640eace5367486f33571c2d9d895df7c51c538ddbf890f183b1c440a",
+      "tag_hex": "1c74fd2e167d2665780c690cf071cde92109b80f73d730b7f6ae5ee90af16c15",
+      "chunk_hashes_sha256": "afad9f6cb8ea89d7cafed1f6a8c18cb01b933ced6a9f0a6dfce353cc4732ff3c"
+    },
+    {
+      "name": "video_multi_chunk",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": true,
+      "size": 274489,
+      "data_sha256": "76382b14dd624164478f90ec897ad182faec635ca359881bc2d47ea448179d56",
+      "blob_sha256": "684e97688d25122fe203b6dff87e2b6c18f0537e8469be57a2d539abe9f8e936",
+      "blob_head_hex": "566a17cbb4cf7b312dbd6d8ae1840d6677d476fb640eace5367486f33571c2d9d895df7c51c538ddbf890f183b1c440a",
+      "tag_hex": "8389763aedc4a63204f077d1e60372b793fe0c15c41701405b0fe2722b85d0b6",
+      "chunk_hashes_sha256": "2e7ae5cb91f915de9144ee58466a5cc4d8028a81a060a88c0baf5a8c1096b304"
+    },
+    {
+      "name": "video_exact_chunk",
+      "km": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "is_video": true,
+      "size": 131072,
+      "data_sha256": "15cfa58b3956aa3c0b306a3e8b4c7ce4fd15d7ee2567628bba5dda60f5264cbb",
+      "blob_sha256": "f41ec7ade464f0da396e73f038748f6bcd0b2e9153d21fa2a3fc15d47e81a3fc",
+      "blob_head_hex": "566a17cbb4cf7b312dbd6d8ae1840d6677d476fb640eace5367486f33571c2d9d895df7c51c538ddbf890f183b1c440a",
+      "tag_hex": "c0266714279dbc3a935b47226b6c911349b37e5ce7b23490f7ed45215dde21dc",
+      "chunk_hashes_sha256": "19ac1284ee630fe01db2336ae4554596720ab93a4fc79375c4968d1c9d5cb8d1"
+    }
+  ],
+  "errors": [
+    {
+      "name": "tampered",
+      "hex": "24017fbfc488329bda6f2565113b47d25b3ff6ec67f6de3ee7630eeb269be80859a0c08d916c21",
+      "error": "E2EE_HMAC_NOT_MATCHED: media integrity check failed"
+    },
+    {
+      "name": "short",
+      "hex": "00000000000000000000000000000000000000000000000000000000000000",
+      "error": "media blob too short"
+    }
+  ]
+}
