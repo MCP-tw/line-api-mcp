@@ -198,8 +198,9 @@ def run(fn):
                                "forward_from": forward_from, "reply": answer})
             return answer
 
-        c.send_message = send_message
-        c.v2_media_refusal = lambda to, ct: setup["refusal"]
+        if not spec.get("real_client"):
+            c.send_message = send_message
+            c.v2_media_refusal = lambda to, ct: setup["refusal"]
         http = httpx.Client(http2=False, timeout=120, transport=httpx.MockTransport(obs_handler(log)))
         for name in list(http.headers.keys()):
             http.headers.pop(name, None)
@@ -254,6 +255,11 @@ def run_call(media, call):
         return {**out, "data": base64.b64encode(out["data"]).decode()}
     elif op == "forward":
         res = media.forward_android_media(call["message"], call["to"])
+    elif op == "talk_forward":
+        from types import SimpleNamespace
+        from src.android.backend import AndroidBackend
+        backend = SimpleNamespace(c=media.c, mid=ME)
+        res = AndroidBackend.forward_message(backend, call["from"], call["message"], call["to"])
     else:
         raise AssertionError(op)
     return clean_result(res)
@@ -276,7 +282,7 @@ def image_v1_standard():
 
 @case
 def image_v1_original():
-    return {"calls": [{**jpg("exif6_3000x2000.jpg"), "original": True}]}
+    return {"calls": [{**jpg("exif3_300x200.jpg"), "original": True}]}
 
 
 @case
@@ -325,7 +331,7 @@ def image_v2_original_premium():
             "media_flow": [[PEER, {"image": 2, "video": 1, "audio": 1, "file": 1}, 1_800_000_000_000 + 5000]],
             "sends": [{"id": "77", "createdTime": 1700000000001,
                        "contentMetadata": {"OID": "OID-NEW", "e2eeVersion": "2", "ENC_KM": "x"}}],
-            "calls": [{**jpg("exif6_3000x2000.jpg"), "original": True}]}
+            "calls": [{**jpg("exif3_300x200.jpg"), "original": True}]}
 
 
 @case
@@ -554,7 +560,7 @@ def download_v1_and_cache():
 @case
 def download_e2ee_video():
     km = base64.b64encode(bytes(range(32))).decode()
-    plain = b"VIDEO" * 50000
+    plain = b"VIDEO" * 30000
     enc = NM.encrypt_media(plain, km, is_video=True)
     msg = message(2, {"e2eeVersion": "2", "ENC_KM": km, "SID": "emv", "OID": "OBJ"})
     return {"script": {"obs": [(200, {"content-type": "video/mp4"}, enc),
@@ -636,6 +642,27 @@ def forward_refusals():
 def forward_v2_into_v1_chat():
     return {"calls": [{"op": "forward", "to": PEER,
                        "message": message(1, {"ENC_KM": "S00=", "OID": "O", "SID": "emi"})}]}
+
+
+@case
+def talk_forward_v1():
+    return {"real_client": True, "script": {"copy": [(401, {}), (200, {"x-obs-oid": "70001"}),
+                                                     (200, {"x-obs-oid": "70002"}), (200, {"x-obs-oid": "70003"})]},
+            "calls": [{"op": "talk_forward", "from": PEER, "to": GROUP, "message": message(1, {}, "3001")},
+                      {"op": "talk_forward", "from": PEER, "to": GROUP,
+                       "message": message(2, {"DURATION": "12345"}, "3002")},
+                      {"op": "talk_forward", "from": GROUP, "to": PEER,
+                       "message": message(14, {"FILE_NAME": "r.pdf", "FILE_SIZE": "10"}, "3003")}]}
+
+
+@case
+def talk_forward_refusals():
+    enc = {"ENC_KM": "S00=", "OID": "O", "SID": "emi", "e2eeVersion": "2"}
+    return {**v2_flow(), "real_client": True,
+            "calls": [{"op": "talk_forward", "from": PEER, "to": PEER, "message": message(1, enc, "3001")},
+                      {"op": "talk_forward", "from": PEER, "to": PEER, "message": message(1, {}, "3002")},
+                      {"op": "talk_forward", "from": SQUARE, "to": PEER, "message": message(1, {}, "3003")},
+                      {"op": "talk_forward", "from": PEER, "to": PEER, "message": message(2, {}, "x")}]}
 
 
 def main():
