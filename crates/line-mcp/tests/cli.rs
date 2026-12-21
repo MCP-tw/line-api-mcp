@@ -22,6 +22,8 @@ fn binary(home: &TempDir, args: &[&str], env: &[(&str, &str)]) -> Process {
     p.args(args)
         .env_clear()
         .env("HOME", home.path())
+        .env("USERPROFILE", home.path())
+        .envs(std::env::var_os("SystemRoot").map(|v| ("SystemRoot", v)))
         .env("LINE_CLIENT_DB", home.path().join("line.db"))
         .envs(env.iter().copied())
         .stdin(Stdio::null())
@@ -137,7 +139,7 @@ fn process() {
         let port: String = line
             .split(':')
             .nth(3)
-            .unwrap()
+            .unwrap_or_else(|| panic!("{line}"))
             .chars()
             .take_while(char::is_ascii_digit)
             .collect();
