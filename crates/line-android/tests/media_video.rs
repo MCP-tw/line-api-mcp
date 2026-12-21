@@ -1,6 +1,6 @@
 use image::DynamicImage;
 use line_android::media::os::MediaBackend;
-use line_android::media::video::{self, AudioSpec, AudioTrack, TranscodeSpec, VideoInfo};
+use line_android::media::video::{self, AudioTrack, TranscodeSpec, VideoInfo};
 use line_android::media::{image as img, mp4, MediaError};
 use serde_json::{json, Value};
 
@@ -139,10 +139,6 @@ impl MediaBackend for Stub {
         Ok(self.0.clone())
     }
 
-    fn transcode_audio(&self, _: &[u8], _: &AudioSpec) -> Result<Vec<u8>, MediaError> {
-        Ok(self.0.clone())
-    }
-
     fn frame(&self, _: &[u8], _: f64) -> Result<DynamicImage, MediaError> {
         Ok(DynamicImage::new_rgb8(1920, 1080))
     }
@@ -175,7 +171,7 @@ fn transcode_moves_moov_first_and_probe_rejects_non_video() {
 #[cfg(any(target_os = "macos", windows))]
 mod system {
     use super::*;
-    use line_android::media::{os, voice};
+    use line_android::media::os;
 
     fn transcoded(name: &str) -> (Value, VideoInfo, video::Transcoded) {
         let case = fixture()["probe"]
@@ -292,18 +288,5 @@ mod system {
                 }
             }
         }
-    }
-
-    #[test]
-    fn voice_encodes_to_small_mono_aac() {
-        let out = voice::encode(&file("land_audio.mp4"), os::system()).unwrap();
-        let (codec, track) = mp4::audio_format(&out).unwrap();
-        assert_eq!(
-            (codec.as_str(), track.sample_rate, track.channels),
-            ("mp4a", Some(16_000), Some(1))
-        );
-        let ms = mp4::audio_duration_ms(&out).unwrap();
-        assert!((900..=1200).contains(&ms), "{ms}");
-        assert!(track.bitrate.unwrap() <= 20_000, "{track:?}");
     }
 }

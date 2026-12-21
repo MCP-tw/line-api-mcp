@@ -10,12 +10,12 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2_av_foundation::{
     AVAssetReader, AVAssetReaderOutput, AVAssetReaderStatus, AVAssetReaderTrackOutput,
     AVAssetReaderVideoCompositionOutput, AVAssetTrack, AVAssetWriter, AVAssetWriterInput,
-    AVAssetWriterStatus, AVFileType, AVFileTypeAppleM4A, AVFileTypeMPEG4, AVMediaType,
-    AVMediaTypeAudio, AVMediaTypeVideo, AVMutableVideoComposition,
-    AVMutableVideoCompositionInstruction, AVMutableVideoCompositionLayerInstruction, AVURLAsset,
-    AVVideoAllowFrameReorderingKey, AVVideoAverageBitRateKey, AVVideoCodecKey,
-    AVVideoCodecTypeH264, AVVideoCompressionPropertiesKey, AVVideoExpectedSourceFrameRateKey,
-    AVVideoHeightKey, AVVideoMaxKeyFrameIntervalDurationKey, AVVideoMaxKeyFrameIntervalKey,
+    AVAssetWriterStatus, AVFileType, AVFileTypeMPEG4, AVMediaType, AVMediaTypeAudio,
+    AVMediaTypeVideo, AVMutableVideoComposition, AVMutableVideoCompositionInstruction,
+    AVMutableVideoCompositionLayerInstruction, AVURLAsset, AVVideoAllowFrameReorderingKey,
+    AVVideoAverageBitRateKey, AVVideoCodecKey, AVVideoCodecTypeH264,
+    AVVideoCompressionPropertiesKey, AVVideoExpectedSourceFrameRateKey, AVVideoHeightKey,
+    AVVideoMaxKeyFrameIntervalDurationKey, AVVideoMaxKeyFrameIntervalKey,
     AVVideoProfileLevelH264Baseline31, AVVideoProfileLevelKey, AVVideoScalingModeKey,
     AVVideoScalingModeResize, AVVideoWidthKey,
 };
@@ -506,23 +506,6 @@ impl MediaBackend for System {
                 &aac,
             )?;
         }
-        job.run(&dst)
-    }
-
-    fn transcode_audio(&self, data: &[u8], spec: &AudioSpec) -> Result<Vec<u8>, MediaError> {
-        let scratch = Scratch::new()?;
-        let source = Source::open(&scratch.file("source.m4a", data)?);
-        let dst = scratch.path("out.m4a");
-        let track = source
-            .track(unsafe { AVMediaTypeAudio })?
-            .ok_or_else(|| failed("no audio track"))?;
-        let mut job = Job::new(&source, &dst, unsafe { AVFileTypeAppleM4A })?;
-        let (rate, channels, aac) = aac_settings(spec);
-        job.lane(
-            audio_output(&track, rate, channels),
-            unsafe { AVMediaTypeAudio },
-            &aac,
-        )?;
         job.run(&dst)
     }
 

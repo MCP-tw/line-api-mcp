@@ -1,7 +1,7 @@
 use image::DynamicImage;
 
 use super::MediaBackend;
-use crate::media::video::{AudioSpec, TranscodeSpec, VideoInfo};
+use crate::media::video::{TranscodeSpec, VideoInfo};
 use crate::media::MediaError;
 
 pub struct System;
@@ -23,9 +23,6 @@ impl MediaBackend for System {
         Err(unsupported())
     }
 
-    fn transcode_audio(&self, _: &[u8], _: &AudioSpec) -> Result<Vec<u8>, MediaError> {
-        Err(unsupported())
-    }
 
     fn frame(&self, _: &[u8], _: f64) -> Result<DynamicImage, MediaError> {
         Err(unsupported())
