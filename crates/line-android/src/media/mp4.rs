@@ -317,9 +317,11 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
             u64::from(fixed) * t.samples
         } else {
             d[(za + 12).min(zb)..zb]
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .take(t.samples as usize)
-                .map(|c| u64::from(u32::from_be_bytes(c.try_into().unwrap())))
+                .map(|c| u64::from(u32::from_be_bytes(*c)))
                 .sum()
         };
     }
