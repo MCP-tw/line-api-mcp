@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use line_android::config::AndroidConfig;
 use line_android::e2ee::{E2ee, E2eeError};
@@ -101,7 +102,7 @@ impl Rpc for Replay {
         self.rest("get", url, headers, b"")
     }
 
-    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)]) -> io::Result<Response> {
+    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], _: Duration) -> io::Result<Response> {
         self.rest("post_exact", url, headers, body)
     }
 }

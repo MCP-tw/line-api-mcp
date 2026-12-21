@@ -96,7 +96,7 @@ pub trait Rpc: Send + Sync {
         Err(io::ErrorKind::Unsupported.into())
     }
 
-    fn post_exact(&self, _url: &str, _body: &[u8], _headers: &[(&str, &str)]) -> io::Result<Response> {
+    fn post_exact(&self, _url: &str, _body: &[u8], _headers: &[(&str, &str)], _timeout: Duration) -> io::Result<Response> {
         Err(io::ErrorKind::Unsupported.into())
     }
 }
@@ -128,8 +128,8 @@ impl Rpc for Transport {
         self.client.get(url, headers, Some(READ_TIMEOUT))
     }
 
-    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)]) -> io::Result<Response> {
-        self.client.post_exact(url, body, headers, Some(READ_TIMEOUT))
+    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], timeout: Duration) -> io::Result<Response> {
+        self.client.post_exact(url, body, headers, Some(timeout))
     }
 }
 

@@ -19,7 +19,7 @@ pub use unsupported::System;
 #[cfg(windows)]
 pub use windows::System;
 
-pub trait MediaBackend {
+pub trait MediaBackend: Sync {
     fn probe(&self, data: &[u8]) -> Result<VideoInfo, MediaError>;
     fn transcode_video(&self, data: &[u8], spec: &TranscodeSpec) -> Result<Vec<u8>, MediaError>;
     fn transcode_audio(&self, data: &[u8], spec: &AudioSpec) -> Result<Vec<u8>, MediaError>;

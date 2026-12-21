@@ -10,6 +10,7 @@ use super::send::is_square;
 use super::value::{field, first_truthy, int, is_struct, object, py_int, py_str, s, str_or_empty, text, truthy};
 use super::{lock, Error, Result, Talk};
 use crate::compact::sticon_sequence;
+use crate::transport::READ_TIMEOUT;
 use crate::config::{CHANNEL_PATH, NOTE_CHANNEL_ID, NOTE_PREFIX};
 use crate::session;
 use crate::transport::NativeError;
@@ -171,7 +172,7 @@ impl Talk {
                 let raw = serde_json::to_vec(body).map_err(|e| Error::Invalid(e.to_string()))?;
                 let length = raw.len().to_string();
                 headers.push(("content-length", &length));
-                self.session.rpc().post_exact(&url, &raw, &headers)
+                self.session.rpc().post_exact(&url, &raw, &headers, READ_TIMEOUT)
             }
         }
         .map_err(session::Error::from)?;
