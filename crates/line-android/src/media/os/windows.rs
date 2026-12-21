@@ -138,7 +138,14 @@ impl Source {
         t: &IMFMediaType,
         step: &'static str,
     ) -> Result<(), MediaError> {
-        unsafe { self.reader.SetCurrentMediaType(stream, None, t) }.map_err(mf(step))
+        unsafe {
+            if let Ok(rotation) = self.native(stream)?.GetUINT32(&MF_MT_VIDEO_ROTATION) {
+                t.SetUINT32(&MF_MT_VIDEO_ROTATION, rotation)
+                    .map_err(mf(step))?;
+            }
+            self.reader.SetCurrentMediaType(stream, None, t)
+        }
+        .map_err(mf(step))
     }
 
     fn rotation(&self) -> u32 {
@@ -628,6 +635,15 @@ impl MediaBackend for System {
         };
         let layout = Layout::current(&source, video, 4)?;
         let (w, h) = (layout.width as u32, layout.height as u32);
+        let (nw, nh) = unpack(
+            unsafe { source.native(video)?.GetUINT64(&MF_MT_FRAME_SIZE) }
+                .map_err(mf("MF_MT_FRAME_SIZE"))?,
+        );
+        let degrees = if matches!(degrees, 90 | 270) && nw != nh && (w, h) == (nh, nw) {
+            0
+        } else {
+            degrees
+        };
         let upright = rotate(&bgra(&sample, &layout)?, w as usize, h as usize, 4, degrees);
         let (ow, oh) = if matches!(degrees, 90 | 270) {
             (h, w)
