@@ -114,7 +114,7 @@ impl Account {
         Ok(stickers.owned(self.mid())?)
     }
 
-    fn owned_package(&self, package_id: &str) -> Result<Package> {
+    pub fn owned_package(&self, package_id: &str) -> Result<Package> {
         for refresh in [false, true] {
             if let Some(p) = self
                 .owned(refresh)?
