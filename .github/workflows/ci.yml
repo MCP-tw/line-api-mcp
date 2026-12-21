@@ -24,6 +24,14 @@ on:
         type: choice
         options: [linux, macos, windows, all]
         default: linux
+      test_args:
+        description: cargo test arguments for the macOS and Windows jobs
+        type: string
+        default: --workspace
+      skip_gate:
+        description: Skip the Linux gate
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
@@ -39,6 +47,7 @@ env:
 
 jobs:
   linux:
+    if: ${{ !inputs.skip_gate }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -87,11 +96,13 @@ jobs:
 
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
 
   macos:
     needs: linux
-    if: needs.linux.outputs.macos == 'true'
+    if: >-
+      ${{ !cancelled() && (needs.linux.result == 'success' || needs.linux.result == 'skipped') &&
+      (needs.linux.outputs.macos == 'true' || inputs.targets == 'macos' || inputs.targets == 'all') }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -103,11 +114,18 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: |
+          read -ra args <<< "$TEST_ARGS"
+          cargo test --locked --no-fail-fast "${args[@]}"
+        shell: bash
+        env:
+          TEST_ARGS: ${{ inputs.test_args || '--workspace' }}
 
   windows:
     needs: linux
-    if: needs.linux.outputs.windows == 'true'
+    if: >-
+      ${{ !cancelled() && (needs.linux.result == 'success' || needs.linux.result == 'skipped') &&
+      (needs.linux.outputs.windows == 'true' || inputs.targets == 'windows' || inputs.targets == 'all') }}
     runs-on: windows-latest
     timeout-minutes: 40
     env:
@@ -129,4 +147,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: |
+          read -ra args <<< "$TEST_ARGS"
+          cargo test --locked --no-fail-fast "${args[@]}"
+        shell: bash
+        env:
+          TEST_ARGS: ${{ inputs.test_args || '--workspace' }}
