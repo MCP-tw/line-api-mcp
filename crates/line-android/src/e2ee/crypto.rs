@@ -45,7 +45,9 @@ pub fn public_of(private: &[u8]) -> Result<[u8; 32], E2eeError> {
 }
 
 pub fn generate_key() -> ([u8; 32], [u8; 32]) {
-    let private = random();
+    let mut private: [u8; 32] = random();
+    private[0] &= 248;
+    private[31] = (private[31] & 127) | 64;
     let public = PublicKey::from(&StaticSecret::from(private)).to_bytes();
     (private, public)
 }

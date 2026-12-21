@@ -13,7 +13,6 @@ pub const NOTE_PREFIX: &str = "/ext/note/nt";
 pub const TOKEN_REFRESH_PATH: &str = "/EXT/auth/tokenrefresh/v1";
 pub const SQR_PATH: &str = "/acct/lgn/sq/v1";
 pub const SQR_LP_PATH: &str = "/acct/lp/lgn/sq/v1";
-pub const SYNC_PATH: &str = "/SYNC4";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AndroidConfig {

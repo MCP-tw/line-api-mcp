@@ -27,7 +27,6 @@ fn device_matches_python() {
         ("shop_path", config::SHOP_PATH),
         ("user_setting_path", config::USER_SETTING_PATH),
         ("auth_path", config::AUTH_PATH),
-        ("sync_path", config::SYNC_PATH),
         ("token_refresh_path", config::TOKEN_REFRESH_PATH),
         ("sqr_path", config::SQR_PATH),
         ("sqr_lp_path", config::SQR_LP_PATH),

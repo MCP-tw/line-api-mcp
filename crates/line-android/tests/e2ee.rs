@@ -454,3 +454,16 @@ fn missing_keys_fail_like_python() {
         "No E2EE keys stored for this account; run the native QR login again"
     );
 }
+
+#[test]
+fn generated_private_keys_are_clamped() {
+    for _ in 0..64 {
+        let (private, public) = generate_key();
+        assert_eq!(private[0] & 7, 0);
+        assert_eq!(private[31] & 192, 64);
+        assert_eq!(
+            x25519_dalek::PublicKey::from(&x25519_dalek::StaticSecret::from(private)).to_bytes(),
+            public
+        );
+    }
+}
