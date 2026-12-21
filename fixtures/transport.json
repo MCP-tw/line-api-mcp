@@ -1,0 +1,445 @@
+{
+  "host": "https://legy.line-apps.com",
+  "base_headers": [
+    [
+      "accept-encoding",
+      "gzip"
+    ],
+    [
+      "content-type",
+      "application/x-thrift"
+    ],
+    [
+      "user-agent",
+      "Line/26.19.0"
+    ],
+    [
+      "x-line-application",
+      "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+    ],
+    [
+      "x-lal",
+      "zh-Hant_TW"
+    ],
+    [
+      "x-lpv",
+      "1"
+    ]
+  ],
+  "calls": [
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {
+        "x-line-access": "TOKEN-1",
+        "x-lai": "7"
+      }
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [
+        [
+          11,
+          1,
+          "x"
+        ]
+      ],
+      {
+        "X-Line-Access": "TOKEN-1"
+      }
+    ],
+    [
+      "call",
+      "/RE4",
+      "getContactsV3",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/RE4",
+      "getContactsV3",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {
+        "x-line-access": "TOKEN-2"
+      }
+    ],
+    [
+      "call",
+      "/S4",
+      "verifyCertificate",
+      [
+        [
+          11,
+          2,
+          ""
+        ]
+      ],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "nope",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {}
+    ],
+    [
+      "raw",
+      "/CA5",
+      "sendMessage",
+      "0102",
+      {
+        "x-line-access": "TOKEN-1"
+      }
+    ],
+    [
+      "call",
+      "/S4",
+      "sendMessage",
+      [
+        [
+          8,
+          1,
+          0
+        ],
+        [
+          12,
+          2,
+          [
+            [
+              11,
+              2,
+              "u1"
+            ]
+          ]
+        ]
+      ],
+      {}
+    ],
+    [
+      "call",
+      "/US4",
+      "bulkGetSetting",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/acct/lp/lgn/sq/v1",
+      "checkQrCodeVerified",
+      [
+        [
+          12,
+          1,
+          [
+            [
+              11,
+              1,
+              "SESSION"
+            ]
+          ]
+        ]
+      ],
+      {
+        "x-line-access": "SESSION"
+      }
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "getProfile",
+      [],
+      {}
+    ],
+    [
+      "call",
+      "/S4",
+      "void",
+      [],
+      {}
+    ]
+  ],
+  "server": [
+    {
+      "after": 245,
+      "send": "00002a04000000000000010000100000020000000000040000ffff0005000040000008000000000003000000640006000100000000000401000000000000040800000000000000000f000001010400000001880000230001000000018241010a67657450726f66696c650c00180575303132330828044e616d6505060a0000"
+    },
+    {
+      "after": 309,
+      "send": "00000408000000000000000012000009010400000003884083f2b50482682000000d0001000000036162ff6364e4bde69687e5ad97"
+    },
+    {
+      "after": 361,
+      "send": "0000040800000000000000001200000901050000000548836c0cff7582641f"
+    },
+    {
+      "after": 418,
+      "send": "0000040800000000000000000f00001a010400000007884095f2b506a8ab0c842a10b58596c2a275ac2f6b4d6164810f0000120001000000078241010a67657450726f66696c650c000000"
+    },
+    {
+      "after": 478,
+      "send": "000004080000000000000000180000010104000000098800002f0001000000098241011176657269667943657274696669636174651c15281813636572746966696361746520696e76616c69640000"
+    },
+    {
+      "after": 522,
+      "send": "0000040800000000000000000900000101040000000b8800001b00010000000b826101046e6f7065180e756e6b6e6f776e206d6574686f64150200"
+    },
+    {
+      "after": 570,
+      "send": "0000040800000000000000000f00000101040000000d8e0001fe00010000000d787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687e4b8ade69687"
+    },
+    {
+      "after": 618,
+      "send": "0000040800000000000000000f00000101050000000f88"
+    },
+    {
+      "after": 657,
+      "send": "00000408000000000000000002000001010400000011880000050001000000110102726177"
+    },
+    {
+      "after": 714,
+      "send": "00000408000000000000000018000001010400000013880000120001000000138241010b73656e644d657373616765150e00"
+    },
+    {
+      "after": 770,
+      "send": "00000408000000000000000013000004010400000015c075810700000400010000001562757379"
+    },
+    {
+      "after": 818,
+      "send": "0000040800000000000000000f000006010400000017887f03821c640000140001000000178241010a67657450726f66696c650c0015020000"
+    },
+    {
+      "after": 909,
+      "send": "000004080000000000000000230000010104000000198800001b00010000001982410113636865636b5172436f646556657269666965640c000000"
+    },
+    {
+      "after": 957,
+      "send": "0000040800000000000000000f00000601040000001b885a839bd9ab00002c00010000001b1f8b08000000000002136b7264e44a4f2d0928ca4fcbcc49e56060abca2c28484d610000c4f29cbc18000000"
+    },
+    {
+      "after": 1005,
+      "send": "0000040800000000000000000f00000403000000001d00000008"
+    },
+    {
+      "after": 1047,
+      "send": "0000040800000000000000000900000101040000001f8800000900010000001f82410104766f696400"
+    }
+  ],
+  "client": "505249202a20485454502f322e300d0a0d0a534d0d0a0d0a00000604000000000000040100000000000408000000000000ff00010000a00104000000018304032f5334418da0b37a5e835455875d685c87a7874084f2b5033701377a89ce6a8ac09c5c2fae0f4089f2b506a8ab0c842a1186dfab360d2b07408df2b506a8ab0ebae83106931eafa5874dfdbab25fdd82f6ad37e1dbcfffffa84e2e17d707ffff54354961cd229ab77ffff505af4084f2b503a388f73ad8c75262dfcb4084f2b515f701315f8e1d75d0620d263d4c795933d869535c02313550839bd9ab00000f0001000000018221010a67657450726f66696c65000000000401000000000000130104000000038304032f5334c787c5c4c3c2c1c05c023138bf0000120001000000038221010a67657450726f66696c65180178000000100104000000058304042f524534c887c6c4c3c2c1bebf0000120001000000058221010d676574436f6e74616374735633000000180104000000078304032f5334c887c67f0686dfab360d2b0bc5c4c3c2c1c000000f0001000000078221010a67657450726f66696c65000000120104000000098304032f5334c987c7c5c4c3c25c023234c100001800010000000982210111766572696679436572746966696361746528000000001101040000000b8304032f5334ca87c8c6c5c4c35c0139c200000900010000000b822101046e6f70650000000f01040000000d8304032f5334cb87c9c7c6c5c4c3c200000f00010000000d8221010a67657450726f66696c650000000f01040000000f8304032f5334cb87c9c7c6c5c4c3c200000f00010000000f8221010a67657450726f66696c65000000130104000000118304042f434135cb87c9c8c7c6c5c45c0132c3000002000100000011010200000f0104000000138304032f5334cc87cac8c7c6c5c0c30000180001000000138221010b73656e644d65737361676515001c2802753100000000130104000000158304042f555334cc87cac8c7c6c55c023139c40000130001000000158221010e62756c6b47657453657474696e670000000f0104000000178304032f5334cd87cbc9c8c7c6c5c400000f0001000000178221010a67657450726f66696c650000002601040000001983048d60642258a2b6289aa611d98ee1cd87cb7f030753455353494f4ecac9c8c75c023335c600002300010000001982210113636865636b5172436f646556657269666965641c180753455353494f4e000000000f01040000001b8304032f5334cf87cdcbcac9c8c7c600000f00010000001b8221010a67657450726f66696c650000000f01040000001d8304032f5334cf87cdcbcac9c8c7c600000f00010000001d8221010a67657450726f66696c650000000f01040000001f8304032f5334cf87cdcbcac9c8c2c600000900010000001f82210104766f6964000000080700000000000000000000000000",
+  "results": [
+    {
+      "ok": {
+        "map": [
+          [
+            1,
+            {
+              "bytes": "7530313233"
+            }
+          ],
+          [
+            20,
+            {
+              "bytes": "4e616d65"
+            }
+          ],
+          [
+            3,
+            5
+          ]
+        ]
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "getProfile",
+        "code": null,
+        "message": "ab�cd�文字",
+        "status": 410,
+        "declared": false,
+        "local": false,
+        "result_field": null,
+        "str": "getProfile: code=None ab�cd�文字 (HTTP 410)"
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "getContactsV3",
+        "code": null,
+        "message": "/RE4 refused for 30 s (retry-after)",
+        "status": 503,
+        "declared": false,
+        "local": false,
+        "result_field": null,
+        "str": "getContactsV3: code=None /RE4 refused for 30 s (retry-after) (HTTP 503)"
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "getContactsV3",
+        "code": null,
+        "message": "/RE4 refused until retry-after ends",
+        "status": 503,
+        "declared": false,
+        "local": true,
+        "result_field": null,
+        "str": "getContactsV3: code=None /RE4 refused until retry-after ends (HTTP 503)"
+      },
+      "refresh": []
+    },
+    {
+      "ok": {
+        "map": []
+      },
+      "refresh": [
+        "TOKEN-2"
+      ]
+    },
+    {
+      "native": {
+        "method": "verifyCertificate",
+        "code": 20,
+        "message": "certificate invalid",
+        "status": null,
+        "declared": true,
+        "local": false,
+        "result_field": 1,
+        "str": "verifyCertificate: code=20 certificate invalid"
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "nope",
+        "code": 1,
+        "message": "b'unknown method'",
+        "status": null,
+        "declared": false,
+        "local": false,
+        "result_field": null,
+        "str": "nope: code=1 b'unknown method'"
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "getProfile",
+        "code": null,
+        "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文",
+        "status": 500,
+        "declared": false,
+        "local": false,
+        "result_field": null,
+        "str": "getProfile: code=None xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文 (HTTP 500)"
+      },
+      "refresh": []
+    },
+    {
+      "ok": null,
+      "refresh": []
+    },
+    {
+      "raw": "0102726177",
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "sendMessage",
+        "code": 1,
+        "message": "7",
+        "status": null,
+        "declared": true,
+        "local": false,
+        "result_field": null,
+        "str": "sendMessage: code=1 7"
+      },
+      "refresh": []
+    },
+    {
+      "native": {
+        "method": "bulkGetSetting",
+        "code": null,
+        "message": "busy",
+        "status": 503,
+        "declared": false,
+        "local": false,
+        "result_field": null,
+        "str": "bulkGetSetting: code=None busy (HTTP 503)"
+      },
+      "refresh": []
+    },
+    {
+      "ok": {
+        "map": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "refresh": []
+    },
+    {
+      "ok": {
+        "map": []
+      },
+      "refresh": []
+    },
+    {
+      "ok": {
+        "bytes": "7a6970706564"
+      },
+      "refresh": []
+    },
+    {
+      "io": "stream reset (8)",
+      "refresh": []
+    },
+    {
+      "ok": null,
+      "refresh": []
+    }
+  ]
+}
