@@ -1,6 +1,6 @@
 use image::DynamicImage;
 use line_android::media::os::MediaBackend;
-use line_android::media::video::{self, AudioSpec, AudioTrack, TranscodeSpec, VideoInfo};
+use line_android::media::video::{self, AudioTrack, TranscodeSpec, VideoInfo};
 use line_android::media::{image as img, mp4, MediaError};
 use serde_json::{json, Value};
 
@@ -139,10 +139,6 @@ impl MediaBackend for Stub {
         Ok(self.0.clone())
     }
 
-    fn transcode_audio(&self, _: &[u8], _: &AudioSpec) -> Result<Vec<u8>, MediaError> {
-        Ok(self.0.clone())
-    }
-
     fn frame(&self, _: &[u8], _: f64) -> Result<DynamicImage, MediaError> {
         Ok(DynamicImage::new_rgb8(1920, 1080))
     }
@@ -236,6 +232,24 @@ mod system {
         }
     }
 
+    fn assert_similar(name: &str, frame: &image::RgbImage, want: &Value) {
+        let (w, h) = (frame.width() as usize, frame.height() as usize);
+        let mut grid = [[0u64; 3]; 16];
+        for (x, y, p) in frame.enumerate_pixels() {
+            let cell = &mut grid[(y as usize * 4 / h) * 4 + x as usize * 4 / w];
+            for (sum, v) in cell.iter_mut().zip(p.0) {
+                *sum += u64::from(v);
+            }
+        }
+        let per_cell = (w * h / 16) as u64;
+        for (cell, want_cell) in grid.iter().zip(want.as_array().unwrap()) {
+            for (sum, v) in cell.iter().zip(want_cell.as_array().unwrap()) {
+                let diff = (sum / per_cell) as i64 - v.as_i64().unwrap();
+                assert!(diff.abs() <= 64, "{name}: {grid:?} vs {want}");
+            }
+        }
+    }
+
     #[test]
     fn transcodes_landscape_with_audio() {
         check("land_audio.mp4");
@@ -243,8 +257,10 @@ mod system {
 
     #[test]
     fn transcodes_rotated_upright() {
-        let (_, _, out) = transcoded("rot90.mp4");
+        let (case, _, out) = transcoded("rot90.mp4");
         assert_eq!((out.spec.width, out.spec.height), (540, 960));
+        let frame = os::system().frame(&out.data, 0.0).unwrap().to_rgb8();
+        assert_similar("rot90.mp4 transcoded", &frame, &case["frame_grid"]);
         check("rot90.mp4");
     }
 
@@ -272,25 +288,7 @@ mod system {
                 case["frame_size"],
                 "{name}"
             );
-            let (w, h) = (frame.width() as usize, frame.height() as usize);
-            let mut grid = [[0u64; 3]; 16];
-            for (x, y, p) in frame.enumerate_pixels() {
-                let cell = &mut grid[(y as usize * 4 / h) * 4 + x as usize * 4 / w];
-                for (sum, v) in cell.iter_mut().zip(p.0) {
-                    *sum += u64::from(v);
-                }
-            }
-            let per_cell = (w * h / 16) as u64;
-            for (cell, want) in grid.iter().zip(case["frame_grid"].as_array().unwrap()) {
-                for (sum, w) in cell.iter().zip(want.as_array().unwrap()) {
-                    let diff = (sum / per_cell) as i64 - w.as_i64().unwrap();
-                    assert!(
-                        diff.abs() <= 64,
-                        "{name}: {grid:?} vs {}",
-                        case["frame_grid"]
-                    );
-                }
-            }
+            assert_similar(name, &frame, &case["frame_grid"]);
         }
     }
 }

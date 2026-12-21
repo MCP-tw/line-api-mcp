@@ -7,7 +7,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use image::DynamicImage;
 use line_android::config::AndroidConfig;
 use line_android::media::os::MediaBackend;
-use line_android::media::video::{AudioSpec, TranscodeSpec, VideoInfo};
+use line_android::media::video::{TranscodeSpec, VideoInfo};
 use line_android::media::{video, Media, MediaError, MessageRequest, Messenger, PreparedImage};
 use line_android::session::{Clock, Params, RefreshRequired, Rpc, Session};
 use line_android::talk::Talk;
@@ -281,10 +281,6 @@ impl MediaBackend for Backend {
 
     fn transcode_video(&self, _: &[u8], _: &TranscodeSpec) -> Result<Vec<u8>, MediaError> {
         Ok(b64(&fixture()["transcoded"]))
-    }
-
-    fn transcode_audio(&self, _: &[u8], _: &AudioSpec) -> Result<Vec<u8>, MediaError> {
-        Err(MediaError::Unsupported("audio".into()))
     }
 
     fn frame(&self, _: &[u8], _: f64) -> Result<DynamicImage, MediaError> {

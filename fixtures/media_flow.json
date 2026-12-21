@@ -4294,9 +4294,9 @@
       "after": {
         "obs_cache": {
           "message_content_obs_id_cache": {
-            "15a83766a3c134f56881b4302a8b9d26d41d8cd98f00b204e9800998ecf8427e37376": {
-              "file_hash": "15a83766a3c134f56881b4302a8b9d26d41d8cd98f00b204e9800998ecf8427e37376",
-              "sampled_data_hash": "0103102352552552556525514937376",
+            "071d42e534e730ac2aacb9dd129a7f8ed41d8cd98f00b204e9800998ecf8427e30050": {
+              "file_hash": "071d42e534e730ac2aacb9dd129a7f8ed41d8cd98f00b204e9800998ecf8427e30050",
+              "sampled_data_hash": "01741822451131432361252551030050",
               "obs_id": "OID-NEW",
               "chat_type": 0
             }
@@ -4313,8 +4313,8 @@
           [
             "message_content_obs_id_cache",
             {
-              "file_hash": "2afc88caed0bc7630f731820ad5abdbdd41d8cd98f00b204e9800998ecf8427e37376",
-              "sampled_data_hash": "0103102352552552556525514937376",
+              "file_hash": "457d7111ff3769f7c546788042c9a112d41d8cd98f00b204e9800998ecf8427e30050",
+              "sampled_data_hash": "01741822451131432361252551030050",
               "obs_id": "VID",
               "chat_type": 0
             }
@@ -4411,9 +4411,9 @@
       "after": {
         "obs_cache": {
           "message_content_obs_id_cache": {
-            "2afc88caed0bc7630f731820ad5abdbdd41d8cd98f00b204e9800998ecf8427e37376": {
-              "file_hash": "2afc88caed0bc7630f731820ad5abdbdd41d8cd98f00b204e9800998ecf8427e37376",
-              "sampled_data_hash": "0103102352552552556525514937376",
+            "457d7111ff3769f7c546788042c9a112d41d8cd98f00b204e9800998ecf8427e30050": {
+              "file_hash": "457d7111ff3769f7c546788042c9a112d41d8cd98f00b204e9800998ecf8427e30050",
+              "sampled_data_hash": "01741822451131432361252551030050",
               "obs_id": "COPIED-OID",
               "chat_type": 0
             }
@@ -4741,9 +4741,9 @@
       "after": {
         "obs_cache": {
           "message_content_encryption_cache": {
-            "d94190f72561142502c7833e16ac4413d41d8cd98f00b204e9800998ecf8427e20771": {
-              "file_hash": "d94190f72561142502c7833e16ac4413d41d8cd98f00b204e9800998ecf8427e20771",
-              "sampled_data_hash": "03012221506323225512425520771",
+            "16d19adf565fad00f72a687bdd58f04ed41d8cd98f00b204e9800998ecf8427e17901": {
+              "file_hash": "16d19adf565fad00f72a687bdd58f04ed41d8cd98f00b204e9800998ecf8427e17901",
+              "sampled_data_hash": "0141741601192417120622321417901",
               "key_material": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
               "server_message_id": "SENT-ID",
               "space_id": "emv",
@@ -5117,9 +5117,9 @@
       "after": {
         "obs_cache": {
           "message_content_encryption_cache": {
-            "87c25d22a9e4e9c263dc86ce43cc654ad41d8cd98f00b204e9800998ecf8427e20070": {
-              "file_hash": "87c25d22a9e4e9c263dc86ce43cc654ad41d8cd98f00b204e9800998ecf8427e20070",
-              "sampled_data_hash": "018918923518925224814819124920070",
+            "15d7240a06127e8c69f89104ac6fac4ed41d8cd98f00b204e9800998ecf8427e17200": {
+              "file_hash": "15d7240a06127e8c69f89104ac6fac4ed41d8cd98f00b204e9800998ecf8427e17200",
+              "sampled_data_hash": "01918422322247223190232817200",
               "key_material": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
               "server_message_id": "SENT-ID",
               "space_id": "emv",
@@ -5152,8 +5152,8 @@
           [
             "message_content_encryption_cache",
             {
-              "file_hash": "d94190f72561142502c7833e16ac4413d41d8cd98f00b204e9800998ecf8427e20771",
-              "sampled_data_hash": "03012221506323225512425520771",
+              "file_hash": "16d19adf565fad00f72a687bdd58f04ed41d8cd98f00b204e9800998ecf8427e17901",
+              "sampled_data_hash": "0141741601192417120622321417901",
               "key_material": "S0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0s=",
               "server_message_id": "555",
               "space_id": "emv",
@@ -5325,9 +5325,9 @@
       "after": {
         "obs_cache": {
           "message_content_encryption_cache": {
-            "d94190f72561142502c7833e16ac4413d41d8cd98f00b204e9800998ecf8427e20771": {
-              "file_hash": "d94190f72561142502c7833e16ac4413d41d8cd98f00b204e9800998ecf8427e20771",
-              "sampled_data_hash": "03012221506323225512425520771",
+            "16d19adf565fad00f72a687bdd58f04ed41d8cd98f00b204e9800998ecf8427e17901": {
+              "file_hash": "16d19adf565fad00f72a687bdd58f04ed41d8cd98f00b204e9800998ecf8427e17901",
+              "sampled_data_hash": "0141741601192417120622321417901",
               "key_material": "S0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0s=",
               "server_message_id": "SENT-ID",
               "space_id": "emv",
