@@ -1163,5 +1163,199 @@
    "title": "line_comment_noteArguments"
   },
   "name": "line_comment_note"
- }
+ },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Create a text post (Android login only) on a group's (C...) or room's (R...) posts, or on the\n    user's own timeline when chat_id is omitted. Other 1:1 chats (U...) are refused.\n\n    This publishes a real post from the user's account: ALWAYS confirm the chat and exact text with\n    the user first before calling. Not idempotent: never retry blindly. Never use for auto-reply.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object",
+      "title": "line_create_postArguments"
+    },
+    "name": "line_create_post"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Replace the text of one of the user's posts (Android login only). chat_id is the group (C...)\n    the post belongs to, or omitted for the user's own timeline; post_id comes from line_get_notes or\n    line_create_post.\n\n    This edits a real post visible to others: ALWAYS confirm the post and the new text with the user\n    first before calling.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "post_id",
+        "text"
+      ],
+      "type": "object",
+      "title": "line_update_postArguments"
+    },
+    "name": "line_update_post"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Delete one of the user's posts (Android login only). chat_id is the group (C...) the post belongs\n    to, or omitted for the user's own timeline; post_id comes from line_get_notes or line_create_post.\n\n    Irreversible: confirm the post with the user first.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "post_id"
+      ],
+      "type": "object",
+      "title": "line_delete_postArguments"
+    },
+    "name": "line_delete_post"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Like a post (Android login only). chat_id is the group (C...) the post belongs to, or omitted for\n    the user's own timeline; post_id comes from line_get_notes.\n\n    like: one of \"good\" (default), \"love\", \"funny\", \"amazing\", \"sad\", \"surprised\".\n\n    This is a real action sent from the user's account: ALWAYS confirm the post and like with the\n    user first before calling.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        },
+        "like": {
+          "default": "good",
+          "title": "Like",
+          "type": "string"
+        }
+      },
+      "required": [
+        "post_id"
+      ],
+      "type": "object",
+      "title": "line_like_postArguments"
+    },
+    "name": "line_like_post"
+  }
+,
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Share a post into a chat as a message (Android login only). chat_id is the group (C...) the post\n    belongs to, or omitted for the user's own timeline; post_id comes from line_get_notes;\n    to_chat_id is the user (U...) or group (C...) that receives it.\n\n    This really sends a message from the user's account: confirm the post and recipient with the user\n    first. Not idempotent: never retry blindly.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chat Id"
+        },
+        "post_id": {
+          "title": "Post Id",
+          "type": "string"
+        },
+        "to_chat_id": {
+          "title": "To Chat Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "post_id",
+        "to_chat_id"
+      ],
+      "type": "object",
+      "title": "line_share_postArguments"
+    },
+    "name": "line_share_post"
+  }
 ]

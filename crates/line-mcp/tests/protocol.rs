@@ -8,12 +8,25 @@ use common::{fixture, isolate, mask_urls, FakeBackend, Recorder};
 use line_mcp::protocol::{notification, Connection, Kind, Step};
 use line_mcp::server::Server;
 use line_mcp::watch::CHANNEL_METHOD;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const FAKE_PID: u32 = 0x7fff_fff0;
+const LINEJS_TOOLS: [&str; 5] = [
+    "line_create_post",
+    "line_update_post",
+    "line_delete_post",
+    "line_like_post",
+    "line_share_post",
+];
 
 fn normalize(line: &str) -> Value {
     let mut value: Value = serde_json::from_str(&mask_urls(line)).unwrap();
+    if let Some(tools) = value
+        .pointer_mut("/result/tools")
+        .and_then(Value::as_array_mut)
+    {
+        tools.retain(|t| !LINEJS_TOOLS.contains(&t["name"].as_str().unwrap_or_default()));
+    }
     if let Some(blocks) = value
         .pointer_mut("/result/content")
         .and_then(Value::as_array_mut)
@@ -126,4 +139,81 @@ fn not_logged_in() {
     std::env::set_var("LINE_WATCH_DELIVERY", "bogus");
     replay("bad_delivery", &s["bad_delivery"], None, Kind::Dual);
     std::env::remove_var("LINE_WATCH_DELIVERY");
+}
+
+fn run_tools(table: Value, calls: &[(&str, Value)]) -> (Vec<Value>, Vec<Value>) {
+    let recorder = Recorder::new(Some(table));
+    let server = Server::new(Arc::new(FakeBackend(recorder.clone())), FAKE_PID);
+    let mut connection = Connection::new(server.clone(), Kind::Dual);
+    let mut lines = vec![
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "agy", "version": "1"}}}),
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    ];
+    for (i, (name, args)) in calls.iter().enumerate() {
+        lines.push(json!({"jsonrpc": "2.0", "id": 10 + i, "method": "tools/call", "params": {"name": name, "arguments": args}}));
+    }
+    let mut out = Vec::new();
+    for line in lines {
+        let reply = match connection.handle_line(&line.to_string()) {
+            Some(Step::Reply(reply)) => Some(reply),
+            Some(Step::Call(job)) => Some(job()),
+            None => None,
+        };
+        if let Some(reply) = reply {
+            out.push(serde_json::from_str(&reply).unwrap());
+        }
+    }
+    server.stop();
+    (out, recorder.calls())
+}
+
+#[test]
+fn linejs_post_tools() {
+    let _env = isolate();
+    for name in [
+        "line_create_post",
+        "line_update_post",
+        "line_delete_post",
+        "line_share_post",
+    ] {
+        let description = line_mcp::tools::find(name).unwrap()["description"]
+            .as_str()
+            .unwrap()
+            .to_lowercase();
+        assert!(description.contains("confirm"), "{name}");
+    }
+    let ok = json!({"return": {"ok": true}});
+    let table = json!({
+        "create_post": ok, "update_post": ok, "delete_post": ok, "like_post": ok, "share_post": ok,
+    });
+    let (out, calls) = run_tools(
+        table,
+        &[
+            ("line_create_post", json!({"text": "hi"})),
+            ("line_create_post", json!({"chat_id": "c1", "text": "hi"})),
+            (
+                "line_update_post",
+                json!({"chat_id": "c1", "post_id": "9", "text": "new"}),
+            ),
+            ("line_delete_post", json!({"post_id": "9"})),
+            ("line_like_post", json!({"chat_id": "c1", "post_id": "9"})),
+            (
+                "line_share_post",
+                json!({"post_id": "9", "to_chat_id": "u2"}),
+            ),
+        ],
+    );
+    assert_eq!(
+        Value::Array(calls),
+        json!([
+            {"method": "create_post", "args": {"chat_id": null, "text": "hi"}},
+            {"method": "create_post", "args": {"chat_id": "c1", "text": "hi"}},
+            {"method": "update_post", "args": {"chat_id": "c1", "post_id": "9", "text": "new"}},
+            {"method": "delete_post", "args": {"chat_id": null, "post_id": "9"}},
+            {"method": "like_post", "args": {"chat_id": "c1", "post_id": "9", "like": "good"}},
+            {"method": "share_post", "args": {"chat_id": null, "post_id": "9", "to_chat_id": "u2"}},
+        ])
+    );
+    assert_eq!(out.len(), 7);
+    assert!(out[1..].iter().all(|o| o["result"]["isError"] == false));
 }

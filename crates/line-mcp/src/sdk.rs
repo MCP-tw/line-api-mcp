@@ -244,6 +244,23 @@ impl Account for line_sdk::Account {
                 post_id,
                 text,
             } => self.comment_note(chat_id, post_id, text),
+            Call::CreatePost { chat_id, text } => self.create_post(chat_id.as_deref(), text),
+            Call::UpdatePost {
+                chat_id,
+                post_id,
+                text,
+            } => self.update_post(chat_id.as_deref(), post_id, text),
+            Call::DeletePost { chat_id, post_id } => self.delete_post(chat_id.as_deref(), post_id),
+            Call::LikePost {
+                chat_id,
+                post_id,
+                like,
+            } => self.like_post(chat_id.as_deref(), post_id, like),
+            Call::SharePost {
+                chat_id,
+                post_id,
+                to_chat_id,
+            } => self.share_post(chat_id.as_deref(), post_id, to_chat_id),
         };
         value.map(Reply::from).map_err(error)
     }

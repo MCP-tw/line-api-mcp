@@ -384,6 +384,29 @@ impl Server {
                 post_id: s("post_id"),
                 text: s("text"),
             }),
+            "line_create_post" => json_call(Call::CreatePost {
+                chat_id: opt("chat_id"),
+                text: s("text"),
+            }),
+            "line_update_post" => json_call(Call::UpdatePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                text: s("text"),
+            }),
+            "line_delete_post" => json_call(Call::DeletePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+            }),
+            "line_like_post" => json_call(Call::LikePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                like: s("like"),
+            }),
+            "line_share_post" => json_call(Call::SharePost {
+                chat_id: opt("chat_id"),
+                post_id: s("post_id"),
+                to_chat_id: s("to_chat_id"),
+            }),
             "line_subscribe" => {
                 let chat_ids = match &a["chat_id"] {
                     Value::String(c) => vec![c.clone()],

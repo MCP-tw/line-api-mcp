@@ -2,6 +2,7 @@ mod chats;
 mod groups;
 mod media;
 mod messages;
+mod posts;
 mod stickers;
 
 pub use media::Blob;

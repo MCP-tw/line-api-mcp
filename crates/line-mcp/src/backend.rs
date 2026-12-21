@@ -171,6 +171,29 @@ pub enum Call {
         post_id: String,
         text: String,
     },
+    CreatePost {
+        chat_id: Option<String>,
+        text: String,
+    },
+    UpdatePost {
+        chat_id: Option<String>,
+        post_id: String,
+        text: String,
+    },
+    DeletePost {
+        chat_id: Option<String>,
+        post_id: String,
+    },
+    LikePost {
+        chat_id: Option<String>,
+        post_id: String,
+        like: String,
+    },
+    SharePost {
+        chat_id: Option<String>,
+        post_id: String,
+        to_chat_id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
