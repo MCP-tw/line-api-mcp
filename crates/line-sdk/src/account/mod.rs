@@ -298,7 +298,7 @@ wait until line_login_status shows sync.full_sync = \"done\", then call this aga
             .unwrap_or_default()
     }
 
-    fn names<S: AsRef<str>>(&self, mids: &[S]) -> Result<Names> {
+    pub fn names<S: AsRef<str>>(&self, mids: &[S]) -> Result<Names> {
         let mut unique: Vec<&str> = Vec::new();
         for m in mids.iter().map(AsRef::as_ref).filter(|m| !m.is_empty()) {
             if !unique.contains(&m) {
@@ -333,7 +333,7 @@ wait until line_login_status shows sync.full_sync = \"done\", then call this aga
         Ok(out)
     }
 
-    fn official_set(&self, ids: &[String]) -> Result<HashSet<String>> {
+    pub fn official_set(&self, ids: &[String]) -> Result<HashSet<String>> {
         let users: Vec<&str> = ids.iter().map(String::as_str).filter(|m| is_user(m)).collect();
         let contacts = if users.is_empty() { Map::new() } else { self.talk.contacts(&users)? };
         Ok(users.into_iter().filter(|m| is_official(contacts.get(*m))).map(String::from).collect())
@@ -393,7 +393,7 @@ wait until line_login_status shows sync.full_sync = \"done\", then call this aga
         }
     }
 
-    fn format(&self, m: &Value, names: &Names) -> Value {
+    pub fn format(&self, m: &Value, names: &Names) -> Value {
         let stickers = self.store().stickers();
         let describe = |pkg: &str, sid: &str| stickers.description(pkg, sid).ok().flatten();
         format::format_message(m, names, self.mid(), &describe)
