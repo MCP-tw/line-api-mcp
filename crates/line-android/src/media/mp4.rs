@@ -83,7 +83,7 @@ fn last_top(top: &[(Fourcc, usize, usize)], kind: &Fourcc) -> Option<(usize, usi
 }
 
 fn header_duration(data: &[u8], a: usize, b: usize) -> Option<(u32, u64)> {
-    if data[a] == 1 && b - a >= 32 {
+    if data.get(a) == Some(&1) && b - a >= 32 {
         let d = u64_at(data, a + 24)?;
         Some((u32_at(data, a + 20)?, if d == u64::MAX { 0 } else { d }))
     } else {
@@ -284,12 +284,12 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         stss: None,
     };
     if let Some((ka, _)) = child(d, a, b, b"tkhd") {
-        let m = ka + if d[ka] == 1 { 52 } else { 40 };
+        let m = ka + if d.get(ka) == Some(&1) { 52 } else { 40 };
         let at = |i: usize| u32_at(d, m + i * 4).map_or(0.0, |v| f64::from(v as i32));
         t.matrix = [at(0), at(1), at(3), at(4)];
     }
     if let Some((ea, eb)) = path(d, a, b, &[b"edts", b"elst"]) {
-        let wide = d[ea] == 1;
+        let wide = d.get(ea) == Some(&1);
         t.edits = entries(d, ea, eb, if wide { 20 } else { 12 }, |e| {
             if wide {
                 (

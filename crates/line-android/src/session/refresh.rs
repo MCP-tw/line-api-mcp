@@ -191,11 +191,19 @@ impl Session {
 
     fn with_retry<T>(
         &self,
+        held: &AtomicBool,
         report: bool,
         f: impl Fn() -> transport::Result<T>,
     ) -> Result<Option<T>> {
         let (mut prev, mut io, mut attempt) = (0.0, 0, 1);
         loop {
+            if !held.load(Ordering::SeqCst) {
+                return Err(Error::RefreshBusy(NativeError::new(
+                    "refresh",
+                    None,
+                    "lost the refresh lease to another process",
+                )));
+            }
             let err: Error = match f() {
                 Ok(v) => return Ok(Some(v)),
                 Err(transport::Error::Native(e)) => {
@@ -321,16 +329,9 @@ impl Session {
                 a.refresh_token.clone().unwrap_or_default(),
             )
         };
-        self.with_retry(true, || self.report_token(&old))?;
-        if !held.load(Ordering::SeqCst) {
-            return Err(Error::RefreshBusy(NativeError::new(
-                "refresh",
-                None,
-                "lost the refresh lease to another process",
-            )));
-        }
+        self.with_retry(held, true, || self.report_token(&old))?;
         let res = self
-            .with_retry(false, || {
+            .with_retry(held, false, || {
                 self.rpc.call(
                     TOKEN_REFRESH_PATH,
                     "refresh",
