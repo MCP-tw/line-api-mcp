@@ -24,6 +24,7 @@ const ADDED_TOOLS: &[&str] = &[
     "line_rename_album",
     "line_delete_album",
     "line_add_album_photos",
+    "line_send_location",
 ];
 
 fn normalize(line: &str) -> Value {
@@ -291,4 +292,26 @@ fn album_tools() {
     let photo = &out[3]["result"]["content"];
     assert_eq!(photo[1]["type"], "image");
     assert!(out[1..].iter().all(|o| o["result"]["isError"] == false));
+}
+
+#[test]
+fn location_tool() {
+    let _env = isolate();
+    let tool = line_mcp::tools::find("line_send_location").unwrap();
+    assert!(tool["description"].as_str().unwrap().contains("confirm"));
+    let table = json!({"send_location": {"return": {"sent": true}}});
+    let (out, calls) = run_tools(
+        table,
+        &[(
+            "line_send_location",
+            json!({"chat_id": "u1", "latitude": 25.033964, "longitude": 121.564468, "title": "Taipei 101"}),
+        )],
+    );
+    assert_eq!(
+        Value::Array(calls),
+        json!([{"method": "send_location", "args": {
+            "chat_id": "u1", "latitude": 25.033964, "longitude": 121.564468, "title": "Taipei 101", "address": null,
+        }}])
+    );
+    assert_eq!(out[1]["result"]["isError"], false);
 }

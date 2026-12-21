@@ -1595,5 +1595,62 @@
       "title": "line_add_album_photosArguments"
     },
     "name": "line_add_album_photos"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Send a location (map pin) to a 1:1 chat (U...), group (C...) or room (R...) (Android login only),\n    like sharing a place from the chat's + menu. It is end-to-end encrypted when the chat uses E2EE.\n\n    - latitude / longitude in degrees; title (place name) and address are optional labels.\n    - Square chats (m...) are refused.\n    This really sends: confirm the recipient and the place with the user first. Not idempotent.\n    ",
+    "inputSchema": {
+      "properties": {
+        "chat_id": {
+          "title": "Chat Id",
+          "type": "string"
+        },
+        "latitude": {
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "title": "Longitude",
+          "type": "number"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        }
+      },
+      "required": [
+        "chat_id",
+        "latitude",
+        "longitude"
+      ],
+      "type": "object",
+      "title": "line_send_locationArguments"
+    },
+    "name": "line_send_location"
   }
 ]

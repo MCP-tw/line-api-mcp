@@ -266,7 +266,7 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
     }
 }
 
-pub const MESSAGE_WRITE: [(&str, u8, i16); 16] = [
+pub const MESSAGE_WRITE: [(&str, u8, i16); 17] = [
     ("from", 11, 1),
     ("to", 11, 2),
     ("toType", 8, 3),
@@ -274,6 +274,7 @@ pub const MESSAGE_WRITE: [(&str, u8, i16); 16] = [
     ("createdTime", 10, 5),
     ("deliveredTime", 10, 6),
     ("text", 11, 10),
+    ("location", 12, 11),
     ("hasContent", 2, 14),
     ("contentType", 8, 15),
     ("contentMetadata", 13, 18),

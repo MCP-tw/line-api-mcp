@@ -5,6 +5,7 @@ use crate::pyjson::{repr, type_name};
 enum Kind {
     Str,
     Int,
+    Float,
     Bool,
     List(Box<Kind>),
     Optional(Box<Kind>),
@@ -30,6 +31,7 @@ impl Kind {
         }
         match schema.get("type").and_then(Value::as_str) {
             Some("integer") => Kind::Int,
+            Some("number") => Kind::Float,
             Some("boolean") => Kind::Bool,
             Some("array") => Kind::List(Box::new(Kind::of(&schema["items"]))),
             _ => Kind::Str,
@@ -40,6 +42,7 @@ impl Kind {
         match self {
             Kind::Str => "str".into(),
             Kind::Int => "int".into(),
+            Kind::Float => "float".into(),
             Kind::Bool => "bool".into(),
             Kind::List(item) => format!("list[{}]", item.tag()),
             Kind::Optional(inner) => format!("{} | None", inner.tag()),
@@ -157,6 +160,10 @@ fn check(kind: &Kind, value: &Value, loc: &str, issues: &mut Vec<Issue>) -> Opti
             Ok(i) => Some(Value::from(i)),
             Err((kind, message)) => fail(issues, kind, message),
         },
+        Kind::Float => match float(value) {
+            Ok(f) => Some(Value::from(f)),
+            Err((kind, message)) => fail(issues, kind, message),
+        },
         Kind::Bool => match boolean(value) {
             Ok(b) => Some(Value::Bool(b)),
             Err((kind, message)) => fail(issues, kind, message),
@@ -236,6 +243,24 @@ fn int(value: &Value) -> Result<i64, Failure> {
             whole.parse().map_err(|_| SIZE)
         }
         _ => Err(("int_type", "Input should be a valid integer")),
+    }
+}
+
+fn float(value: &Value) -> Result<f64, Failure> {
+    const PARSING: Failure = (
+        "float_parsing",
+        "Input should be a valid number, unable to parse string as a number",
+    );
+    let f = match value {
+        Value::Bool(b) => f64::from(u8::from(*b)),
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) => s.trim().parse().map_err(|_| PARSING)?,
+        _ => return Err(("float_type", "Input should be a valid number")),
+    };
+    if f.is_finite() {
+        Ok(f)
+    } else {
+        Err(("finite_number", "Input should be a finite number"))
     }
 }
 

@@ -194,6 +194,13 @@ pub enum Call {
         post_id: String,
         to_chat_id: String,
     },
+    SendLocation {
+        chat_id: String,
+        latitude: f64,
+        longitude: f64,
+        title: Option<String>,
+        address: Option<String>,
+    },
     ListAlbums {
         chat_id: String,
         cursor: Option<String>,

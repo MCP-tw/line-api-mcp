@@ -207,6 +207,7 @@ impl Server {
         let opt = |k: &str| a[k].as_str().map(str::to_string);
         let int = |k: &str| a[k].as_i64().unwrap_or_default();
         let opt_int = |k: &str| a[k].as_i64();
+        let num = |k: &str| a[k].as_f64().unwrap_or(f64::NAN);
         let flag = |k: &str| a[k].as_bool().unwrap_or_default();
         let list = |k: &str| {
             a[k].as_array().map(|v| {
@@ -406,6 +407,13 @@ impl Server {
                 chat_id: opt("chat_id"),
                 post_id: s("post_id"),
                 to_chat_id: s("to_chat_id"),
+            }),
+            "line_send_location" => json_call(Call::SendLocation {
+                chat_id: s("chat_id"),
+                latitude: num("latitude"),
+                longitude: num("longitude"),
+                title: opt("title"),
+                address: opt("address"),
             }),
             "line_list_albums" => json_call(Call::ListAlbums {
                 chat_id: s("chat_id"),

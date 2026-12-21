@@ -44,6 +44,7 @@ pub struct Outgoing {
     pub require_encrypted: bool,
     pub seq: Option<i64>,
     pub forward_from: Option<String>,
+    pub location: Option<Value>,
 }
 
 impl Outgoing {
@@ -95,6 +96,28 @@ fn chunk_bytes(v: &Value) -> Vec<u8> {
         .unwrap_or_default()
 }
 
+fn location_fields(v: &Value) -> Vec<(i16, ThriftValue)> {
+    let text = |k: &str| v.get(k).and_then(Value::as_str).map(s);
+    let double = |k: &str| v.get(k).and_then(Value::as_f64).map(ThriftValue::Double);
+    [
+        (1, text("title")),
+        (2, text("address")),
+        (3, double("latitude")),
+        (4, double("longitude")),
+        (5, text("phone")),
+        (6, text("categoryId")),
+        (
+            7,
+            v.get("provider")
+                .and_then(Value::as_i64)
+                .map(|p| ThriftValue::I32(p as i32)),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, value)| value.map(|value| (id, value)))
+    .collect()
+}
+
 pub(super) fn message_fields(msg: &Value) -> Vec<(i16, ThriftValue)> {
     MESSAGE_WRITE
         .iter()
@@ -117,6 +140,7 @@ pub(super) fn message_fields(msg: &Value) -> Vec<(i16, ThriftValue)> {
                         .collect(),
                 ),
                 15 => ThriftValue::List(CompactType::Struct, Vec::new()),
+                12 => ThriftValue::Struct(location_fields(v)),
                 2 => ThriftValue::Bool(truthy(v)),
                 3 => ThriftValue::Byte(v.as_i64()? as i8),
                 8 => ThriftValue::I32(v.as_i64()? as i32),
@@ -290,6 +314,9 @@ function.e2ee == \"Y\" are both needed"
             (_, Some(id)) if !id.is_empty() => Some((id, RELATION_REPLY)),
             _ => None,
         };
+        if let Some(location) = &out.location {
+            msg["location"] = location.clone();
+        }
         if let Some((id, kind)) = relation {
             let m = msg.as_object_mut().expect("object");
             m.insert("relatedMessageId".into(), id.as_str().into());
@@ -569,6 +596,19 @@ function.e2ee == \"Y\" are both needed"
             Error::Unsupported(m) => LineError::new(m).into(),
             e => e,
         })
+    }
+
+    pub fn send_location(&self, chat: &str, location: Value) -> Result<Value> {
+        if is_square(chat) {
+            return Err(LineError::new("locations are not sent to Square chats").into());
+        }
+        let out = Outgoing {
+            to: chat.into(),
+            content_type: compact::CT_LOCATION,
+            location: Some(location),
+            ..Outgoing::default()
+        };
+        self.send_message(&out)
     }
 
     pub fn forward_message(&self, from_chat: &str, message: &Value, to: &str) -> Result<Value> {

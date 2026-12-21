@@ -1,6 +1,7 @@
 mod album;
 mod chats;
 mod groups;
+mod location;
 mod media;
 mod messages;
 mod posts;

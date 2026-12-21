@@ -261,6 +261,19 @@ impl Account for line_sdk::Account {
                 post_id,
                 to_chat_id,
             } => self.share_post(chat_id.as_deref(), post_id, to_chat_id),
+            Call::SendLocation {
+                chat_id,
+                latitude,
+                longitude,
+                title,
+                address,
+            } => self.send_location(
+                chat_id,
+                *latitude,
+                *longitude,
+                title.as_deref(),
+                address.as_deref(),
+            ),
             Call::ListAlbums { chat_id, cursor } => self.list_albums(chat_id, cursor.as_deref()),
             Call::GetAlbumPhotos {
                 chat_id,
