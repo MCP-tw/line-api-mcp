@@ -1,0 +1,3196 @@
+{
+  "me": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "curve_private": "gMEBikyPHX/nUCu1k2+Ya0y+Q8/n5Nynlnrvs3BRgAc=",
+  "login": [
+    {
+      "name": "certificate_accepted",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696eec014a337861545462727a474864692f51586846327665753563523148327642334746376a454e716b775473526e63367372477948586c4276476f6c536b6c6f584a5a57413670713172784c656e49733570692b5072394d3876586e6d54377549454c534c3351694143583331476d384e496e2b3451454e4d59474578764a61374a37787a53576c4c744d6959586344554755646631445a7335374f7166696555334755346c4c34596649645437514f496369696335446d4e5341466e32576a6e465671546554656952496e4a76305933526f725765385a2f465362435a36654e79754f4b68625853357539553d097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e186d476161774c4f624c485a504476446a44376d6461773d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001, 1002])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001,
+          1002
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1002": {
+            "keyId": 1002,
+            "version": 1,
+            "publicKey": "0iwA2BrX1liN0SVIFdL419C0RcwmnJ8wsaE/V3M7bVc=",
+            "privateKey": "AV9+a8Wur0g3JAieklLME7UJUaa2lBJSJ2XP9NeAMG4=",
+            "createdTime": 5
+          },
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "pin",
+      "saved": null,
+      "certificate_before": "OLD",
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174651c150418066661696c65640000"
+        },
+        {
+          "content": "8241010d63726561746550696e436f64650c0018063132333435360000"
+        },
+        {
+          "content": "82410114636865636b50696e436f646556657269666965640c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746550696e436f64651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210114636865636b50696e436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 120.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "verifyCertificate: code 2 → PIN"
+        ],
+        [
+          "pin",
+          "123456"
+        ],
+        [
+          "status",
+          "PIN confirmed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": true
+    },
+    {
+      "name": "qr_poll_retries",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040615500000"
+        },
+        {
+          "timeout": true
+        },
+        {
+          "timeout": true
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 50.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 50.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 50.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "qr_poll_exhausted",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "timeout": true
+        },
+        {
+          "timeout": true
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ]
+      ],
+      "result": {
+        "error": "checkQrCodeVerified: no answer from the phone"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "qr_poll_defaults",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e43450000"
+        },
+        {
+          "timeout": true
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 130.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ]
+      ],
+      "result": {
+        "error": "checkQrCodeVerified: no answer from the phone"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "qr_poll_zero",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040015000000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018002c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 130.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": null,
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "pin_poll_timeout",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174651c150418066661696c65640000"
+        },
+        {
+          "content": "8241010d63726561746550696e436f64650c0018063635343332310000"
+        },
+        {
+          "timeout": true
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746550696e436f64651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210114636865636b50696e436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 120.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "verifyCertificate: code 2 → PIN"
+        ],
+        [
+          "pin",
+          "654321"
+        ]
+      ],
+      "result": {
+        "error": "checkPinCodeVerified: no answer from the phone"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "verify_other_error",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174651c150618036261640000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ]
+      ],
+      "result": {
+        "error": "verifyCertificate: code=3 bad"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "poll_http_error",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "status": 500,
+          "content": "6f6f7073"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ]
+      ],
+      "result": {
+        "error": "checkQrCodeVerified: code=None oops (HTTP 500)"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "create_session_error",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e1c150218046e6f70650000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [],
+      "result": {
+        "error": "createSession: code=1 nope"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "no_metadata",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161610000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "login result had no metaData",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "no_hash",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b048811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: login metaData has no hashKeyChain; LINE for Android does not decrypt such a key chain (eg5.z0)"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "login metaData has no hashKeyChain; LINE for Android does not decrypt such a key chain (eg5.z0)",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "hash_mismatch",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18414141414141414141414141414141414141414141413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: hashKeyChain does not match the encrypted key chain (wrong channel key?)"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "hashKeyChain does not match the encrypted key chain (wrong channel key?)",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "bad_padding",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e585748646a796c2b4a5a5549666250474b756c33686a097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18484b3964474747634a71413278525458704f515970413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: key chain has bad PKCS7 padding (wrong channel key?)"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "key chain has bad PKCS7 padding (wrong channel key?)",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "missing_key_id",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b6579496403393939096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: key chain does not contain keyId 999"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "key chain does not contain keyId 999",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "error_code",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f6465044641494c0000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: login metaData errorCode=FAIL"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "login metaData errorCode=FAIL",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "empty_chain",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e18664b66426645756d485a5149725945577173533470673d3d097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e186244555768516f446257502b4f4732315068523161413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: key chain is empty"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "key chain is empty",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "short_key",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e184e4866594b4b39483633776c4f516541397a4c7532773d3d097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e184b6f4a4b572f36593230755059556858775a384b70413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE key chain not saved: key chain entry has no 32-byte key pair"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [],
+        "e2ee_error": "key chain entry has no 32-byte key pair",
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "partial_policy",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16e8070018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 500,
+            "maxDelayInMillis": null,
+            "multiplier": null,
+            "jitterRate": null
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 500,
+            "maxDelayInMillis": null,
+            "multiplier": null,
+            "jitterRate": null
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "legacy_access",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c00180620434552542018064c454741435928217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "LEGACY",
+        "refresh_token": null,
+        "token_v3": {},
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "LEGACY",
+        "refresh_token": null,
+        "token_v3": {
+          "accessToken": "LEGACY"
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "no_access",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c00180620434552542038217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ]
+      ],
+      "result": {
+        "error": "qrCodeLoginV2: code=None no access token in the login result"
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    },
+    {
+      "name": "merge_saved",
+      "saved": {
+        "auth_token": "OLD",
+        "refresh_token": "OLDR",
+        "mid": "ueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "token_v3": {
+          "refreshToken": "OLDR",
+          "refreshInvalidFor": "X",
+          "accessToken": "OLD"
+        }
+      },
+      "certificate_before": null,
+      "post_login": {
+        "result": "Success"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c180641434345535318001680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Success"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Success"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "OLDR",
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "token_v3": {
+          "refreshToken": "",
+          "refreshInvalidFor": "X",
+          "accessToken": "ACCESS",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "post_login_failure",
+      "saved": null,
+      "certificate_before": null,
+      "post_login": {
+        "result": "Failure",
+        "failed_at": "getProfile",
+        "error": "getProfile: code=1 x"
+      },
+      "script": [
+        {
+          "content": "8241010d63726561746553657373696f6e0c00182053517373737373737373737373737373737373737373737373737373737373730000"
+        },
+        {
+          "content": "824101156372656174655172436f6465466f725365637572650c00186668747470733a2f2f6c696e652e6d652f522f61752f6c676e2f73712f53517373737373737373737373737373737373737373737373737373737373733f666f6f3d612b62253231267365637265743d6f6c64266532656556657273696f6e3d3926656d70747938054e4f4e434505040415ac020000"
+        },
+        {
+          "content": "82410113636865636b5172436f646556657269666965640c000000"
+        },
+        {
+          "content": "8241011176657269667943657274696669636174650c000000"
+        },
+        {
+          "content": "824101167172436f64654c6f67696e5632466f725365637572650c0018062043455254202c18064143434553531807524546524553481680b4bc021c16d00f16c0a907170000000000000040179a9999999999b93f0018044c5349441680c49fd50c0018217561616161616161616161616161616161616161616161616161616161616161616b058811656e637279707465644b6579436861696e8001376c6e68392b4f312f6a51547a794e5833643356775630334d65525050524a4e64314f546f36795437445432762f77717964454b7a547869507752717776794b307334792f63654879687653456d3933306969335843365a69707a627077667162463138504a6679636e55395a4b617a5852683262746f5553506b515a2b6745097075626c69634b65792c706f73442b42747767672b4f6b4d466242675173594a363549724b7946534949686b5a43515973377848513d0c686173684b6579436861696e18503063705730793778686f54467954333561463173413d3d056b657949640431303031096572726f72436f646507535543434553530000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221010d63726561746553657373696f6e1c0000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101156372656174655172436f6465466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lp/lgn/sq/v1",
+          "body": "82210113636865636b5172436f646556657269666965641c182053517373737373737373737373737373737373737373737373737373737373730000",
+          "headers": [
+            [
+              "x-line-access",
+              "SQssssssssssssssssssssssssssssss"
+            ]
+          ],
+          "timeout": 160.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "8221011176657269667943657274696669636174651c1820535173737373737373737373737373737373737373737373737373737373737318000000",
+          "headers": [],
+          "timeout": 20.0
+        },
+        {
+          "path": "/acct/lgn/sq/v1",
+          "body": "822101167172436f64654c6f67696e5632466f725365637572651c182053517373737373737373737373737373737373737373737373737373737373731807534d2d583731301807534d2d583731301118054e4f4e43450000",
+          "headers": [],
+          "timeout": 20.0
+        }
+      ],
+      "events": [
+        [
+          "status",
+          "Scan the QR code with LINE on your phone"
+        ],
+        [
+          "qr",
+          "https://line.me/R/au/lgn/sq/SQssssssssssssssssssssssssssssss?foo=a+b%21&empty=&secret=ugnJaOXSXr4q9jIMydYWsRZa1adbEGDTDWjICs6HejA%3D&e2eeVersion=1"
+        ],
+        [
+          "status",
+          "QR code scanned"
+        ],
+        [
+          "status",
+          "Certificate accepted, no PIN needed"
+        ],
+        [
+          "status",
+          "E2EE keys saved (keyIds [1001])"
+        ],
+        [
+          "status",
+          "post-login sync: Failure (stopped at getProfile: getProfile: code=1 x)"
+        ],
+        [
+          "status",
+          "Logged in as uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      ],
+      "result": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "access_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "certificate": "CERT",
+        "e2ee_key_ids": [
+          1001
+        ],
+        "e2ee_error": null,
+        "post_login": {
+          "result": "Failure",
+          "failed_at": "getProfile",
+          "error": "getProfile: code=1 x"
+        }
+      },
+      "tokens": {
+        "auth_token": "ACCESS",
+        "refresh_token": "REFRESH",
+        "token_v3": {
+          "accessToken": "ACCESS",
+          "refreshToken": "REFRESH",
+          "durationUntilRefreshInSec": 2592000,
+          "refreshApiRetryPolicy": {
+            "initialDelayInMillis": 1000,
+            "maxDelayInMillis": 60000,
+            "multiplier": 2.0,
+            "jitterRate": 0.1
+          },
+          "loginSessionId": "LSID",
+          "tokenIssueTimeEpochSec": 1700000000
+        },
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "device_type": "ANDROIDSECONDARY",
+        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+      },
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "HuSDMaliMuAVfIKk0jnds95MaWa7hw/kgj2Uk0+m1FU=",
+            "privateKey": "arnx6499M4j0+dWG9m6Z/VQIDfLERvDlhmiwnAihbdA=",
+            "createdTime": 1700000000000
+          }
+        }
+      },
+      "certificate": false
+    }
+  ],
+  "logout": [
+    {
+      "name": "server_ok",
+      "saved": {
+        "auth_token": "TOKEN",
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "keys": true,
+      "local": true,
+      "db": true,
+      "certificate_before": true,
+      "forget_certificate": false,
+      "script": [
+        {
+          "content": "824101086c6f676f757456320c000000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/RS4",
+          "body": "822101086c6f676f7574563200",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "timeout": 20.0
+        }
+      ],
+      "result": {
+        "logged_out_on_server": true,
+        "removed": [
+          "token",
+          "e2ee_keys",
+          "local_state",
+          "local_db"
+        ],
+        "certificate_kept": true
+      },
+      "tokens": null,
+      "e2ee_keys": {},
+      "certificate": true
+    },
+    {
+      "name": "server_error",
+      "saved": {
+        "auth_token": "TOKEN",
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "keys": true,
+      "local": true,
+      "db": true,
+      "certificate_before": true,
+      "forget_certificate": true,
+      "script": [
+        {
+          "content": "824101086c6f676f757456321c15021807696e76616c69640000"
+        }
+      ],
+      "requests": [
+        {
+          "path": "/RS4",
+          "body": "822101086c6f676f7574563200",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "timeout": 20.0
+        }
+      ],
+      "result": {
+        "logged_out_on_server": false,
+        "server_note": "logoutV2: logoutV2: code=1 invalid (token probably already invalid)",
+        "removed": [
+          "token",
+          "e2ee_keys",
+          "login_certificate",
+          "local_state",
+          "local_db"
+        ],
+        "certificate_kept": false
+      },
+      "tokens": null,
+      "e2ee_keys": {},
+      "certificate": false
+    },
+    {
+      "name": "http_error",
+      "saved": {
+        "auth_token": "TOKEN",
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "keys": false,
+      "local": true,
+      "db": false,
+      "certificate_before": true,
+      "forget_certificate": false,
+      "script": [
+        {
+          "status": 401,
+          "content": ""
+        }
+      ],
+      "requests": [
+        {
+          "path": "/RS4",
+          "body": "822101086c6f676f7574563200",
+          "headers": [
+            [
+              "x-line-access",
+              "TOKEN"
+            ]
+          ],
+          "timeout": 20.0
+        }
+      ],
+      "result": {
+        "logged_out_on_server": false,
+        "server_note": "logoutV2: logoutV2: code=None (HTTP 401) (token probably already invalid)",
+        "removed": [
+          "token",
+          "local_state"
+        ],
+        "certificate_kept": true
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": true
+    },
+    {
+      "name": "no_mid",
+      "saved": {
+        "auth_token": "TOKEN"
+      },
+      "keys": true,
+      "local": true,
+      "db": true,
+      "certificate_before": true,
+      "forget_certificate": false,
+      "script": [],
+      "requests": [],
+      "result": {
+        "logged_out_on_server": false,
+        "server_note": "LINE for Android needs the account's mid (saved at login); log in again",
+        "removed": [
+          "token"
+        ],
+        "certificate_kept": true
+      },
+      "tokens": null,
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "privateKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "createdTime": 0
+          }
+        }
+      },
+      "certificate": true
+    },
+    {
+      "name": "no_token",
+      "saved": {
+        "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "keys": true,
+      "local": true,
+      "db": true,
+      "certificate_before": false,
+      "forget_certificate": true,
+      "script": [],
+      "requests": [],
+      "result": {
+        "logged_out_on_server": false,
+        "removed": [
+          "token",
+          "local_state",
+          "local_db"
+        ],
+        "certificate_kept": false
+      },
+      "tokens": null,
+      "e2ee_keys": {
+        "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "1001": {
+            "keyId": 1001,
+            "version": 1,
+            "publicKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "privateKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "createdTime": 0
+          }
+        }
+      },
+      "certificate": false
+    },
+    {
+      "name": "nothing_saved",
+      "saved": null,
+      "keys": false,
+      "local": false,
+      "db": false,
+      "certificate_before": false,
+      "forget_certificate": false,
+      "script": [],
+      "requests": [],
+      "result": {
+        "logged_out_on_server": false,
+        "removed": [],
+        "certificate_kept": false
+      },
+      "tokens": null,
+      "e2ee_keys": null,
+      "certificate": false
+    }
+  ],
+  "status": {
+    "steps": [
+      {
+        "action": "start",
+        "arg": null,
+        "status": {
+          "state": "starting",
+          "message": "準備中…",
+          "url": null
+        },
+        "active": true,
+        "qr_text": null,
+        "png": false
+      },
+      {
+        "action": "status",
+        "arg": "Scan the QR code with LINE on your phone",
+        "status": {
+          "state": "starting",
+          "message": "準備中…",
+          "url": null
+        },
+        "active": true,
+        "qr_text": null,
+        "png": false
+      },
+      {
+        "action": "qr",
+        "arg": "https://line.me/R/au/lgn/sq/SQx?secret=a&e2eeVersion=1",
+        "status": {
+          "state": "waiting_scan",
+          "message": "請用手機 LINE 掃描 QR code",
+          "url": null,
+          "qr_attempt": 1
+        },
+        "active": true,
+        "qr_text": "█████████████████████████████████████\n██ ▄▄▄▄▄ ██▄▄ ▀▄▄ █▄▄██▀ █▄█ ▄▄▄▄▄ ██\n██ █   █ █▀▄  ██ ▀▄▀█▄█▄▄█▄█ █   █ ██\n██ █▄▄▄█ █▄▀ █▄  ▄▀█▄▄▀ ▄▄██ █▄▄▄█ ██\n██▄▄▄▄▄▄▄█▄▀▄█ ▀▄█▄█▄█ █ ▀ █▄▄▄▄▄▄▄██\n██▄▄▀▀▀ ▄ █▄ █▄█ ▄███▀█▄▄▀████ ▄▀▀███\n██▀█▄▀██▄ ▀▄▀ ▄█▀▀▀▄▀▀▀▄▀▀█  ▀█▄▀▄███\n██▄█▄▀ █▄▄█  █▀  ███▀ ▄▀▀▀ ▀▄ ███  ██\n████  ▄▀▄█▀▄██▀  ▄ ███ ▄▀▀▄██▀██▀▄▀██\n██ ▀ ▄█▀▄█  ██▄█▄▄▀▄█▀▀▀▀ ▄█▀ ▄▀█ ▀██\n██ ▀▀▀▀ ▄▄▄▀▀▀▄▄ ▀ █ ▄▀█▀ █▀▀ ▀█▀█▄██\n██ ▀ ▄▄ ▄ ▀▀▄▄▀▀██▀▄█  █▄▀▄▄█▄ ▀█ ███\n██ █▀▄ ▀▄██ ▄█▀ ▄▄▄▄▄█▀█▀█▄▀█▀█ ▀▄███\n██▄▄█▄▄█▄█▀ █▄▄▄█ █▀▀ ▀███ ▄▄▄  █▄▀██\n██ ▄▄▄▄▄ █ ▀▀ ▄██▄▄█▄█▄▄▄  █▄█ ▀ ▄███\n██ █   █ ███▄▄▀▀▀▀▄ ▀▀▀█▄▀▄ ▄▄ ██ ▀██\n██ █▄▄▄█ █▀  ▄▀▀█  ██ ▄█ ██▀██ ▀ ▄▄██\n██▄▄▄▄▄▄▄█▄███▄█▄██▄██▄█▄█▄▄██▄██▄███\n▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "png": true
+      },
+      {
+        "action": "qr",
+        "arg": "https://line.me/R/au/lgn/sq/SQy?secret=b&e2eeVersion=1",
+        "status": {
+          "state": "waiting_scan",
+          "message": "請用手機 LINE 掃描 QR code",
+          "url": null,
+          "qr_attempt": 2
+        },
+        "active": true,
+        "qr_text": "█████████████████████████████████████\n██ ▄▄▄▄▄ █▀ █▀▀██▄▄█▄▄▄█▀▄▄█ ▄▄▄▄▄ ██\n██ █   █ █▀ ▄ ██▄█ ▀█▄▀  █▄█ █   █ ██\n██ █▄▄▄█ █▀█ █▄   ▀█▄▄▀▄▄▄██ █▄▄▄█ ██\n██▄▄▄▄▄▄▄█▄█▄█ ▀▄▀▄█▄█ ▀ ▀ █▄▄▄▄▄▄▄██\n██ ▄  ▄█▄   ▄█▄█▄ ▀██▀▀  ▀█▄▀ █▄▀ ▀██\n██ ▀▀█▄█▄▄▀ ▀ ▄█▀█▀▄▀▀▀ ▀▀█  ██▄▀▄███\n██ ██▄▄ ▄▀▀▄▀▄▀▀▀▀▄▄▀▀██    █▄▄▄█▀▀██\n████▀▀▄▀▄▄█ ▄█▀ ▄ ▄██▀█ ▀▀▄█▀█▀█▀▄███\n███▀███ ▄█▀█ █▄█▄ ▀▄█▀▀█▀ ▄█▀▄▄▀█ ▀██\n█████ ▄▄▄▄ ▄▀ ▄█▀█▀▄ █ ▀ ▀█  ▄ ▄▀▄███\n██▀▄▀▀█▀▄▄ ▄ ▄▀▀▀▀█▄█ ▄▀ ▀▄▄▀ ▄▀█ ▀██\n██ █▀▄█▄▄ ▄▀██▀ ▄ ▄▄▄█▀▀▀█▄▀███ ▀▄███\n██▄█████▄█▀▄██▄█▄▄▄ ▀▀ ▀▄▄ ▄▄▄ ▀██ ██\n██ ▄▄▄▄▄ █▄█▄ ▄█▀  █▄█     █▄█ ▀ ▄▀██\n██ █   █ █ █▄▄▀▀▀█▄ ▀▀▀▀▄▀▄ ▄  ██ ▀██\n██ █▄▄▄█ █  ▄█▀ ▄▄▀▄█▀█▀▀▄█ ▄▀▀  ████\n██▄▄▄▄▄▄▄█▄▄▄█▄█▄██▄██▄█▄█▄▄██▄██▄███\n▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "png": true
+      },
+      {
+        "action": "status",
+        "arg": "verifyCertificate: code 2 → PIN",
+        "status": {
+          "state": "waiting_scan",
+          "message": "請用手機 LINE 掃描 QR code",
+          "url": null,
+          "qr_attempt": 2
+        },
+        "active": true,
+        "qr_text": "█████████████████████████████████████\n██ ▄▄▄▄▄ █▀ █▀▀██▄▄█▄▄▄█▀▄▄█ ▄▄▄▄▄ ██\n██ █   █ █▀ ▄ ██▄█ ▀█▄▀  █▄█ █   █ ██\n██ █▄▄▄█ █▀█ █▄   ▀█▄▄▀▄▄▄██ █▄▄▄█ ██\n██▄▄▄▄▄▄▄█▄█▄█ ▀▄▀▄█▄█ ▀ ▀ █▄▄▄▄▄▄▄██\n██ ▄  ▄█▄   ▄█▄█▄ ▀██▀▀  ▀█▄▀ █▄▀ ▀██\n██ ▀▀█▄█▄▄▀ ▀ ▄█▀█▀▄▀▀▀ ▀▀█  ██▄▀▄███\n██ ██▄▄ ▄▀▀▄▀▄▀▀▀▀▄▄▀▀██    █▄▄▄█▀▀██\n████▀▀▄▀▄▄█ ▄█▀ ▄ ▄██▀█ ▀▀▄█▀█▀█▀▄███\n███▀███ ▄█▀█ █▄█▄ ▀▄█▀▀█▀ ▄█▀▄▄▀█ ▀██\n█████ ▄▄▄▄ ▄▀ ▄█▀█▀▄ █ ▀ ▀█  ▄ ▄▀▄███\n██▀▄▀▀█▀▄▄ ▄ ▄▀▀▀▀█▄█ ▄▀ ▀▄▄▀ ▄▀█ ▀██\n██ █▀▄█▄▄ ▄▀██▀ ▄ ▄▄▄█▀▀▀█▄▀███ ▀▄███\n██▄█████▄█▀▄██▄█▄▄▄ ▀▀ ▀▄▄ ▄▄▄ ▀██ ██\n██ ▄▄▄▄▄ █▄█▄ ▄█▀  █▄█     █▄█ ▀ ▄▀██\n██ █   █ █ █▄▄▀▀▀█▄ ▀▀▀▀▄▀▄ ▄  ██ ▀██\n██ █▄▄▄█ █  ▄█▀ ▄▄▀▄█▀█▀▀▄█ ▄▀▀  ████\n██▄▄▄▄▄▄▄█▄▄▄█▄█▄██▄██▄█▄█▄▄██▄██▄███\n▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀",
+        "png": true
+      },
+      {
+        "action": "pin",
+        "arg": "123456",
+        "status": {
+          "state": "waiting_pin",
+          "message": "已掃描，請在手機 LINE 輸入 PIN",
+          "url": null,
+          "pin": "123456"
+        },
+        "active": true,
+        "qr_text": null,
+        "png": true
+      },
+      {
+        "action": "status",
+        "arg": "PIN confirmed",
+        "status": {
+          "state": "logging_in",
+          "message": "登入中…",
+          "url": null
+        },
+        "active": true,
+        "qr_text": null,
+        "png": true
+      },
+      {
+        "action": "done",
+        "arg": null,
+        "status": {
+          "state": "done",
+          "message": "已登入",
+          "url": null,
+          "result": {
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "e2ee_keys": 2
+          }
+        },
+        "active": false,
+        "qr_text": null,
+        "png": false
+      },
+      {
+        "action": "failed",
+        "arg": "checkQrCodeVerified: no answer from the phone",
+        "status": {
+          "state": "failed",
+          "message": "登入發生錯誤：checkQrCodeVerified: no answer from the phone",
+          "url": null
+        },
+        "active": false,
+        "qr_text": null,
+        "png": false
+      }
+    ],
+    "png": {
+      "url": "https://line.me/R/au/lgn/sq/SQx?secret=a&e2eeVersion=1",
+      "side": 296
+    }
+  }
+}
