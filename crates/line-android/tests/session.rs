@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::io;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use line_android::compact::{write_i32, PATH_PLAIN};
@@ -177,7 +177,10 @@ impl Clock for TestClock {
     }
 }
 
+static SERIAL: Mutex<()> = Mutex::new(());
+
 struct Harness {
+    _serial: MutexGuard<'static, ()>,
     _dir: TempDir,
     store: Store,
     replay: Arc<Replay>,
@@ -186,9 +189,11 @@ struct Harness {
 
 impl Harness {
     fn new(exchanges: &Value) -> Self {
+        let serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = TempDir::new().unwrap();
         let store = Store::open_with_key(dir.path().join("line.db"), &[7; 32]).unwrap();
         Self {
+            _serial: serial,
             _dir: dir,
             store,
             replay: Replay::new(exchanges),

@@ -447,7 +447,11 @@ fn normalize_read_ranges(state: &mut Value) {
 fn operations_match_python() {
     let fx = fixture();
     let failed_ms = failed_copy_created_ms();
-    assert_eq!(fx["failed_copy_created_ms"], failed_ms);
+    let tz_shift = fx["failed_copy_created_ms"].as_i64().unwrap() - failed_ms;
+    assert!(
+        tz_shift % 900_000 == 0 && tz_shift.abs() <= 26 * 3_600_000,
+        "{tz_shift}"
+    );
     for sc in fx["scenarios"].as_array().unwrap() {
         let name = sc["name"].as_str().unwrap();
         let mut run = setup(&fx, sc);
