@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - crates/**
+      - fixtures/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - crates/**
+      - fixtures/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/ci.yml
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: Platforms to test after the Linux gate
+        type: choice
+        options: [linux, macos, windows, all]
+        default: linux
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      macos: ${{ steps.platforms.outputs.macos }}
+      windows: ${{ steps.platforms.outputs.windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Detect platform-specific changes
+        id: platforms
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGETS: ${{ inputs.targets }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          macos=false
+          windows=false
+          case "$TARGETS" in
+            all) macos=true windows=true ;;
+            macos) macos=true ;;
+            windows) windows=true ;;
+          esac
+          if [ "$EVENT" != workflow_dispatch ]; then
+            if git fetch --quiet --depth=1 origin "$BASE"; then
+              while IFS= read -r f; do
+                case "$f" in
+                  */macos.rs) macos=true ;;
+                  */windows.rs) windows=true ;;
+                  crates/line-android/src/media/os/* | crates/line-store/src/key.rs) macos=true windows=true ;;
+                esac
+              done < <(git diff --name-only "$BASE" HEAD -- crates)
+              changed() { grep -Eq "^[-+].*cfg\\(.*($1)" < <(git diff -U0 "$BASE" HEAD -- crates); }
+              if changed 'macos|apple'; then macos=true; fi
+              if changed 'windows|not\(unix\)'; then windows=true; fi
+            else
+              echo "::warning::Base $BASE is not fetchable, platform jobs skipped"
+            fi
+          fi
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci-linux
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  macos:
+    needs: linux
+    if: needs.linux.outputs.macos == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci-macos
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  windows:
+    needs: linux
+    if: needs.linux.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      AWS_LC_SYS_PREBUILT_NASM: 1
+    steps:
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Strawberry Perl for vendored OpenSSL
+        run: |
+          $perl = (Get-Command perl -All | Where-Object Source -like '*Strawberry*' | Select-Object -First 1).Source
+          if (-not $perl) { throw 'Strawberry Perl not found' }
+          "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci-windows
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
