@@ -91,7 +91,10 @@ struct Reader<'a> {
 impl<'a> Reader<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], ThriftError> {
         let end = self.pos.checked_add(n).ok_or(ThriftError::UnexpectedEof)?;
-        let slice = self.data.get(self.pos..end).ok_or(ThriftError::UnexpectedEof)?;
+        let slice = self
+            .data
+            .get(self.pos..end)
+            .ok_or(ThriftError::UnexpectedEof)?;
         self.pos = end;
         Ok(slice)
     }
@@ -147,7 +150,11 @@ impl<'a> Reader<'a> {
                     let v = self.read_value(vt)?;
                     entries.push((k, v));
                 }
-                ThriftValue::Map(CompactType::from_tbinary(kt)?, CompactType::from_tbinary(vt)?, entries)
+                ThriftValue::Map(
+                    CompactType::from_tbinary(kt)?,
+                    CompactType::from_tbinary(vt)?,
+                    entries,
+                )
             }
             14 | 15 => {
                 let et = self.i8()? as u8;

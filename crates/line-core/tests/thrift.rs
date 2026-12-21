@@ -27,12 +27,22 @@ fn value(ftype: u64, v: &Value) -> ThriftValue {
                 .as_array()
                 .unwrap()
                 .iter()
-                .map(|kv| (value(v[0].as_u64().unwrap(), &kv[0]), value(v[1].as_u64().unwrap(), &kv[1])))
+                .map(|kv| {
+                    (
+                        value(v[0].as_u64().unwrap(), &kv[0]),
+                        value(v[1].as_u64().unwrap(), &kv[1]),
+                    )
+                })
                 .collect();
             ThriftValue::Map(tbinary(&v[0]), tbinary(&v[1]), entries)
         }
         14 | 15 => {
-            let items = v[1].as_array().unwrap().iter().map(|i| value(v[0].as_u64().unwrap(), i)).collect();
+            let items = v[1]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|i| value(v[0].as_u64().unwrap(), i))
+                .collect();
             if ftype == 14 {
                 ThriftValue::Set(tbinary(&v[0]), items)
             } else {
@@ -47,7 +57,12 @@ fn params(v: &Value) -> Fields {
     v.as_array()
         .unwrap()
         .iter()
-        .map(|p| (p[1].as_i64().unwrap() as i16, value(p[0].as_u64().unwrap(), &p[2])))
+        .map(|p| {
+            (
+                p[1].as_i64().unwrap() as i16,
+                value(p[0].as_u64().unwrap(), &p[2]),
+            )
+        })
         .collect()
 }
 
@@ -61,7 +76,9 @@ fn to_json(v: &ThriftValue) -> Value {
         ThriftValue::Double(n) => Value::from(*n),
         ThriftValue::String(s) => Value::from(s.as_str()),
         ThriftValue::Binary(b) => serde_json::json!({"bytes": hex::encode(b)}),
-        ThriftValue::List(_, items) | ThriftValue::Set(_, items) => items.iter().map(to_json).collect(),
+        ThriftValue::List(_, items) | ThriftValue::Set(_, items) => {
+            items.iter().map(to_json).collect()
+        }
         ThriftValue::Map(_, _, entries) => {
             serde_json::json!({"map": entries.iter().map(|(k, v)| vec![to_json(k), to_json(v)]).collect::<Vec<_>>()})
         }
@@ -113,7 +130,10 @@ fn compact_writer_matches_python() {
 
     let mut r = CompactReader::new(w.as_bytes());
     let (name, mtype, seq) = r.read_message_begin().unwrap();
-    assert_eq!((name.as_str(), mtype, seq), ("getProfile", MessageType::Call, 1));
+    assert_eq!(
+        (name.as_str(), mtype, seq),
+        ("getProfile", MessageType::Call, 1)
+    );
     assert_eq!(r.read_struct().unwrap().len(), 11);
 
     let sync = compact::write_request(
@@ -125,7 +145,14 @@ fn compact_writer_matches_python() {
                 (2, ThriftValue::I32(100)),
                 (3, ThriftValue::I64(0)),
                 (4, ThriftValue::I64(99)),
-                (6, ThriftValue::Map(CompactType::I32, CompactType::I64, vec![(ThriftValue::I32(1), ThriftValue::I64(500))])),
+                (
+                    6,
+                    ThriftValue::Map(
+                        CompactType::I32,
+                        CompactType::I64,
+                        vec![(ThriftValue::I32(1), ThriftValue::I64(500))],
+                    ),
+                ),
             ]),
         )],
         1,
@@ -142,7 +169,10 @@ fn compact_writer_matches_python() {
 
 #[test]
 fn compact_read_response_matches_python() {
-    for case in fixture("thrift_compact.json")["replies"].as_array().unwrap() {
+    for case in fixture("thrift_compact.json")["replies"]
+        .as_array()
+        .unwrap()
+    {
         let data = hex::decode(case["hex"].as_str().unwrap()).unwrap();
         let decoded = &case["decoded"];
         match compact::read_response(&data) {
@@ -158,7 +188,10 @@ fn compact_read_response_matches_python() {
 
 #[test]
 fn binary_write_request_matches_python() {
-    for case in fixture("thrift_binary.json")["requests"].as_array().unwrap() {
+    for case in fixture("thrift_binary.json")["requests"]
+        .as_array()
+        .unwrap()
+    {
         let bytes = binary::write_request(
             case["method"].as_str().unwrap(),
             &params(&case["params"]),
@@ -170,7 +203,10 @@ fn binary_write_request_matches_python() {
 
 #[test]
 fn binary_fields_match_talk_meta_message() {
-    for case in fixture("thrift_binary.json")["talk_meta"].as_array().unwrap() {
+    for case in fixture("thrift_binary.json")["talk_meta"]
+        .as_array()
+        .unwrap()
+    {
         let id = case["message_id"].as_str().unwrap();
         let mut fields = vec![(4, ThriftValue::String(id.into()))];
         if case["platform"] == "android" {
@@ -188,6 +224,10 @@ fn binary_fields_match_talk_meta_message() {
 
         let outer = B64.decode(case["value"].as_str().unwrap()).unwrap();
         let json: Value = serde_json::from_slice(&outer).unwrap();
-        assert_eq!(B64.decode(json["message"].as_str().unwrap()).unwrap(), buf, "{id}");
+        assert_eq!(
+            B64.decode(json["message"].as_str().unwrap()).unwrap(),
+            buf,
+            "{id}"
+        );
     }
 }

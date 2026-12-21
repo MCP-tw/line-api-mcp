@@ -58,13 +58,20 @@ impl Error {
 
 pub fn translate_native(e: &NativeError) -> LineError {
     let code = e.code.map_or_else(|| "None".to_string(), |c| c.to_string());
-    let gone = e.code.is_some_and(|c| SESSION_GONE_CODES.contains(&c)) || matches!(e.status, Some(401 | 403));
+    let gone = e.code.is_some_and(|c| SESSION_GONE_CODES.contains(&c))
+        || matches!(e.status, Some(401 | 403));
     let message = if gone {
         format!("LINE session expired ({}: {code} {})", e.method, e.message)
     } else {
-        format!("LINE API error {}: {code} {}", e.method, e.message).trim_end().to_string()
+        format!("LINE API error {}: {code} {}", e.method, e.message)
+            .trim_end()
+            .to_string()
     };
-    LineError { message, code: e.code.map(Into::into), need_login: gone }
+    LineError {
+        message,
+        code: e.code.map(Into::into),
+        need_login: gone,
+    }
 }
 
 impl From<transport::Error> for Error {

@@ -44,7 +44,8 @@ pub struct Watch<'a> {
 impl Store {
     pub fn watch_pids(&self) -> Result<Vec<i64>> {
         self.read(|c| {
-            let mut stmt = c.prepare_cached("SELECT claude_pid FROM watch_session ORDER BY claude_pid")?;
+            let mut stmt =
+                c.prepare_cached("SELECT claude_pid FROM watch_session ORDER BY claude_pid")?;
             let rows = stmt.query_map([], |r| r.get(0))?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })
@@ -110,7 +111,10 @@ impl<'a> Watch<'a> {
     pub fn forget(&self) -> Result<()> {
         self.store.write(|tx| {
             for table in ["watch_session", "watch_event", "watch_offset"] {
-                tx.execute(&format!("DELETE FROM {table} WHERE claude_pid = ?"), [self.claude_pid])?;
+                tx.execute(
+                    &format!("DELETE FROM {table} WHERE claude_pid = ?"),
+                    [self.claude_pid],
+                )?;
             }
             Ok(())
         })
@@ -149,7 +153,9 @@ impl<'a> Watch<'a> {
             "SELECT id, event FROM watch_event WHERE claude_pid = ?1 AND id > COALESCE(\
              (SELECT event_id FROM watch_offset WHERE claude_pid = ?1 AND reader = ?2), 0) ORDER BY id",
         )?;
-        let rows = stmt.query_map(params![self.claude_pid, reader], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let rows = stmt.query_map(params![self.claude_pid, reader], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 

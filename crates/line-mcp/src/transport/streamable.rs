@@ -12,8 +12,8 @@ use super::http::{respond, write_head, Request};
 use super::server::{refuse, Security};
 use super::session_id;
 use crate::protocol::{
-    parse, Connection, Kind, Message, Step, HANDSHAKE_VERSIONS, INVALID_PARAMS, INVALID_REQUEST, MODERN_VERSION, PARSE_ERROR,
-    UNSUPPORTED_VERSION,
+    parse, Connection, Kind, Message, Step, HANDSHAKE_VERSIONS, INVALID_PARAMS, INVALID_REQUEST,
+    MODERN_VERSION, PARSE_ERROR, UNSUPPORTED_VERSION,
 };
 use crate::pyjson;
 use crate::server::Server;
@@ -39,21 +39,37 @@ fn accepts(req: &Request) -> (bool, bool) {
         .header("accept")
         .unwrap_or_default()
         .split(',')
-        .map(|t| t.split(';').next().unwrap_or_default().trim().to_lowercase())
+        .map(|t| {
+            t.split(';')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase()
+        })
         .collect();
     let any = types.iter().any(|t| t == "*/*");
     let json = any || types.iter().any(|t| t == JSON || t == "application/*");
-    let sse = any || types.iter().any(|t| t == "text/event-stream" || t == "text/*");
+    let sse = any
+        || types
+            .iter()
+            .any(|t| t == "text/event-stream" || t == "text/*");
     (json, sse)
 }
 
 fn error_body(id: Value, code: i64, message: &str) -> String {
-    serde_json::to_string(&json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})).expect("json")
+    serde_json::to_string(
+        &json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}),
+    )
+    .expect("json")
 }
 
 impl Sessions {
     pub fn new(server: Arc<Server>, security: Security) -> Self {
-        Self { server, security, sessions: Mutex::default() }
+        Self {
+            server,
+            security,
+            sessions: Mutex::default(),
+        }
     }
 
     fn sessions(&self) -> MutexGuard<'_, HashMap<String, Arc<Session>>> {
@@ -82,24 +98,54 @@ impl Sessions {
         }
     }
 
-    fn serve(&self, req: &Request, mut stream: TcpStream, sid: String, session: Option<Arc<Session>>) {
+    fn serve(
+        &self,
+        req: &Request,
+        mut stream: TcpStream,
+        sid: String,
+        session: Option<Arc<Session>>,
+    ) {
         if let Some(refusal) = self.security.check(req) {
             return refuse(&mut stream, refusal);
         }
         let fail = |stream: &mut TcpStream, status: u16, code: i64, message: &str| {
             let body = error_body(Value::Null, code, message);
-            let _ = respond(stream, status, &[("content-type", JSON), ("mcp-session-id", &sid)], body.as_bytes());
+            let _ = respond(
+                stream,
+                status,
+                &[("content-type", JSON), ("mcp-session-id", &sid)],
+                body.as_bytes(),
+            );
         };
-        let missing = |stream: &mut TcpStream| fail(stream, 400, INVALID_REQUEST, "Bad Request: Missing session ID");
+        let missing = |stream: &mut TcpStream| {
+            fail(
+                stream,
+                400,
+                INVALID_REQUEST,
+                "Bad Request: Missing session ID",
+            )
+        };
         match req.method.as_str() {
             "POST" => {}
             "GET" => {
                 if !accepts(req).1 {
-                    return fail(&mut stream, 406, INVALID_REQUEST, "Not Acceptable: Client must accept text/event-stream");
+                    return fail(
+                        &mut stream,
+                        406,
+                        INVALID_REQUEST,
+                        "Not Acceptable: Client must accept text/event-stream",
+                    );
                 }
-                let Some(session) = session else { return missing(&mut stream) };
+                let Some(session) = session else {
+                    return missing(&mut stream);
+                };
                 if session.listening.swap(true, Ordering::SeqCst) {
-                    return fail(&mut stream, 409, INVALID_REQUEST, "Conflict: Only one SSE stream is allowed per session");
+                    return fail(
+                        &mut stream,
+                        409,
+                        INVALID_REQUEST,
+                        "Conflict: Only one SSE stream is allowed per session",
+                    );
                 }
                 let headers = [
                     ("cache-control", "no-cache, no-transform"),
@@ -116,15 +162,26 @@ impl Sessions {
                 return;
             }
             "DELETE" => {
-                let Some(session) = session else { return missing(&mut stream) };
+                let Some(session) = session else {
+                    return missing(&mut stream);
+                };
                 session.terminated.store(true, Ordering::SeqCst);
                 self.sessions().remove(&sid);
-                let _ = respond(&mut stream, 200, &[("content-type", JSON), ("mcp-session-id", &sid)], b"");
+                let _ = respond(
+                    &mut stream,
+                    200,
+                    &[("content-type", JSON), ("mcp-session-id", &sid)],
+                    b"",
+                );
                 return;
             }
             _ => {
                 let body = error_body(Value::Null, INVALID_REQUEST, "Method Not Allowed");
-                let headers = [("content-type", JSON), ("allow", "GET, POST, DELETE"), ("mcp-session-id", sid.as_str())];
+                let headers = [
+                    ("content-type", JSON),
+                    ("allow", "GET, POST, DELETE"),
+                    ("mcp-session-id", sid.as_str()),
+                ];
                 let _ = respond(&mut stream, 405, &headers, body.as_bytes());
                 return;
             }
@@ -143,25 +200,46 @@ impl Sessions {
             Err(e) => return fail(&mut stream, 400, PARSE_ERROR, &format!("Parse error: {e}")),
         };
         let message = parse(&value);
-        let is_response = value.as_object().is_some_and(|o| o.contains_key("id") && !o.contains_key("method"));
+        let is_response = value
+            .as_object()
+            .is_some_and(|o| o.contains_key("id") && !o.contains_key("method"));
         if message.is_none() && !is_response {
-            return fail(&mut stream, 400, INVALID_PARAMS, "Validation error: not a JSON-RPC message");
+            return fail(
+                &mut stream,
+                400,
+                INVALID_PARAMS,
+                "Validation error: not a JSON-RPC message",
+            );
         }
-        let initialize = matches!(&message, Some(Message::Request { method, .. }) if method == "initialize");
+        let initialize =
+            matches!(&message, Some(Message::Request { method, .. }) if method == "initialize");
         if !initialize && session.is_none() {
             return missing(&mut stream);
         }
         let session = session.unwrap_or_else(|| {
             let mut connection = Connection::new(self.server.clone(), Kind::Session);
             connection.set_session(Some(sid.clone()));
-            Arc::new(Session { connection: Mutex::new(connection), terminated: AtomicBool::new(false), listening: AtomicBool::new(false) })
+            Arc::new(Session {
+                connection: Mutex::new(connection),
+                terminated: AtomicBool::new(false),
+                listening: AtomicBool::new(false),
+            })
         });
-        let step = session.connection.lock().unwrap_or_else(|e| e.into_inner()).handle(&value);
+        let step = session
+            .connection
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .handle(&value);
         let reply = match step {
             Some(Step::Reply(reply)) => reply,
             Some(Step::Call(job)) => job(),
             None => {
-                let _ = respond(&mut stream, 202, &[("content-type", JSON), ("mcp-session-id", &sid)], b"");
+                let _ = respond(
+                    &mut stream,
+                    202,
+                    &[("content-type", JSON), ("mcp-session-id", &sid)],
+                    b"",
+                );
                 return;
             }
         };
@@ -192,10 +270,19 @@ impl Sessions {
             return;
         }
         let write = |stream: &mut TcpStream, status: u16, body: Value| {
-            let _ = respond(stream, status, &[("content-type", JSON)], pyjson::compact(&body, true).as_bytes());
+            let _ = respond(
+                stream,
+                status,
+                &[("content-type", JSON)],
+                pyjson::compact(&body, true).as_bytes(),
+            );
         };
         let invalid = |stream: &mut TcpStream, code: i64, message: &str| {
-            write(stream, 400, json!({"jsonrpc": "2.0", "id": null, "error": {"code": code, "message": message}}));
+            write(
+                stream,
+                400,
+                json!({"jsonrpc": "2.0", "id": null, "error": {"code": code, "message": message}}),
+            );
         };
         let Ok(value) = serde_json::from_slice::<Value>(&req.body) else {
             return invalid(&mut stream, PARSE_ERROR, "Parse error");
@@ -208,7 +295,11 @@ impl Sessions {
             if requested != MODERN_VERSION {
                 let error = json!({"code": UNSUPPORTED_VERSION, "message": "Unsupported protocol version",
                                    "data": {"supported": [MODERN_VERSION], "requested": requested}});
-                return write(&mut stream, 400, json!({"jsonrpc": "2.0", "id": null, "error": error}));
+                return write(
+                    &mut stream,
+                    400,
+                    json!({"jsonrpc": "2.0", "id": null, "error": error}),
+                );
             }
             let _ = respond(&mut stream, 202, &[], b"");
             return;

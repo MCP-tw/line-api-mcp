@@ -6,8 +6,14 @@ const CHOICES: [&str; 3] = ["stdio", "sse", "http"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
-    Serve { transport: String, host: String, port: u16 },
-    Watch { claude_pid: u32 },
+    Serve {
+        transport: String,
+        host: String,
+        port: u16,
+    },
+    Watch {
+        claude_pid: u32,
+    },
     Help(String),
 }
 
@@ -18,12 +24,19 @@ pub struct Exit {
 }
 
 pub fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.contains("${user_config.") && !v.is_empty())
+    std::env::var(name)
+        .ok()
+        .filter(|v| !v.contains("${user_config.") && !v.is_empty())
 }
 
 pub fn usage(prog: &str) -> String {
     let lead = format!("usage: {prog} ");
-    let parts = ["[-h]", "[--transport {stdio,sse,http}]", "[--host HOST]", "[--port PORT]"];
+    let parts = [
+        "[-h]",
+        "[--transport {stdio,sse,http}]",
+        "[--host HOST]",
+        "[--port PORT]",
+    ];
     let mut lines = vec![lead.clone()];
     for part in parts {
         let line = lines.last_mut().expect("line");
@@ -34,7 +47,11 @@ pub fn usage(prog: &str) -> String {
             line.push(' ');
         }
     }
-    lines.iter().map(|l| l.trim_end()).collect::<Vec<_>>().join("\n")
+    lines
+        .iter()
+        .map(|l| l.trim_end())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn help(prog: &str) -> String {
@@ -44,8 +61,15 @@ fn help(prog: &str) -> String {
     )
 }
 
-pub fn parse(prog: &str, args: &[String], get: &dyn Fn(&str) -> Option<String>) -> Result<Command, Exit> {
-    let fail = |message: String| Exit { code: 2, stderr: format!("{}\n{prog}: error: {message}\n", usage(prog)) };
+pub fn parse(
+    prog: &str,
+    args: &[String],
+    get: &dyn Fn(&str) -> Option<String>,
+) -> Result<Command, Exit> {
+    let fail = |message: String| Exit {
+        code: 2,
+        stderr: format!("{}\n{prog}: error: {message}\n", usage(prog)),
+    };
     if args.first().map(String::as_str) == Some("--watch") {
         if let Some(pid) = args.get(1).and_then(|p| p.parse().ok()) {
             return Ok(Command::Watch { claude_pid: pid });
@@ -82,7 +106,10 @@ pub fn parse(prog: &str, args: &[String], get: &dyn Fn(&str) -> Option<String>) 
             "--transport" => {
                 if !CHOICES.contains(&value.as_str()) {
                     let choices = CHOICES.map(repr_str).join(", ");
-                    return Err(fail(format!("argument --transport: invalid choice: {} (choose from {choices})", repr_str(&value))));
+                    return Err(fail(format!(
+                        "argument --transport: invalid choice: {} (choose from {choices})",
+                        repr_str(&value)
+                    )));
                 }
                 transport = value;
             }
@@ -97,11 +124,23 @@ pub fn parse(prog: &str, args: &[String], get: &dyn Fn(&str) -> Option<String>) 
         None => DEFAULT_PORT,
         Some(raw) => match raw.trim().parse::<u16>() {
             Ok(p) => p,
-            Err(_) => return Err(fail(format!("argument --port: invalid int value: {}", repr_str(raw)))),
+            Err(_) => {
+                return Err(fail(format!(
+                    "argument --port: invalid int value: {}",
+                    repr_str(raw)
+                )))
+            }
         },
     };
     if !CHOICES.contains(&transport.as_str()) {
-        return Err(fail(format!("LINE_MCP_TRANSPORT must be stdio, sse or http (is {})", repr_str(&transport))));
+        return Err(fail(format!(
+            "LINE_MCP_TRANSPORT must be stdio, sse or http (is {})",
+            repr_str(&transport)
+        )));
     }
-    Ok(Command::Serve { transport, host, port })
+    Ok(Command::Serve {
+        transport,
+        host,
+        port,
+    })
 }

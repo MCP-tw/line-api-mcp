@@ -59,7 +59,11 @@ fn readers_have_their_own_offsets() {
     assert_eq!(monitor.len(), 2);
     w.set_offset("monitor", a).unwrap();
     assert_eq!(w.events_after("monitor").unwrap().len(), 1);
-    assert!(store.watch(PID + 1).events_after("monitor").unwrap().is_empty());
+    assert!(store
+        .watch(PID + 1)
+        .events_after("monitor")
+        .unwrap()
+        .is_empty());
     w.forget().unwrap();
     assert!(w.events_after("session:9").unwrap().is_empty());
 }

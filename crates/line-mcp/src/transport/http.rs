@@ -13,7 +13,10 @@ pub struct Request {
 
 impl Request {
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+        self.headers
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
     }
 
     pub fn path_only(&self) -> &str {
@@ -41,18 +44,30 @@ pub fn read_request(stream: &TcpStream) -> io::Result<Option<Request>> {
             break;
         }
         if head.len() > MAX_HEAD {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "request head too large"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "request head too large",
+            ));
         }
     }
     let mut raw = [httparse::EMPTY_HEADER; 64];
     let mut parsed = httparse::Request::new(&mut raw);
-    if parsed.parse(&head).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?.is_partial() {
+    if parsed
+        .parse(&head)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?
+        .is_partial()
+    {
         return Ok(None);
     }
     let headers: Vec<(String, String)> = parsed
         .headers
         .iter()
-        .map(|h| (h.name.to_ascii_lowercase(), String::from_utf8_lossy(h.value).into_owned()))
+        .map(|h| {
+            (
+                h.name.to_ascii_lowercase(),
+                String::from_utf8_lossy(h.value).into_owned(),
+            )
+        })
         .collect();
     let length: usize = headers
         .iter()
@@ -60,7 +75,10 @@ pub fn read_request(stream: &TcpStream) -> io::Result<Option<Request>> {
         .and_then(|(_, v)| v.trim().parse().ok())
         .unwrap_or(0);
     if length > MAX_BODY {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "request body too large"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "request body too large",
+        ));
     }
     let mut body = vec![0; length];
     reader.read_exact(&mut body)?;
@@ -88,7 +106,12 @@ pub fn reason(status: u16) -> &'static str {
     }
 }
 
-pub fn write_head(stream: &mut dyn Write, status: u16, headers: &[(&str, &str)], length: Option<usize>) -> io::Result<()> {
+pub fn write_head(
+    stream: &mut dyn Write,
+    status: u16,
+    headers: &[(&str, &str)],
+    length: Option<usize>,
+) -> io::Result<()> {
     let mut head = format!("HTTP/1.1 {status} {}\r\n", reason(status));
     for (k, v) in headers {
         head.push_str(&format!("{k}: {v}\r\n"));
@@ -100,7 +123,12 @@ pub fn write_head(stream: &mut dyn Write, status: u16, headers: &[(&str, &str)],
     stream.write_all(head.as_bytes())
 }
 
-pub fn respond(stream: &mut dyn Write, status: u16, headers: &[(&str, &str)], body: &[u8]) -> io::Result<()> {
+pub fn respond(
+    stream: &mut dyn Write,
+    status: u16,
+    headers: &[(&str, &str)],
+    body: &[u8],
+) -> io::Result<()> {
     write_head(stream, status, headers, Some(body.len()))?;
     stream.write_all(body)?;
     stream.flush()

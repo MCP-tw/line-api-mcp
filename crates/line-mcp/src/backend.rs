@@ -16,11 +16,17 @@ pub struct Error {
 
 impl Error {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into(), need_login: false }
+        Self {
+            message: message.into(),
+            need_login: false,
+        }
     }
 
     pub fn login(message: impl Into<String>) -> Self {
-        Self { message: message.into(), need_login: true }
+        Self {
+            message: message.into(),
+            need_login: true,
+        }
     }
 }
 
@@ -44,9 +50,22 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[serde(tag = "method", content = "args", rename_all = "snake_case")]
 pub enum Call {
     Whoami {},
-    SearchContacts { query: String, limit: i64, refresh: bool },
-    SearchGroups { query: String, limit: i64, include_invited: bool, refresh: bool },
-    ListRecentChats { limit: i64, refresh: bool, exclude_official: bool },
+    SearchContacts {
+        query: String,
+        limit: i64,
+        refresh: bool,
+    },
+    SearchGroups {
+        query: String,
+        limit: i64,
+        include_invited: bool,
+        refresh: bool,
+    },
+    ListRecentChats {
+        limit: i64,
+        refresh: bool,
+        exclude_official: bool,
+    },
     GetMessages {
         chat_id: String,
         count: i64,
@@ -54,11 +73,31 @@ pub enum Call {
         mark_as_read: bool,
         refresh: bool,
     },
-    SendMessage { chat_id: String, text: String, reply_to_message_id: Option<String> },
-    UnsendMessage { chat_id: String, message_id: String },
-    ListUnread { limit: i64, messages_per_chat: i64, exclude_official: bool, refresh: bool },
-    GetGroupMembers { chat_id: String, include_invitees: bool },
-    SearchMessages { chat_id: String, query: String, max_pages: i64, limit: i64 },
+    SendMessage {
+        chat_id: String,
+        text: String,
+        reply_to_message_id: Option<String>,
+    },
+    UnsendMessage {
+        chat_id: String,
+        message_id: String,
+    },
+    ListUnread {
+        limit: i64,
+        messages_per_chat: i64,
+        exclude_official: bool,
+        refresh: bool,
+    },
+    GetGroupMembers {
+        chat_id: String,
+        include_invitees: bool,
+    },
+    SearchMessages {
+        chat_id: String,
+        query: String,
+        max_pages: i64,
+        limit: i64,
+    },
     GetReadStatus {
         chat_id: String,
         message_ids: Option<Vec<String>>,
@@ -66,25 +105,72 @@ pub enum Call {
         mine_only: bool,
         refresh: bool,
     },
-    SendMedia { chat_id: String, file_path: String, quality: String, as_file: bool },
-    SendImages { chat_id: String, file_paths: Vec<String>, quality: String },
-    GetMedia { chat_id: String, message_id: String, original: bool, save: bool },
+    SendMedia {
+        chat_id: String,
+        file_path: String,
+        quality: String,
+        as_file: bool,
+    },
+    SendImages {
+        chat_id: String,
+        file_paths: Vec<String>,
+        quality: String,
+    },
+    GetMedia {
+        chat_id: String,
+        message_id: String,
+        original: bool,
+        save: bool,
+    },
     GetStickerImage {
         chat_id: Option<String>,
         message_id: Option<String>,
         package_id: Option<String>,
         sticker_id: Option<String>,
     },
-    ListFrequentStickers { limit: i64, days: Option<i64> },
-    ListOwnedStickers { refresh: bool },
-    ListPackageStickers { package_id: String },
-    SendSticker { chat_id: String, package_id: String, sticker_id: String, reply_to_message_id: Option<String> },
-    React { chat_id: String, message_id: String, reaction: String },
-    ForwardMessage { from_chat_id: String, message_id: String, to_chat_id: String },
-    GetAnnouncements { chat_id: String },
-    GetNotes { chat_id: String, limit: i64 },
-    GetNoteComments { chat_id: String, post_id: String, limit: i64 },
-    CommentNote { chat_id: String, post_id: String, text: String },
+    ListFrequentStickers {
+        limit: i64,
+        days: Option<i64>,
+    },
+    ListOwnedStickers {
+        refresh: bool,
+    },
+    ListPackageStickers {
+        package_id: String,
+    },
+    SendSticker {
+        chat_id: String,
+        package_id: String,
+        sticker_id: String,
+        reply_to_message_id: Option<String>,
+    },
+    React {
+        chat_id: String,
+        message_id: String,
+        reaction: String,
+    },
+    ForwardMessage {
+        from_chat_id: String,
+        message_id: String,
+        to_chat_id: String,
+    },
+    GetAnnouncements {
+        chat_id: String,
+    },
+    GetNotes {
+        chat_id: String,
+        limit: i64,
+    },
+    GetNoteComments {
+        chat_id: String,
+        post_id: String,
+        limit: i64,
+    },
+    CommentNote {
+        chat_id: String,
+        post_id: String,
+        text: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

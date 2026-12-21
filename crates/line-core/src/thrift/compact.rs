@@ -467,4 +467,3 @@ pub fn read_response(data: &[u8]) -> Result<Fields, ThriftError> {
     }
     Ok(fields)
 }
-

@@ -5,7 +5,10 @@ use line_store::Tokens;
 use serde_json::{json, Map, Value};
 
 fn v3(pairs: &[(&str, Value)]) -> Map<String, Value> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
 }
 
 #[test]
@@ -41,7 +44,10 @@ fn save_token_v3_merges() {
         .save_token_v3(&v3(&[("refreshToken", json!("RT2"))]), Some("unew"))
         .unwrap();
     assert_eq!(t.token_v3.get("accessToken"), Some(&json!("NEW")));
-    assert_eq!(t.token_v3.get("durationUntilRefreshInSec"), Some(&json!("604800")));
+    assert_eq!(
+        t.token_v3.get("durationUntilRefreshInSec"),
+        Some(&json!("604800"))
+    );
     assert_eq!(
         (t.refresh_token.as_deref(), t.mid.as_deref()),
         (Some("RT2"), Some("unew"))
@@ -56,7 +62,9 @@ fn generation_tracks_every_write() {
     let a = store
         .save_token_v3(&v3(&[("accessToken", json!("A"))]), Some(ME))
         .unwrap();
-    let b = store.save_token_v3(&v3(&[("accessToken", json!("B"))]), None).unwrap();
+    let b = store
+        .save_token_v3(&v3(&[("accessToken", json!("B"))]), None)
+        .unwrap();
     assert_eq!((a.generation, b.generation), (1, 2));
     assert_eq!(store.token_generation().unwrap(), 2);
     assert!(store.clear_tokens().unwrap());

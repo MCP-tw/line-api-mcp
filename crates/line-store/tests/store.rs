@@ -9,7 +9,11 @@ fn file_is_encrypted() {
     let (dir, store) = temp_store();
     store
         .local(ME)
-        .put("contacts", "u1", Some(&json!({"displayName": "secret-name"})))
+        .put(
+            "contacts",
+            "u1",
+            Some(&json!({"displayName": "secret-name"})),
+        )
         .unwrap();
     drop(store);
     let raw = std::fs::read(db_path(dir.path())).unwrap();
@@ -25,9 +29,13 @@ fn unreadable_without_the_key() {
     let path = db_path(dir.path());
     let plain = rusqlite::Connection::open(&path).unwrap();
     assert!(plain
-        .query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0))
+        .query_row("SELECT count(*) FROM sqlite_master", [], |r| r
+            .get::<_, i64>(0))
         .is_err());
-    assert!(matches!(Store::open_with_key(&path, &[8; 32]), Err(Error::WrongKey)));
+    assert!(matches!(
+        Store::open_with_key(&path, &[8; 32]),
+        Err(Error::WrongKey)
+    ));
     assert!(Store::open_with_key(&path, &KEY).is_ok());
 }
 
@@ -46,9 +54,16 @@ fn private_permissions() {
     use std::os::unix::fs::PermissionsExt;
     let (dir, _store) = temp_store();
     let path = db_path(dir.path());
-    assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
     assert_eq!(
-        std::fs::metadata(path.parent().unwrap()).unwrap().permissions().mode() & 0o777,
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert_eq!(
+        std::fs::metadata(path.parent().unwrap())
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
         0o700
     );
 }
@@ -60,8 +75,12 @@ fn wal_and_version() {
     let c = rusqlite::Connection::open(db_path(dir.path())).unwrap();
     c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(KEY)))
         .unwrap();
-    let mode: String = c.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
-    let version: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    let mode: String = c
+        .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+        .unwrap();
+    let version: i64 = c
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .unwrap();
     assert_eq!((mode.as_str(), version), ("wal", 1));
 }
 
@@ -78,15 +97,26 @@ fn wipe_account_removes_only_that_account() {
     let (_dir, store) = temp_store();
     let other = "u0000000000000000000000000000000";
     store
-        .save_token_v3(&Map::from_iter([("accessToken".into(), json!("A"))]), Some(ME))
+        .save_token_v3(
+            &Map::from_iter([("accessToken".into(), json!("A"))]),
+            Some(ME),
+        )
         .unwrap();
     store.device().set_certificate(Some("cert")).unwrap();
     for mid in [ME, other] {
-        store.local(mid).put("contacts", "u1", Some(&json!({}))).unwrap();
+        store
+            .local(mid)
+            .put("contacts", "u1", Some(&json!({})))
+            .unwrap();
         store.counters(mid).chat_history_id().unwrap();
         store
             .messages(mid)
-            .add_message("u1", &json!({"id": "1", "from": "u1", "to": mid}), true, true)
+            .add_message(
+                "u1",
+                &json!({"id": "1", "from": "u1", "to": mid}),
+                true,
+                true,
+            )
             .unwrap();
     }
     store.config(ME).unwrap().set_e2ee_enable(true).unwrap();

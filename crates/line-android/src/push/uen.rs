@@ -57,7 +57,11 @@ fn lookup(table: &[(i64, &'static str)], key: i64) -> Option<&'static str> {
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
-pub fn uen_execution_time(event: &Value, now_ms: i64, rand: &mut impl FnMut(i64, i64) -> i64) -> i64 {
+pub fn uen_execution_time(
+    event: &Value,
+    now_ms: i64,
+    rand: &mut impl FnMut(i64, i64) -> i64,
+) -> i64 {
     let min = json_int(event.get("minDelayInMinutes")) * 60000;
     let mut max = json_int(event.get("maxDelayInMinutes")) * 60000;
     if json_truthy(event.get("maxDelayHardLimit")) {
@@ -97,7 +101,9 @@ pub fn store_universal_events(
         global_revision = Some(field(glob, 2).and_then(int).unwrap_or(0));
         if let Some(ThriftValue::Map(_, _, events)) = field(glob, 1) {
             for (t, ev) in events {
-                let Some(key) = int(t).and_then(|t| lookup(&GLOBAL, t)) else { continue };
+                let Some(key) = int(t).and_then(|t| lookup(&GLOBAL, t)) else {
+                    continue;
+                };
                 let ev = convert_struct(ev, "GlobalEvent");
                 messages.put_uen_job(key, uen_execution_time(&ev, now_ms, rand))?;
             }

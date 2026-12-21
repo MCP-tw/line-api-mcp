@@ -24,7 +24,9 @@ impl Inline {
 }
 
 pub fn inline(data: &[u8]) -> Result<Inline, String> {
-    let reader = ImageReader::new(Cursor::new(data)).with_guessed_format().map_err(|e| e.to_string())?;
+    let reader = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .map_err(|e| e.to_string())?;
     let format = reader.format();
     let img = reader.decode().map_err(|e| e.to_string())?;
     let (width, height) = (img.width(), img.height());
@@ -36,20 +38,38 @@ pub fn inline(data: &[u8]) -> Result<Inline, String> {
         _ => None,
     };
     if let Some(name) = name.filter(|_| width.max(height) <= MAX_PX && data.len() <= MAX_BYTES) {
-        return Ok(Inline { data: data.to_vec(), format: name, width, height });
+        return Ok(Inline {
+            data: data.to_vec(),
+            format: name,
+            width,
+            height,
+        });
     }
     let (w, h) = thumbnail_size(width, height);
-    let img = if (w, h) == (width, height) { img } else { img.resize_exact(w, h, FilterType::Lanczos3) };
-    let palette = format == Some(ImageFormat::Gif) || (format == Some(ImageFormat::Png) && data.get(25) == Some(&3));
+    let img = if (w, h) == (width, height) {
+        img
+    } else {
+        img.resize_exact(w, h, FilterType::Lanczos3)
+    };
+    let palette = format == Some(ImageFormat::Gif)
+        || (format == Some(ImageFormat::Png) && data.get(25) == Some(&3));
     let mut out = Vec::new();
     let format = if palette || img.color().has_alpha() {
-        img.write_to(&mut Cursor::new(&mut out), ImageFormat::Png).map_err(|e| e.to_string())?;
+        img.write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
+            .map_err(|e| e.to_string())?;
         "png"
     } else {
-        img.to_rgb8().write_with_encoder(JpegEncoder::new_with_quality(&mut out, 85)).map_err(|e| e.to_string())?;
+        img.to_rgb8()
+            .write_with_encoder(JpegEncoder::new_with_quality(&mut out, 85))
+            .map_err(|e| e.to_string())?;
         "jpeg"
     };
-    Ok(Inline { data: out, format, width, height })
+    Ok(Inline {
+        data: out,
+        format,
+        width,
+        height,
+    })
 }
 
 fn thumbnail_size(width: u32, height: u32) -> (u32, u32) {
@@ -65,7 +85,13 @@ fn thumbnail_size(width: u32, height: u32) -> (u32, u32) {
     if x / y >= aspect {
         x = round(y * aspect, &|n| (aspect - n / y).abs());
     } else {
-        y = round(x / aspect, &|n| if n == 0.0 { 0.0 } else { (aspect - x / n).abs() });
+        y = round(x / aspect, &|n| {
+            if n == 0.0 {
+                0.0
+            } else {
+                (aspect - x / n).abs()
+            }
+        });
     }
     (x as u32, y as u32)
 }

@@ -35,13 +35,24 @@ struct Replay {
 
 impl Replay {
     fn record(&self, mut sent: Value) -> Value {
-        let reply = self.script.lock().unwrap().pop_front().expect("unexpected request");
+        let reply = self
+            .script
+            .lock()
+            .unwrap()
+            .pop_front()
+            .expect("unexpected request");
         sent["reply"] = reply.clone();
         self.sent.lock().unwrap().push(sent);
         reply
     }
 
-    fn post(&self, path: &str, method: &str, headers: &[(&str, &str)], body: &[u8]) -> transport::Result<Vec<u8>> {
+    fn post(
+        &self,
+        path: &str,
+        method: &str,
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> transport::Result<Vec<u8>> {
         let mut pairs: Vec<[&str; 2]> = headers.iter().map(|(k, v)| [*k, *v]).collect();
         pairs.sort();
         let reply = self.record(json!({
@@ -57,7 +68,13 @@ impl Replay {
         Ok(hex::decode(reply["body"].as_str().unwrap()).unwrap())
     }
 
-    fn rest(&self, kind: &str, url: &str, headers: &[(&str, &str)], body: &[u8]) -> io::Result<Response> {
+    fn rest(
+        &self,
+        kind: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> io::Result<Response> {
         let pairs: Vec<[&str; 2]> = headers.iter().map(|(k, v)| [*k, *v]).collect();
         let reply = self.record(json!({
             "kind": kind, "url": url, "method": "", "headers": pairs, "body": hex::encode(body),
@@ -85,14 +102,28 @@ impl Rpc for Replay {
         params: &Params,
         headers: &[(&str, &str)],
     ) -> transport::Result<Option<ThriftValue>> {
-        let body = self.post(path, method, headers, &compact::write_request(method, params, 1))?;
+        let body = self.post(
+            path,
+            method,
+            headers,
+            &compact::write_request(method, params, 1),
+        )?;
         if body.is_empty() {
             return Ok(None);
         }
-        Ok(unwrap_result(method, compact::read_response(&body).unwrap())?)
+        Ok(unwrap_result(
+            method,
+            compact::read_response(&body).unwrap(),
+        )?)
     }
 
-    fn call_raw(&self, path: &str, body: &[u8], method: &str, headers: &[(&str, &str)]) -> transport::Result<Vec<u8>> {
+    fn call_raw(
+        &self,
+        path: &str,
+        body: &[u8],
+        method: &str,
+        headers: &[(&str, &str)],
+    ) -> transport::Result<Vec<u8>> {
         self.post(path, method, headers, body)
     }
 
@@ -102,7 +133,13 @@ impl Rpc for Replay {
         self.rest("get", url, headers, b"")
     }
 
-    fn post_exact(&self, url: &str, body: &[u8], headers: &[(&str, &str)], _: Duration) -> io::Result<Response> {
+    fn post_exact(
+        &self,
+        url: &str,
+        body: &[u8],
+        headers: &[(&str, &str)],
+        _: Duration,
+    ) -> io::Result<Response> {
         self.rest("post_exact", url, headers, body)
     }
 }
@@ -130,8 +167,14 @@ struct Run {
 
 fn open_talk(path: &PathBuf, replay: &Arc<Replay>) -> Talk {
     let store = Store::open_with_key(path, &[7; 32]).unwrap();
-    let tokens = Tokens { mid: Some(me().into()), auth_token: Some("TOKEN".into()), ..Tokens::default() };
-    let session = Session::new(store, replay.clone(), tokens).unwrap().with_clock(Arc::new(FixedClock));
+    let tokens = Tokens {
+        mid: Some(me().into()),
+        auth_token: Some("TOKEN".into()),
+        ..Tokens::default()
+    };
+    let session = Session::new(store, replay.clone(), tokens)
+        .unwrap()
+        .with_clock(Arc::new(FixedClock));
     Talk::open(session).unwrap()
 }
 
@@ -154,13 +197,20 @@ impl Run {
                 .unwrap();
         }
         let replay = Arc::new(Replay::default());
-        replay
-            .script
-            .lock()
-            .unwrap()
-            .extend(case["exchanges"].as_array().unwrap().iter().map(|e| e["reply"].clone()));
+        replay.script.lock().unwrap().extend(
+            case["exchanges"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["reply"].clone()),
+        );
         let talk = open_talk(&path, &replay);
-        Self { _dir: dir, path, replay, talk }
+        Self {
+            _dir: dir,
+            path,
+            replay,
+            talk,
+        }
     }
 
     fn store(&self) -> &Store {
@@ -169,7 +219,8 @@ impl Run {
 }
 
 fn s<'a>(a: &'a Value, k: &str) -> &'a str {
-    a[k].as_str().unwrap_or_else(|| panic!("{k} missing in {a}"))
+    a[k].as_str()
+        .unwrap_or_else(|| panic!("{k} missing in {a}"))
 }
 
 fn opt(a: &Value, k: &str) -> Option<String> {
@@ -177,7 +228,11 @@ fn opt(a: &Value, k: &str) -> Option<String> {
 }
 
 fn strs(a: &Value, k: &str) -> Vec<String> {
-    a[k].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect()
+    a[k].as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_string())
+        .collect()
 }
 
 fn refs(v: &[String]) -> Vec<&str> {
@@ -198,10 +253,15 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
         }
         "config" => {
             let map: BTreeMap<String, String> = serde_json::from_value(a["map"].clone()).unwrap();
-            Ok(t.session().config().apply_configurations(a["revision"].as_i64().unwrap(), &map)?.into())
+            Ok(t.session()
+                .config()
+                .apply_configurations(a["revision"].as_i64().unwrap(), &map)?
+                .into())
         }
         "e2ee_enable" => {
-            t.session().config().set_e2ee_enable(a["value"].as_bool().unwrap())?;
+            t.session()
+                .config()
+                .set_e2ee_enable(a["value"].as_bool().unwrap())?;
             null
         }
         "media_flow_save" => {
@@ -218,16 +278,27 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
         }
         "local_put" => {
             let value = Some(&a["value"]).filter(|v| !v.is_null());
-            run.store().local(me()).put(s(a, "section"), s(a, "key"), value)?;
+            run.store()
+                .local(me())
+                .put(s(a, "section"), s(a, "key"), value)?;
             null
         }
         "profile" => {
-            run.store().local(me()).save_profile(a["value"].as_object().unwrap())?;
+            run.store()
+                .local(me())
+                .save_profile(a["value"].as_object().unwrap())?;
             null
         }
         "add_message" => {
             let messages = run.store().messages(me());
-            Ok(messages.add_message(s(a, "chat"), &a["message"], a["count_unread"].as_bool().unwrap(), true)?.into())
+            Ok(messages
+                .add_message(
+                    s(a, "chat"),
+                    &a["message"],
+                    a["count_unread"].as_bool().unwrap(),
+                    true,
+                )?
+                .into())
         }
         "drop_e2ee" => {
             run.talk.set_e2ee(None);
@@ -242,9 +313,16 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
                 to: s(a, "to").into(),
                 text: opt(a, "text"),
                 content_type: a.get("content_type").and_then(Value::as_i64).unwrap_or(0) as i32,
-                metadata: a.get("metadata").and_then(Value::as_object).cloned().unwrap_or_default(),
+                metadata: a
+                    .get("metadata")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default(),
                 reply_to: opt(a, "reply_to"),
-                require_encrypted: a.get("require_encrypted").and_then(Value::as_bool).unwrap_or(false),
+                require_encrypted: a
+                    .get("require_encrypted")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
                 seq: a.get("seq").and_then(Value::as_i64),
                 forward_from: opt(a, "forward_from"),
                 ..Outgoing::default()
@@ -252,7 +330,9 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
             t.send_message(&out)
         }
         "get_all_chat_mids" => t.get_all_chat_mids(a["full_sync"].as_bool().unwrap_or(false)),
-        "get_user_friend_ids" => t.get_user_friend_ids(a["full_sync"].as_bool().unwrap_or(false)).map(to_json),
+        "get_user_friend_ids" => t
+            .get_user_friend_ids(a["full_sync"].as_bool().unwrap_or(false))
+            .map(to_json),
         "get_all_contact_ids" => t.get_all_contact_ids().map(to_json),
         "get_message_boxes" => t.get_message_boxes().map(to_json),
         "get_e2ee_public_keys" => t.get_e2ee_public_keys(),
@@ -263,29 +343,39 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
         "e2ee_send_enabled" => t.e2ee_send_enabled().map(to_json),
         "get_owned_product_summaries" => t.get_owned_product_summaries().map(to_json),
         "get_recent_messages" => t.get_recent_messages(s(a, "chat")).map(to_json),
-        "get_message_read_range" => t.get_message_read_range(&refs(&strs(a, "chats"))).map(to_json),
+        "get_message_read_range" => t
+            .get_message_read_range(&refs(&strs(a, "chats")))
+            .map(to_json),
         "get_contacts" => {
-            let reason = a.get("sync_reason").and_then(Value::as_i64).map(|r| r as i32);
-            t.get_contacts(&refs(&strs(a, "mids")), reason).map(Value::Object)
+            let reason = a
+                .get("sync_reason")
+                .and_then(Value::as_i64)
+                .map(|r| r as i32);
+            t.get_contacts(&refs(&strs(a, "mids")), reason)
+                .map(Value::Object)
         }
         "get_chats" => t.get_chats(&refs(&strs(a, "chats"))).map(to_json),
         "send_chat_checked" => t.send_chat_checked(s(a, "chat"), s(a, "id")).map(to_json),
         "unsend_message" => t.unsend_message(s(a, "id")).map(to_json),
-        "media_message_flow" => {
-            t.media_message_flow(s(a, "chat"), a["content_type"].as_i64().unwrap() as i32).map(to_json)
-        }
-        "v2_media_refusal" => {
-            t.v2_media_refusal(s(a, "chat"), a["content_type"].as_i64().unwrap() as i32).map(to_json)
-        }
+        "media_message_flow" => t
+            .media_message_flow(s(a, "chat"), a["content_type"].as_i64().unwrap() as i32)
+            .map(to_json),
+        "v2_media_refusal" => t
+            .v2_media_refusal(s(a, "chat"), a["content_type"].as_i64().unwrap() as i32)
+            .map(to_json),
         "square_thread" => t.square_thread(s(a, "thread")).map(to_json),
         "square_my_member_mid" => t.square_my_member_mid(s(a, "chat")).map(to_json),
         "react" => t.react(s(a, "id"), a["reaction"].as_str()).map(to_json),
-        "react_message" => t.react_message(s(a, "chat"), s(a, "id"), a["reaction"].as_str()).map(to_json),
+        "react_message" => t
+            .react_message(s(a, "chat"), s(a, "id"), a["reaction"].as_str())
+            .map(to_json),
         "forward_message" => t.forward_message(s(a, "from"), &a["message"], s(a, "to")),
         "get_chat_room_announcements" => t.get_chat_room_announcements(s(a, "chat")).map(to_json),
         "get_announcements" => t.get_announcements(s(a, "chat")).map(to_json),
         "get_notes" => t.get_notes(s(a, "chat"), a["limit"].as_i64().unwrap()),
-        "get_note_comments" => t.get_note_comments(s(a, "chat"), s(a, "post"), a["limit"].as_i64().unwrap()),
+        "get_note_comments" => {
+            t.get_note_comments(s(a, "chat"), s(a, "post"), a["limit"].as_i64().unwrap())
+        }
         "comment_note" => {
             let recall: Vec<RecallInfo> = a
                 .get("recall")
@@ -300,10 +390,14 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
                 .collect();
             t.comment_note(s(a, "chat"), s(a, "post"), s(a, "text"), &recall)
         }
-        "group_member_contacts" => t.group_member_contacts(&refs(&strs(a, "mids"))).map(Value::Object),
+        "group_member_contacts" => t
+            .group_member_contacts(&refs(&strs(a, "mids")))
+            .map(Value::Object),
         "contacts" => t.contacts(&refs(&strs(a, "mids"))).map(Value::Object),
         "all_contact_ids" => t.all_contact_ids().map(to_json),
-        "all_chat_mids" => t.all_chat_mids(a["include_invited"].as_bool().unwrap_or(false)).map(to_json),
+        "all_chat_mids" => t
+            .all_chat_mids(a["include_invited"].as_bool().unwrap_or(false))
+            .map(to_json),
         "groups" => t.groups(&refs(&strs(a, "chats"))).map(Value::Object),
         "read_ranges" => t.read_ranges(s(a, "chat")),
         "compose_mentions" => {
@@ -317,7 +411,8 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
                     p => MentionPart::Mention(s(p, "mid").into()),
                 })
                 .collect();
-            t.compose_mentions(&parts).map(|(text, meta)| json!([text, meta]))
+            t.compose_mentions(&parts)
+                .map(|(text, meta)| json!([text, meta]))
         }
         "mark_read" => t.mark_read(s(a, "chat"), s(a, "id")).map(to_json),
         "store_sent" => {
@@ -326,7 +421,11 @@ fn run_op(run: &mut Run, op: &str, a: &Value) -> Result<Value, Error> {
         }
         "send_sticker" => {
             let meta = a["meta"].as_object().cloned().unwrap();
-            t.send_sticker(s(a, "chat"), meta, a.get("reply_to").and_then(Value::as_str))
+            t.send_sticker(
+                s(a, "chat"),
+                meta,
+                a.get("reply_to").and_then(Value::as_str),
+            )
         }
         "is_e2ee_chat" => Ok(t.is_e2ee_chat(s(a, "chat")).into()),
         "profile_local" => t.profile().map(Value::Object),
@@ -358,7 +457,11 @@ fn mask_ruid(url: &str) -> String {
         Some(i) => {
             let rest = &url[i..];
             let end = rest.find('&').map_or(url.len(), |e| i + e);
-            let under = rest.find("%5F").or_else(|| rest.find('_')).map(|u| i + u).unwrap_or(end);
+            let under = rest
+                .find("%5F")
+                .or_else(|| rest.find('_'))
+                .map(|u| i + u)
+                .unwrap_or(end);
             format!("{}{}", &url[..under], &url[end..])
         }
         None => url.to_string(),
@@ -366,7 +469,10 @@ fn mask_ruid(url: &str) -> String {
 }
 
 fn check_exchanges(name: &str, sent: &[Value], want: &[Value]) {
-    let methods: Vec<String> = sent.iter().map(|r| format!("{}{}", r["path"], r["method"])).collect();
+    let methods: Vec<String> = sent
+        .iter()
+        .map(|r| format!("{}{}", r["path"], r["method"]))
+        .collect();
     assert_eq!(sent.len(), want.len(), "{name}: {methods:?}");
     for (i, (got, want)) in sent.iter().zip(want).enumerate() {
         let at = format!("{name} #{i} {} {}", want["method"], want["path"]);
@@ -401,20 +507,34 @@ fn check_state(name: &str, run: &Run, want: &Value) {
         assert_eq!(got, want["local"][section], "{name} {section}");
     }
     for (chat, ranges) in want["local"]["readRanges"].as_object().unwrap() {
-        assert_eq!(&local.read_ranges(chat).unwrap().unwrap().ranges, ranges, "{name} readRanges");
+        assert_eq!(
+            &local.read_ranges(chat).unwrap().unwrap().ranges,
+            ranges,
+            "{name} readRanges"
+        );
     }
     let negotiation = want["negotiation"].as_object().unwrap();
     if !negotiation.is_empty() {
         let e2ee = E2ee::load(store.clone(), me()).unwrap();
         for (chat, encrypted) in negotiation {
-            let state = e2ee.chat_state(chat).unwrap_or_else(|| panic!("{name}: {chat} not negotiated"));
-            assert_eq!(state.is_some(), encrypted.as_bool().unwrap(), "{name} negotiation {chat}");
+            let state = e2ee
+                .chat_state(chat)
+                .unwrap_or_else(|| panic!("{name}: {chat} not negotiated"));
+            assert_eq!(
+                state.is_some(),
+                encrypted.as_bool().unwrap(),
+                "{name} negotiation {chat}"
+            );
         }
     }
     let config = store.config(me()).unwrap();
     let map: BTreeMap<String, String> = serde_json::from_value(want["configMap"].clone()).unwrap();
     assert_eq!(config.current(), &map, "{name} configMap");
-    assert_eq!(config.e2ee_enable().unwrap(), want["e2eeEnable"].as_bool().unwrap(), "{name} e2eeEnable");
+    assert_eq!(
+        config.e2ee_enable().unwrap(),
+        want["e2eeEnable"].as_bool().unwrap(),
+        "{name} e2eeEnable"
+    );
     let flows = want["mediaFlow"].as_object().unwrap();
     let chats = ["u", "c"].map(|p| format!("{p}{}", if p == "u" { "b" } else { "d" }.repeat(32)));
     let other = format!("u{}", "c".repeat(32));
@@ -422,10 +542,18 @@ fn check_state(name: &str, run: &Run, want: &Value) {
         let got = config.media_flow(chat, Some(0)).unwrap().map(|f| {
             json!({"image": f.image, "video": f.video, "audio": f.audio, "file": f.file, "expiresAt": f.expires_at})
         });
-        assert_eq!(got.as_ref(), flows.get(chat.as_str()), "{name} mediaFlow {chat}");
+        assert_eq!(
+            got.as_ref(),
+            flows.get(chat.as_str()),
+            "{name} mediaFlow {chat}"
+        );
     }
     let counter = store.counters(me()).get("chatHistoryId").unwrap();
-    assert_eq!(json!(counter), want["chatHistoryId"], "{name} chatHistoryId");
+    assert_eq!(
+        json!(counter),
+        want["chatHistoryId"],
+        "{name} chatHistoryId"
+    );
     let messages = store.messages(me());
     let mut chats = messages.chats().unwrap();
     chats.sort_by(|a, b| a.chat_id.cmp(&b.chat_id));
@@ -440,19 +568,30 @@ fn check_state(name: &str, run: &Run, want: &Value) {
     let mut ids = Map::new();
     let mut reactions = Map::new();
     for chat in &chats {
-        let list: Vec<Value> = messages.messages(&chat.chat_id, 100, None).unwrap().into_iter().map(|m| m["id"].clone()).collect();
+        let list: Vec<Value> = messages
+            .messages(&chat.chat_id, 100, None)
+            .unwrap()
+            .into_iter()
+            .map(|m| m["id"].clone())
+            .collect();
         for id in &list {
             let rows = messages.reactions(id.as_str().unwrap()).unwrap();
             if !rows.is_empty() {
-                let rows: Vec<Value> =
-                    rows.iter().map(|r| json!({"member_id": r.member_id, "reaction_type": r.reaction_type})).collect();
+                let rows: Vec<Value> = rows
+                    .iter()
+                    .map(|r| json!({"member_id": r.member_id, "reaction_type": r.reaction_type}))
+                    .collect();
                 reactions.insert(id.as_str().unwrap().into(), rows.into());
             }
         }
         ids.insert(chat.chat_id.clone(), list.into());
     }
     assert_eq!(Value::Object(ids), want["messages"], "{name} messages");
-    assert_eq!(Value::Object(reactions), want["reactions"], "{name} reactions");
+    assert_eq!(
+        Value::Object(reactions),
+        want["reactions"],
+        "{name} reactions"
+    );
 }
 
 fn run_case(case: &Value) {

@@ -40,7 +40,10 @@ pub fn parse_range<const N: usize>(raw: Option<&str>, default: [f64; N]) -> [f64
     let Some(raw) = raw.filter(|r| !r.is_empty()) else {
         return default;
     };
-    let vals: Result<Vec<f64>, _> = raw.split(',').map(|x| x.trim().replace('_', "").parse()).collect();
+    let vals: Result<Vec<f64>, _> = raw
+        .split(',')
+        .map(|x| x.trim().replace('_', "").parse())
+        .collect();
     vals.ok().and_then(|v| v.try_into().ok()).unwrap_or(default)
 }
 
@@ -128,7 +131,13 @@ impl Pacer {
 
     fn maybe_distraction(&self) -> f64 {
         let [p, lo, hi] = self.distraction;
-        self.with_rng(|rng| if rng.random() < p { rng.uniform(lo, hi) } else { 0.0 })
+        self.with_rng(|rng| {
+            if rng.random() < p {
+                rng.uniform(lo, hi)
+            } else {
+                0.0
+            }
+        })
     }
 
     fn wait(&self, seconds: f64) -> f64 {
@@ -155,7 +164,10 @@ impl Pacer {
 
     pub fn mark_read(&self, chat_id: &str) {
         let now = (self.clock)();
-        self.last_read.lock().unwrap().insert(chat_id.to_string(), now);
+        self.last_read
+            .lock()
+            .unwrap()
+            .insert(chat_id.to_string(), now);
     }
 
     pub fn typing_time(&self, text: &str) -> f64 {

@@ -103,7 +103,11 @@ impl Talk {
     pub fn open(session: impl Into<Arc<Session>>) -> Result<Self> {
         let session = session.into();
         let has_keys = !session.store().e2ee_keys(session.mid()).all()?.is_empty();
-        let e2ee = if has_keys { Some(E2ee::load(session.store().clone(), session.mid())?) } else { None };
+        let e2ee = if has_keys {
+            Some(E2ee::load(session.store().clone(), session.mid())?)
+        } else {
+            None
+        };
         Ok(Self::new(session, e2ee))
     }
 

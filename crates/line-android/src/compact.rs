@@ -81,9 +81,7 @@ pub fn mid_bytes(to: &str) -> Result<[u8; 16], CompactError> {
         let start = i * 2 + 1;
         let pair = &to[start..start + 2];
         *slot = u8::from_str_radix(pair, 16).map_err(|_| {
-            CompactError::Invalid(format!(
-                "chat id {to:?} is not one letter + 32 hex digits"
-            ))
+            CompactError::Invalid(format!("chat id {to:?} is not one letter + 32 hex digits"))
         })?;
     }
     Ok(out)
@@ -123,7 +121,9 @@ pub fn emoticon_version(meta: Option<&BTreeMap<String, String>>) -> i16 {
 
 pub fn text_emoticon_version(text: &str) -> Option<i16> {
     let has = |lo: u32, hi: u32| text.chars().any(|c| (lo..=hi).contains(&(c as u32)));
-    if sticon_sequence(text, |c| matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')) {
+    if sticon_sequence(text, |c| {
+        matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
+    }) {
         Some(4)
     } else if has(0x10008C, 0x1000FF) {
         Some(3)
@@ -142,7 +142,10 @@ pub fn sticon_sequence(text: &str, stop: fn(char) -> bool) -> bool {
     chars.windows(2).enumerate().any(|(i, w)| {
         sticon(w[0])
             && sticon(w[1])
-            && chars[i + 2..].iter().take_while(|&&c| !stop(c)).any(|&c| c == '\u{10FFFF}')
+            && chars[i + 2..]
+                .iter()
+                .take_while(|&&c| !stop(c))
+                .any(|&c| c == '\u{10FFFF}')
     })
 }
 
@@ -178,11 +181,15 @@ fn has_mention(meta: &BTreeMap<String, String>) -> Result<bool, CompactError> {
         return Ok(false);
     }
     let parsed: serde_json::Value = serde_json::from_str(v).map_err(|_| {
-        CompactError::Invalid("MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown".to_string())
+        CompactError::Invalid(
+            "MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown"
+                .to_string(),
+        )
     })?;
     let Some(obj) = parsed.as_object() else {
         return Err(CompactError::Invalid(
-            "MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown".to_string(),
+            "MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown"
+                .to_string(),
         ));
     };
     let Some(entries) = obj.get("MENTIONEES").and_then(|e| e.as_array()) else {
@@ -213,13 +220,17 @@ fn has_sticon_ownership(meta: &BTreeMap<String, String>) -> Result<bool, Compact
         return Ok(true);
     }
     let parsed: serde_json::Value = serde_json::from_str(v).map_err(|_| {
-        CompactError::Invalid("STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown".to_string())
+        CompactError::Invalid(
+            "STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown"
+                .to_string(),
+        )
     })?;
     if parsed.is_array() {
         Ok(true)
     } else {
         Err(CompactError::Invalid(
-            "STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown".to_string(),
+            "STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown"
+                .to_string(),
         ))
     }
 }
@@ -232,7 +243,11 @@ pub fn classify(msg: &Value) -> Result<i32, CompactError> {
     let meta: Option<BTreeMap<String, String>> = msg
         .get("contentMetadata")
         .and_then(Value::as_object)
-        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string())).collect());
+        .map(|m| {
+            m.iter()
+                .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string()))
+                .collect()
+        });
     if let Some(meta) = &meta {
         if flag(meta, "RICHMENU_CHECK")
             || has_mention(meta)?
@@ -243,13 +258,21 @@ pub fn classify(msg: &Value) -> Result<i32, CompactError> {
             return Ok(NOT_COMPACT);
         }
     }
-    let ct = msg.get("contentType").and_then(Value::as_i64).map(|c| c as i32);
+    let ct = msg
+        .get("contentType")
+        .and_then(Value::as_i64)
+        .map(|c| c as i32);
     if e2ee_version(meta.as_ref()).is_some() {
-        let ct = ct.ok_or_else(|| CompactError::Invalid("encrypted message without contentType".into()))?;
+        let ct = ct
+            .ok_or_else(|| CompactError::Invalid("encrypted message without contentType".into()))?;
         if matches!(ct, CT_IMAGE | CT_VIDEO | CT_AUDIO | CT_FILE) {
             return Ok(NOT_COMPACT);
         }
-        return Ok(i32::from(if ct == CT_LOCATION { E2EE_LOCATION_V1 } else { E2EE_TEXT_V1 }));
+        return Ok(i32::from(if ct == CT_LOCATION {
+            E2EE_LOCATION_V1
+        } else {
+            E2EE_TEXT_V1
+        }));
     }
     Ok(match ct.unwrap_or(CT_NONE) {
         CT_NONE if !present("location") => i32::from(TEXT_V2),
@@ -334,7 +357,9 @@ impl<'a> Reader<'a> {
 
     fn byte(&mut self) -> Result<u8, CompactError> {
         if self.pos >= self.data.len() {
-            return Err(CompactError::Invalid("compact reply ended early".to_string()));
+            return Err(CompactError::Invalid(
+                "compact reply ended early".to_string(),
+            ));
         }
         let b = self.data[self.pos];
         self.pos += 1;

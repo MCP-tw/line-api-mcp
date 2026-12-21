@@ -55,15 +55,25 @@ impl ChatState {
 }
 
 pub fn spec_or_default(spec: Option<i32>) -> i32 {
-    spec.filter(|&s| s != 0).unwrap_or(super::DEFAULT_SPEC_VERSION)
+    spec.filter(|&s| s != 0)
+        .unwrap_or(super::DEFAULT_SPEC_VERSION)
 }
 
 pub trait KeyServer {
     fn negotiate_e2ee_public_key(&self, mid: &str) -> Result<Negotiation>;
     fn get_e2ee_public_key(&self, mid: &str, key_version: i32, key_id: i32) -> Result<PublicKey>;
     fn get_last_e2ee_public_keys(&self, chat_mid: &str) -> Result<Vec<(String, PublicKey)>>;
-    fn get_last_e2ee_group_shared_key(&self, key_version: i32, chat_mid: &str) -> Result<Option<GroupSharedKey>>;
-    fn get_e2ee_group_shared_key(&self, key_version: i32, chat_mid: &str, group_key_id: i32) -> Result<GroupSharedKey>;
+    fn get_last_e2ee_group_shared_key(
+        &self,
+        key_version: i32,
+        chat_mid: &str,
+    ) -> Result<Option<GroupSharedKey>>;
+    fn get_e2ee_group_shared_key(
+        &self,
+        key_version: i32,
+        chat_mid: &str,
+        group_key_id: i32,
+    ) -> Result<GroupSharedKey>;
     fn register_e2ee_group_key(
         &self,
         key_version: i32,

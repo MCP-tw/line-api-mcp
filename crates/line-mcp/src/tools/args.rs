@@ -14,11 +14,19 @@ enum Kind {
 impl Kind {
     fn of(schema: &Value) -> Kind {
         if let Some(any) = schema.get("anyOf").and_then(Value::as_array) {
-            let kinds: Vec<&Value> = any.iter().filter(|s| s.get("type") != Some(&Value::from("null"))).collect();
+            let kinds: Vec<&Value> = any
+                .iter()
+                .filter(|s| s.get("type") != Some(&Value::from("null")))
+                .collect();
             if kinds.len() < any.len() {
                 return Kind::Optional(Box::new(Kind::of(kinds[0])));
             }
-            return Kind::Union(kinds.into_iter().map(|s| (Kind::of(s).tag(), Kind::of(s))).collect());
+            return Kind::Union(
+                kinds
+                    .into_iter()
+                    .map(|s| (Kind::of(s).tag(), Kind::of(s)))
+                    .collect(),
+            );
         }
         match schema.get("type").and_then(Value::as_str) {
             Some("integer") => Kind::Int,
@@ -35,7 +43,11 @@ impl Kind {
             Kind::Bool => "bool".into(),
             Kind::List(item) => format!("list[{}]", item.tag()),
             Kind::Optional(inner) => format!("{} | None", inner.tag()),
-            Kind::Union(kinds) => kinds.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>().join(" | "),
+            Kind::Union(kinds) => kinds
+                .iter()
+                .map(|(t, _)| t.as_str())
+                .collect::<Vec<_>>()
+                .join(" | "),
         }
     }
 }
@@ -47,15 +59,25 @@ struct Issue {
     input: Value,
 }
 
-pub fn validate(tool: &str, schema: &Value, arguments: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+pub fn validate(
+    tool: &str,
+    schema: &Value,
+    arguments: &Map<String, Value>,
+) -> Result<Map<String, Value>, String> {
     let empty = Map::new();
     let properties = schema["properties"].as_object().unwrap_or(&empty);
-    let required: Vec<&str> = schema["required"].as_array().map_or(vec![], |r| r.iter().filter_map(Value::as_str).collect());
+    let required: Vec<&str> = schema["required"]
+        .as_array()
+        .map_or(vec![], |r| r.iter().filter_map(Value::as_str).collect());
     let mut parsed = arguments.clone();
     for (name, value) in parsed.iter_mut() {
         if let (Some(prop), Value::String(s)) = (properties.get(name), &*value) {
-            if prop.get("type").and_then(Value::as_str) != Some("string") || prop.get("anyOf").is_some() {
-                if let Ok(v @ (Value::Null | Value::Array(_) | Value::Object(_))) = serde_json::from_str::<Value>(s) {
+            if prop.get("type").and_then(Value::as_str) != Some("string")
+                || prop.get("anyOf").is_some()
+            {
+                if let Ok(v @ (Value::Null | Value::Array(_) | Value::Object(_))) =
+                    serde_json::from_str::<Value>(s)
+                {
                     *value = v;
                 }
             }
@@ -77,7 +99,10 @@ pub fn validate(tool: &str, schema: &Value, arguments: &Map<String, Value>) -> R
                 input: Value::Object(parsed.clone()),
             }),
             None => {
-                out.insert(name.clone(), prop.get("default").cloned().unwrap_or(Value::Null));
+                out.insert(
+                    name.clone(),
+                    prop.get("default").cloned().unwrap_or(Value::Null),
+                );
             }
         }
     }
@@ -115,7 +140,12 @@ fn truncate(s: &str) -> String {
 
 fn check(kind: &Kind, value: &Value, loc: &str, issues: &mut Vec<Issue>) -> Option<Value> {
     let fail = |issues: &mut Vec<Issue>, kind, message| {
-        issues.push(Issue { loc: loc.to_string(), kind, message, input: value.clone() });
+        issues.push(Issue {
+            loc: loc.to_string(),
+            kind,
+            message,
+            input: value.clone(),
+        });
         None
     };
     match kind {
@@ -165,8 +195,14 @@ fn check(kind: &Kind, value: &Value, loc: &str, issues: &mut Vec<Issue>) -> Opti
 type Failure = (&'static str, &'static str);
 
 fn int(value: &Value) -> Result<i64, Failure> {
-    const FRACTION: Failure = ("int_from_float", "Input should be a valid integer, got a number with a fractional part");
-    const SIZE: Failure = ("int_parsing_size", "Unable to parse input string as an integer, exceeded maximum size");
+    const FRACTION: Failure = (
+        "int_from_float",
+        "Input should be a valid integer, got a number with a fractional part",
+    );
+    const SIZE: Failure = (
+        "int_parsing_size",
+        "Unable to parse input string as an integer, exceeded maximum size",
+    );
     match value {
         Value::Bool(b) => Ok(*b as i64),
         Value::Number(n) => {
@@ -188,8 +224,14 @@ fn int(value: &Value) -> Result<i64, Failure> {
             let t = s.trim();
             let (whole, fraction) = t.split_once('.').unwrap_or((t, ""));
             let digits = whole.strip_prefix(['+', '-']).unwrap_or(whole);
-            if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) || !fraction.bytes().all(|b| b == b'0') {
-                return Err(("int_parsing", "Input should be a valid integer, unable to parse string as an integer"));
+            if digits.is_empty()
+                || !digits.bytes().all(|b| b.is_ascii_digit())
+                || !fraction.bytes().all(|b| b == b'0')
+            {
+                return Err((
+                    "int_parsing",
+                    "Input should be a valid integer, unable to parse string as an integer",
+                ));
             }
             whole.parse().map_err(|_| SIZE)
         }
@@ -198,7 +240,10 @@ fn int(value: &Value) -> Result<i64, Failure> {
 }
 
 fn boolean(value: &Value) -> Result<bool, Failure> {
-    const PARSING: Failure = ("bool_parsing", "Input should be a valid boolean, unable to interpret input");
+    const PARSING: Failure = (
+        "bool_parsing",
+        "Input should be a valid boolean, unable to interpret input",
+    );
     const TYPE: Failure = ("bool_type", "Input should be a valid boolean");
     match value {
         Value::Bool(b) => Ok(*b),
@@ -206,8 +251,8 @@ fn boolean(value: &Value) -> Result<bool, Failure> {
             (Some(0), _) => Ok(false),
             (Some(1), _) => Ok(true),
             (Some(_), _) => Err(PARSING),
-            (None, Some(f)) if f == 0.0 => Ok(false),
-            (None, Some(f)) if f == 1.0 => Ok(true),
+            (None, Some(0.0)) => Ok(false),
+            (None, Some(1.0)) => Ok(true),
             _ => Err(TYPE),
         },
         Value::String(s) => match s.to_lowercase().as_str() {

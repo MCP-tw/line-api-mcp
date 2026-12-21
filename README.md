@@ -22,3 +22,6 @@ fixtures/         Python 版產生的對照資料，產生腳本在 python 分�
 cargo build --release -p line-mcp
 cargo test
 ```
+
+CI 在 Linux 跑 fmt、clippy 與測試；macOS 與 Windows 只在平台相關程式碼變動或手動觸發時才跑。
+`.mcpb` 套件由 Release workflow 手動觸發產生，素材在 `packaging/`。

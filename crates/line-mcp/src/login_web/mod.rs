@@ -20,7 +20,8 @@ pub const PAGE: &str = include_str!("page.html");
 pub const LINGER: Duration = Duration::from_secs(120);
 const EXPIRED: &str = "QR code 已過期或登入被取消。";
 
-pub type Flow = Box<dyn FnOnce(&mut dyn LoginEvents) -> backend::Result<Option<LoginResult>> + Send>;
+pub type Flow =
+    Box<dyn FnOnce(&mut dyn LoginEvents) -> backend::Result<Option<LoginResult>> + Send>;
 pub type OnSuccess = Box<dyn FnOnce() + Send>;
 
 pub struct LoginSession {
@@ -31,11 +32,25 @@ pub struct LoginSession {
 }
 
 impl LoginSession {
-    pub fn start(backend: Arc<dyn Backend>, on_success: OnSuccess, open_browser: bool) -> io::Result<Arc<Self>> {
-        Self::with_flow(Box::new(move |events| backend.login(events)), on_success, open_browser, LINGER)
+    pub fn start(
+        backend: Arc<dyn Backend>,
+        on_success: OnSuccess,
+        open_browser: bool,
+    ) -> io::Result<Arc<Self>> {
+        Self::with_flow(
+            Box::new(move |events| backend.login(events)),
+            on_success,
+            open_browser,
+            LINGER,
+        )
     }
 
-    pub fn with_flow(flow: Flow, on_success: OnSuccess, open_browser: bool, linger: Duration) -> io::Result<Arc<Self>> {
+    pub fn with_flow(
+        flow: Flow,
+        on_success: OnSuccess,
+        open_browser: bool,
+        linger: Duration,
+    ) -> io::Result<Arc<Self>> {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         let mut raw = [0u8; 16];
         getrandom::fill(&mut raw).expect("OS random source");
@@ -66,7 +81,8 @@ impl LoginSession {
                 match outcome {
                     Ok(Some(res)) => {
                         st.state = LoginState::Done;
-                        st.result = Some(json!({"mid": res.mid, "e2ee_keys": res.e2ee_key_ids.len()}));
+                        st.result =
+                            Some(json!({"mid": res.mid, "e2ee_keys": res.e2ee_key_ids.len()}));
                         st.qr_png_b64 = None;
                         st.pin = None;
                         st.message = "已登入".into();
@@ -132,7 +148,9 @@ impl LoginSession {
 
     fn serve(&self, mut stream: TcpStream) {
         let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
-        let Ok(Some(request)) = read_request(&stream) else { return };
+        let Ok(Some(request)) = read_request(&stream) else {
+            return;
+        };
         let base = format!("/{}/", self.token);
         let (status, body, kind) = if request.method != "GET" {
             (501, b"Unsupported method".to_vec(), "text/plain")
@@ -142,14 +160,24 @@ impl LoginSession {
             let mut st = self.status();
             let shown = {
                 let s = self.lock();
-                s.qr_png_b64.clone().filter(|_| s.state == LoginState::WaitingScan)
+                s.qr_png_b64
+                    .clone()
+                    .filter(|_| s.state == LoginState::WaitingScan)
             };
             st["qr"] = json!(shown);
-            (200, pyjson::dumps(&st, true).into_bytes(), "application/json")
+            (
+                200,
+                pyjson::dumps(&st, true).into_bytes(),
+                "application/json",
+            )
         } else {
             (404, b"not found".to_vec(), "text/plain")
         };
-        let headers = [("Content-Type", kind), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer")];
+        let headers = [
+            ("Content-Type", kind),
+            ("Cache-Control", "no-store"),
+            ("Referrer-Policy", "no-referrer"),
+        ];
         let _ = respond(&mut stream, status, &headers, &body);
     }
 }

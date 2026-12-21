@@ -71,13 +71,25 @@ impl AndroidConfig {
 
     pub fn locale_country(&self, locale: Option<&str>) -> String {
         let (_, country) = split_locale(self.locale_or_default(locale));
-        country.rsplit('_').next().unwrap_or_default().to_uppercase()
+        country
+            .rsplit('_')
+            .next()
+            .unwrap_or_default()
+            .to_uppercase()
     }
 
     pub fn note_user_agent(&self, locale: Option<&str>) -> String {
         let (lang, country) = split_locale(self.locale_or_default(locale));
-        let lang = if lang.is_empty() { "en".to_string() } else { lang.to_lowercase() };
-        let country = country.rsplit('_').next().unwrap_or_default().to_uppercase();
+        let lang = if lang.is_empty() {
+            "en".to_string()
+        } else {
+            lang.to_lowercase()
+        };
+        let country = country
+            .rsplit('_')
+            .next()
+            .unwrap_or_default()
+            .to_uppercase();
         format!(
             "androidapp.line/{} (Linux; U; Android {}; {lang}-{country}; {} Build/{})",
             self.app_version, self.os_version, self.model, self.build_id
@@ -118,12 +130,18 @@ impl AndroidConfig {
 
     pub fn app_name(&self) -> String {
         self.app_override.clone().unwrap_or_else(|| {
-            format!("{DEVICE_TYPE}\t{}\tAndroid OS\t{}", self.app_version, self.os_version.replace('\t', ""))
+            format!(
+                "{DEVICE_TYPE}\t{}\tAndroid OS\t{}",
+                self.app_version,
+                self.os_version.replace('\t', "")
+            )
         })
     }
 
     pub fn user_agent(&self) -> String {
-        self.ua_override.clone().unwrap_or_else(|| format!("Line/{}", self.app_version))
+        self.ua_override
+            .clone()
+            .unwrap_or_else(|| format!("Line/{}", self.app_version))
     }
 }
 

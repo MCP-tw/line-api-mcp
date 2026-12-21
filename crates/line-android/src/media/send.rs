@@ -1,7 +1,9 @@
 use line_store::ObsTable;
 use serde_json::{json, Map, Value};
 
-use super::client::{pair, text, CacheKey, Copy, MessageRequest, Messenger, Pairs, Result, Sent, V1Source};
+use super::client::{
+    pair, text, CacheKey, Copy, MessageRequest, Messenger, Pairs, Result, Sent, V1Source,
+};
 use super::crypto::encrypt_media;
 use super::image::{self as img, MEDIUM_MAX_DIM, MEDIUM_QUALITY};
 use super::obs::{self, AUDIO, FILE, FILE_MAX_BYTES, FLOW_V1, FLOW_V2, IMAGE, VIDEO};
@@ -14,8 +16,10 @@ const NOT_SENDABLE: &str = "LINE for Android: images (single or as a group, flow
     Without it, videos in flow V2 are refused (ANDROID_VIDEO_V2_OFF). This file is neither an image nor an MP4 / M4A \
     audio file: send it as a file (as_file=True), as the app's file picker does.";
 const NO_OID: &str = "OBS upload answered without x-obs-oid (no message id)";
-const NO_OID_V2: &str = "OBS upload answered without x-obs-oid: not continued (the app would go on with an empty OID)";
-const NO_COPY_OID: &str = "copy.obs answered without x-obs-oid: not continued (the app would go on with an empty OID)";
+const NO_OID_V2: &str =
+    "OBS upload answered without x-obs-oid: not continued (the app would go on with an empty OID)";
+const NO_COPY_OID: &str =
+    "copy.obs answered without x-obs-oid: not continued (the app would go on with an empty OID)";
 const NO_DURATION_LIMIT: &str = "no duration limit applied (none found in LINE for Android)";
 const ORIGINAL_NOTE: &str = "original file with DateTime / SubSec / GPS EXIF tags cleared";
 const STANDARD_NOTE: &str = "standard quality: max 1280×1280 pixels, JPEG quality 70, no EXIF";
@@ -33,7 +37,11 @@ impl PreparedImage {
         } else {
             img::standard(data, MEDIUM_MAX_DIM, MEDIUM_QUALITY)?
         };
-        Ok(Self { source: data.to_vec(), body, thumb: img::thumbnail(data)? })
+        Ok(Self {
+            source: data.to_vec(),
+            body,
+            thumb: img::thumbnail(data)?,
+        })
     }
 }
 
@@ -66,13 +74,20 @@ fn required_oid(r: &crate::transport::Response, missing: &str) -> Result<String>
 }
 
 fn without_key_material(sent: &Value) -> Map<String, Value> {
-    let mut meta = sent.get("contentMetadata").and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut meta = sent
+        .get("contentMetadata")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
     meta.remove("ENC_KM");
     meta
 }
 
 fn object(pairs: &[(&str, Value)]) -> Map<String, Value> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
 }
 
 fn notes(items: &[&str]) -> Vec<String> {
@@ -80,11 +95,23 @@ fn notes(items: &[&str]) -> Vec<String> {
 }
 
 fn quality_note(original: bool) -> &'static str {
-    if original { ORIGINAL_NOTE } else { STANDARD_NOTE }
+    if original {
+        ORIGINAL_NOTE
+    } else {
+        STANDARD_NOTE
+    }
 }
 
 impl Media {
-    pub fn send(&self, talk: &dyn Messenger, to: &str, data: &[u8], name: &str, original: bool, as_file: bool) -> Result<Sent> {
+    pub fn send(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        data: &[u8],
+        name: &str,
+        original: bool,
+        as_file: bool,
+    ) -> Result<Sent> {
         if as_file {
             return self.send_file(talk, to, data, name);
         }
@@ -124,14 +151,26 @@ impl Media {
         Ok(self.session.next_local_message_id()?)
     }
 
-    pub fn send_image(&self, talk: &dyn Messenger, to: &str, data: &[u8], original: bool) -> Result<Sent> {
+    pub fn send_image(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        data: &[u8],
+        original: bool,
+    ) -> Result<Sent> {
         check_chat(to)?;
         not_empty(data)?;
         let prepared = PreparedImage::new(data, original)?;
         self.send_prepared_image(talk, to, &prepared, original)
     }
 
-    pub fn send_prepared_image(&self, talk: &dyn Messenger, to: &str, image: &PreparedImage, original: bool) -> Result<Sent> {
+    pub fn send_prepared_image(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        image: &PreparedImage,
+        original: bool,
+    ) -> Result<Sent> {
         let local_id = self.next_local_id()?;
         match self.flow_for(to, IMAGE)? {
             FLOW_V2 => self.image_v2(talk, to, image, local_id, original, None),
@@ -139,24 +178,48 @@ impl Media {
         }
     }
 
-    pub fn send_images(&self, talk: &dyn Messenger, to: &str, items: &[Vec<u8>], original: bool) -> Result<Vec<Sent>> {
+    pub fn send_images(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        items: &[Vec<u8>],
+        original: bool,
+    ) -> Result<Vec<Sent>> {
         check_chat(to)?;
         if items.len() < 2 {
-            return Err(MediaError::Invalid("an image group needs at least two images".into()));
+            return Err(MediaError::Invalid(
+                "an image group needs at least two images".into(),
+            ));
         }
         items.iter().try_for_each(|d| not_empty(d))?;
-        let prepared = items.iter().map(|d| PreparedImage::new(d, original)).collect::<Result<Vec<_>>>()?;
+        let prepared = items
+            .iter()
+            .map(|d| PreparedImage::new(d, original))
+            .collect::<Result<Vec<_>>>()?;
         self.send_prepared_images(talk, to, &prepared, original)
     }
 
-    pub fn send_prepared_images(&self, talk: &dyn Messenger, to: &str, images: &[PreparedImage], original: bool) -> Result<Vec<Sent>> {
-        let ids = images.iter().map(|_| self.next_local_id()).collect::<Result<Vec<_>>>()?;
+    pub fn send_prepared_images(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        images: &[PreparedImage],
+        original: bool,
+    ) -> Result<Vec<Sent>> {
+        let ids = images
+            .iter()
+            .map(|_| self.next_local_id())
+            .collect::<Result<Vec<_>>>()?;
         let flow = self.flow_for(to, IMAGE)?;
         let total = images.len() as u32;
         let mut gid = "0".to_string();
         let mut out: Vec<Sent> = Vec::new();
         for (k, (image, &local_id)) in (1..).zip(images.iter().zip(&ids)) {
-            let group = Some(Group { gid: gid.clone(), total, seq: k });
+            let group = Some(Group {
+                gid: gid.clone(),
+                total,
+                seq: k,
+            });
             let res = if flow == FLOW_V2 {
                 let res = self.image_v2(talk, to, image, local_id, original, group)?;
                 if k == 1 {
@@ -189,15 +252,32 @@ impl Media {
         Ok(out)
     }
 
-    fn image_v1(&self, to: &str, body: &[u8], local_id: i64, original: bool, group: Option<Group>) -> Result<Sent> {
+    fn image_v1(
+        &self,
+        to: &str,
+        body: &[u8],
+        local_id: i64,
+        original: bool,
+        group: Option<Group>,
+    ) -> Result<Sent> {
         let (key, row) = self.obs_lookup(ObsTable::ObsId, body, "emi")?;
-        let name = if original { format!("{local_id}.original") } else { local_id.to_string() };
+        let name = if original {
+            format!("{local_id}.original")
+        } else {
+            local_id.to_string()
+        };
         let square = obs::is_square(to);
-        let meta: Pairs = group.iter().map(|g| obs::group_meta(&g.gid, g.total, g.seq, square)).collect();
+        let meta: Pairs = group
+            .iter()
+            .map(|g| obs::group_meta(&g.gid, g.total, g.seq, square))
+            .collect();
         let copied = match &row {
             Some(row) => {
                 let src = V1Source {
-                    obs_id: row.get("obs_id").and_then(Value::as_str).unwrap_or_default(),
+                    obs_id: row
+                        .get("obs_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default(),
                     chat_type: row.get("chat_type").and_then(Value::as_i64).unwrap_or(0),
                     obs_type: "image",
                     extra: Vec::new(),
@@ -224,7 +304,13 @@ impl Media {
                     original,
                     body.len() as u64,
                 ))?;
-                let r = self.upload(&obs::v1_upload_path(to), &params, &obs::content_type(&name, "IMAGE"), body, &meta)?;
+                let r = self.upload(
+                    &obs::v1_upload_path(to),
+                    &params,
+                    &obs::content_type(&name, "IMAGE"),
+                    body,
+                    &meta,
+                )?;
                 let oid = required_oid(&r, NO_OID)?;
                 (r, Some(oid))
             }
@@ -254,13 +340,20 @@ impl Media {
             Some(oid) => self.obs_store(
                 ObsTable::ObsId,
                 key,
-                object(&[("obs_id", oid.into()), ("chat_type", i64::from(square).into())]),
+                object(&[
+                    ("obs_id", oid.into()),
+                    ("chat_type", i64::from(square).into()),
+                ]),
             ),
             None => Ok(()),
         }
     }
 
-    fn copy_cached_v2(&self, row: Option<&Map<String, Value>>, sid: &str) -> Result<Option<(String, String, usize)>> {
+    fn copy_cached_v2(
+        &self,
+        row: Option<&Map<String, Value>>,
+        sid: &str,
+    ) -> Result<Option<(String, String, usize)>> {
         let Some(row) = row else { return Ok(None) };
         let field = |k: &str| row.get(k).and_then(Value::as_str).unwrap_or_default();
         match self.copy_v2(field("object_id"), field("server_message_id"), sid)? {
@@ -273,8 +366,18 @@ impl Media {
         }
     }
 
-    fn store_v2(&self, key: Option<&CacheKey>, sent: &Value, km: &str, sid: &str, oid: &str, size: usize) -> Result<()> {
-        let Some(id) = text(sent.get("id")).filter(|i| !i.is_empty()) else { return Ok(()) };
+    fn store_v2(
+        &self,
+        key: Option<&CacheKey>,
+        sent: &Value,
+        km: &str,
+        sid: &str,
+        oid: &str,
+        size: usize,
+    ) -> Result<()> {
+        let Some(id) = text(sent.get("id")).filter(|i| !i.is_empty()) else {
+            return Ok(());
+        };
         self.obs_store(
             ObsTable::Encryption,
             key,
@@ -301,7 +404,11 @@ impl Media {
         let mute = self.mute_metadata();
         let (key, row) = self.obs_lookup(ObsTable::Encryption, &image.body, "emi")?;
         let sid = "emi";
-        let name = if original { format!("{local_id}.original") } else { local_id.to_string() };
+        let name = if original {
+            format!("{local_id}.original")
+        } else {
+            local_id.to_string()
+        };
         let (oid, km, size) = match self.copy_cached_v2(row.as_ref(), sid)? {
             Some(copied) => copied,
             None => {
@@ -310,23 +417,49 @@ impl Media {
                 let r = self.upload_v2(sid, &obs::v2_reqid(self.uuid()), &name, &enc)?;
                 let oid = required_oid(&r, NO_OID_V2)?;
                 let thumb = encrypt_media(&image.thumb, &km, false)?;
-                self.upload_v2(sid, &format!("{oid}__ud-preview"), &format!("{local_id}.thumb"), &thumb)?;
+                self.upload_v2(
+                    sid,
+                    &format!("{oid}__ud-preview"),
+                    &format!("{local_id}.thumb"),
+                    &thumb,
+                )?;
                 (oid, km, image.body.len())
             }
         };
-        let copied = row.as_ref().and_then(|r| r.get("key_material")).and_then(Value::as_str) == Some(km.as_str());
+        let copied = row
+            .as_ref()
+            .and_then(|r| r.get("key_material"))
+            .and_then(Value::as_str)
+            == Some(km.as_str());
         let mut meta = mute;
         if original {
-            meta.push(pair("MEDIA_CONTENT_INFO", img::content_info(&image.source, image.body.len())?));
+            meta.push(pair(
+                "MEDIA_CONTENT_INFO",
+                img::content_info(&image.source, image.body.len())?,
+            ));
         }
-        meta.extend([pair("ENC_KM", km.as_str()), pair("OID", oid.as_str()), pair("SID", sid)]);
+        meta.extend([
+            pair("ENC_KM", km.as_str()),
+            pair("OID", oid.as_str()),
+            pair("SID", sid),
+        ]);
         if size > 0 {
             meta.push(pair("FILE_SIZE", size.to_string()));
         }
         if let Some(g) = &group {
-            meta.extend([pair("GID", g.gid.as_str()), pair("GSEQ", g.seq.to_string()), pair("GTOTAL", g.total.to_string())]);
+            meta.extend([
+                pair("GID", g.gid.as_str()),
+                pair("GSEQ", g.seq.to_string()),
+                pair("GTOTAL", g.total.to_string()),
+            ]);
         }
-        let sent = talk.send_encrypted(MessageRequest { to, content_type: IMAGE, metadata: meta, seq: local_id, forward_from: None })?;
+        let sent = talk.send_encrypted(MessageRequest {
+            to,
+            content_type: IMAGE,
+            metadata: meta,
+            seq: local_id,
+            forward_from: None,
+        })?;
         self.store_v2(key.as_ref(), &sent, &km, sid, &oid, size)?;
         let sent_note = if copied {
             "copied on the server from this account's earlier upload of the same file, then an E2EE sendMessage with \
@@ -360,8 +493,20 @@ impl Media {
         let name = voice::name(local_id);
         let duration_meta = object(&[("DURATION", duration.to_string().into())]);
         if self.flow_for(to, AUDIO)? != FLOW_V2 {
-            let params = obs::params_json(&obs::v1_audio_params(&name, to, local_id, duration, stored.len() as u64))?;
-            let r = self.upload(&obs::v1_upload_path(to), &params, &obs::content_type(&name, "AUDIO"), &stored, &[])?;
+            let params = obs::params_json(&obs::v1_audio_params(
+                &name,
+                to,
+                local_id,
+                duration,
+                stored.len() as u64,
+            ))?;
+            let r = self.upload(
+                &obs::v1_upload_path(to),
+                &params,
+                &obs::content_type(&name, "AUDIO"),
+                &stored,
+                &[],
+            )?;
             let oid = required_oid(&r, NO_OID)?;
             return Ok(Sent {
                 id: Some(oid),
@@ -389,7 +534,13 @@ impl Media {
             pair("SID", sid),
             pair("FILE_SIZE", stored.len().to_string()),
         ];
-        let sent = talk.send_encrypted(MessageRequest { to, content_type: AUDIO, metadata: meta, seq: local_id, forward_from: None })?;
+        let sent = talk.send_encrypted(MessageRequest {
+            to,
+            content_type: AUDIO,
+            metadata: meta,
+            seq: local_id,
+            forward_from: None,
+        })?;
         Ok(Sent {
             id: text(sent.get("id")),
             flow: FLOW_V2,
@@ -410,7 +561,8 @@ impl Media {
         not_empty(data)?;
         let flow = self.flow_for(to, VIDEO)?;
         let dpi = if flow == FLOW_V2 {
-            let dpi = video::density_dpi().ok_or_else(|| MediaError::Unsupported(video::V2_OFF.into()))?;
+            let dpi = video::density_dpi()
+                .ok_or_else(|| MediaError::Unsupported(video::V2_OFF.into()))?;
             self.v2_refusal(talk, to, VIDEO)?;
             Some(dpi)
         } else {
@@ -427,10 +579,16 @@ impl Media {
         let copied = match &row {
             Some(row) => {
                 let src = V1Source {
-                    obs_id: row.get("obs_id").and_then(Value::as_str).unwrap_or_default(),
+                    obs_id: row
+                        .get("obs_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default(),
                     chat_type: row.get("chat_type").and_then(Value::as_i64).unwrap_or(0),
                     obs_type: "video",
-                    extra: duration.map(|d| pair("duration", d.to_string())).into_iter().collect(),
+                    extra: duration
+                        .map(|d| pair("duration", d.to_string()))
+                        .into_iter()
+                        .collect(),
                 };
                 match self.copy_v1(&src, to, local_id, &[])? {
                     Copy::Done(r) => Some(r),
@@ -448,10 +606,27 @@ impl Media {
             None => {
                 let stored = video::transcode(data, &info, &policy, self.backend)?.data;
                 let name = format!("{}.mp4", self.uuid());
-                let params = obs::params_json(&obs::v1_video_params(&name, to, local_id, duration, stored.len() as u64))?;
-                let r = self.upload(&obs::v1_upload_path(to), &params, &obs::content_type(&name, "VIDEO"), &stored, &[])?;
+                let params = obs::params_json(&obs::v1_video_params(
+                    &name,
+                    to,
+                    local_id,
+                    duration,
+                    stored.len() as u64,
+                ))?;
+                let r = self.upload(
+                    &obs::v1_upload_path(to),
+                    &params,
+                    &obs::content_type(&name, "VIDEO"),
+                    &stored,
+                    &[],
+                )?;
                 let oid = required_oid(&r, NO_OID)?;
-                (r, Some(oid), Some(name), Some(stored.len()).filter(|&n| n > 0))
+                (
+                    r,
+                    Some(oid),
+                    Some(name),
+                    Some(stored.len()).filter(|&n| n > 0),
+                )
             }
         };
         self.store_v1(key.as_ref(), oid.as_deref(), obs::is_square(to))?;
@@ -470,7 +645,9 @@ impl Media {
             duration_ms: duration,
             copied: Some(is_copy),
             size,
-            content_metadata: duration.map(|d| object(&[("DURATION", d.to_string().into())])).unwrap_or_default(),
+            content_metadata: duration
+                .map(|d| object(&[("DURATION", d.to_string().into())]))
+                .unwrap_or_default(),
             obs_hash: rh.header("x-obs-hash"),
             notes: notes(&[sent_note, NO_DURATION_LIMIT]),
             ..Sent::default()
@@ -502,24 +679,48 @@ impl Media {
                 let r = self.upload_v2(sid, &obs::v2_reqid(self.uuid()), &name, &enc)?;
                 let oid = required_oid(&r, NO_OID_V2)?;
                 let enc_thumb = encrypt_media(&thumb, &km, false)?;
-                self.upload_v2(sid, &format!("{oid}__ud-preview"), &format!("{local_id}.thumb"), &enc_thumb)?;
+                self.upload_v2(
+                    sid,
+                    &format!("{oid}__ud-preview"),
+                    &format!("{local_id}.thumb"),
+                    &enc_thumb,
+                )?;
                 let hashes = obs::chunk_hashes(&enc);
                 let hash_object = format!("{oid}__ud-hash");
                 match self.upload_v2(sid, &hash_object, "hash", &hashes) {
-                    Err(MediaError::Failed(_)) => self.upload_v2(sid, &hash_object, "hash", &hashes)?,
+                    Err(MediaError::Failed(_)) => {
+                        self.upload_v2(sid, &hash_object, "hash", &hashes)?
+                    }
                     other => other?,
                 };
                 (oid, km, stored.len(), Some(name))
             }
         };
-        let copied = row.as_ref().and_then(|r| r.get("key_material")).and_then(Value::as_str) == Some(km.as_str());
-        let mut meta: Pairs = duration.map(|d| pair("DURATION", d.to_string())).into_iter().collect();
+        let copied = row
+            .as_ref()
+            .and_then(|r| r.get("key_material"))
+            .and_then(Value::as_str)
+            == Some(km.as_str());
+        let mut meta: Pairs = duration
+            .map(|d| pair("DURATION", d.to_string()))
+            .into_iter()
+            .collect();
         meta.extend(mute);
-        meta.extend([pair("ENC_KM", km.as_str()), pair("OID", oid.as_str()), pair("SID", sid)]);
+        meta.extend([
+            pair("ENC_KM", km.as_str()),
+            pair("OID", oid.as_str()),
+            pair("SID", sid),
+        ]);
         if size > 0 {
             meta.push(pair("FILE_SIZE", size.to_string()));
         }
-        let sent = talk.send_encrypted(MessageRequest { to, content_type: VIDEO, metadata: meta, seq: local_id, forward_from: None })?;
+        let sent = talk.send_encrypted(MessageRequest {
+            to,
+            content_type: VIDEO,
+            metadata: meta,
+            seq: local_id,
+            forward_from: None,
+        })?;
         self.store_v2(key.as_ref(), &sent, &km, sid, &oid, size)?;
         let sent_note = if copied {
             "copied on the server from this account's earlier upload of the same video, then an E2EE sendMessage with \
@@ -528,7 +729,10 @@ impl Media {
             "sent like LINE for Android flow V2: re-encoded by the OS media framework, encrypted upload to OBS (emv), \
              preview (__ud-preview), chunk hashes (__ud-hash), then an E2EE sendMessage carrying the key material"
         };
-        let preview_note = format!("preview fitted to {px}×{px} px (240dp at {}={dpi})", video::DENSITY_ENV);
+        let preview_note = format!(
+            "preview fitted to {px}×{px} px (240dp at {}={dpi})",
+            video::DENSITY_ENV
+        );
         Ok(Sent {
             id: text(sent.get("id")),
             flow: FLOW_V2,
@@ -543,22 +747,35 @@ impl Media {
             preview_px: Some(px),
             density_dpi: Some(dpi),
             content_metadata: without_key_material(&sent),
-            notes: vec![sent_note.to_string(), preview_note, NO_DURATION_LIMIT.to_string()],
+            notes: vec![
+                sent_note.to_string(),
+                preview_note,
+                NO_DURATION_LIMIT.to_string(),
+            ],
             ..Sent::default()
         })
     }
 
-    pub fn send_file(&self, talk: &dyn Messenger, to: &str, data: &[u8], name: &str) -> Result<Sent> {
+    pub fn send_file(
+        &self,
+        talk: &dyn Messenger,
+        to: &str,
+        data: &[u8],
+        name: &str,
+    ) -> Result<Sent> {
         check_chat(to)?;
         not_empty(data)?;
         if data.len() as u64 > FILE_MAX_BYTES {
             return Err(MediaError::Invalid(
-                "file is larger than 1 GB (LINE for Android: \"The file is larger than 1GB.\")".into(),
+                "file is larger than 1 GB (LINE for Android: \"The file is larger than 1GB.\")"
+                    .into(),
             ));
         }
         let name = name.rsplit('/').next().unwrap_or_default();
         if name.is_empty() {
-            return Err(MediaError::Invalid("a file name is needed (FILE_NAME)".into()));
+            return Err(MediaError::Invalid(
+                "a file name is needed (FILE_NAME)".into(),
+            ));
         }
         let whitelist = self.file_extension_whitelist();
         if !obs::whitelist_allows(name, &whitelist, obs::is_square(to)) {
@@ -569,10 +786,20 @@ impl Media {
             )));
         }
         let local_id = self.next_local_id()?;
-        let file_meta = object(&[("FILE_NAME", name.into()), ("FILE_SIZE", data.len().to_string().into())]);
+        let file_meta = object(&[
+            ("FILE_NAME", name.into()),
+            ("FILE_SIZE", data.len().to_string().into()),
+        ]);
         if self.flow_for(to, VIDEO)? != FLOW_V2 {
-            let params = obs::params_json(&obs::v1_file_params(name, to, local_id, data.len() as u64))?;
-            let r = self.upload(&obs::v1_upload_path(to), &params, &obs::content_type(name, "FILE"), data, &[])?;
+            let params =
+                obs::params_json(&obs::v1_file_params(name, to, local_id, data.len() as u64))?;
+            let r = self.upload(
+                &obs::v1_upload_path(to),
+                &params,
+                &obs::content_type(name, "FILE"),
+                data,
+                &[],
+            )?;
             let oid = required_oid(&r, NO_OID)?;
             return Ok(Sent {
                 id: Some(oid),
@@ -603,7 +830,13 @@ impl Media {
             pair("OID", oid.as_str()),
             pair("SID", sid),
         ];
-        let sent = talk.send_encrypted(MessageRequest { to, content_type: FILE, metadata: meta, seq: local_id, forward_from: None })?;
+        let sent = talk.send_encrypted(MessageRequest {
+            to,
+            content_type: FILE,
+            metadata: meta,
+            seq: local_id,
+            forward_from: None,
+        })?;
         Ok(Sent {
             id: text(sent.get("id")),
             flow: FLOW_V2,
@@ -622,7 +855,13 @@ impl Media {
     }
 }
 
-pub(super) fn local_message(from: &str, to: &str, content_type: i32, meta: Map<String, Value>, related: &str) -> Value {
+pub(super) fn local_message(
+    from: &str,
+    to: &str,
+    content_type: i32,
+    meta: Map<String, Value>,
+    related: &str,
+) -> Value {
     json!({
         "from": from, "to": to, "contentType": content_type, "contentMetadata": meta,
         "relatedMessageId": related, "messageRelationType": 0, "relatedMessageServiceCode": 1,

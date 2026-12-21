@@ -8,20 +8,23 @@ use image::{DynamicImage, RgbaImage};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2_av_foundation::{
-    AVAssetReader, AVAssetReaderOutput, AVAssetReaderStatus, AVAssetReaderTrackOutput, AVAssetReaderVideoCompositionOutput,
-    AVAssetTrack, AVAssetWriter, AVAssetWriterInput, AVAssetWriterStatus, AVFileType, AVFileTypeAppleM4A, AVFileTypeMPEG4,
-    AVMediaType, AVMediaTypeAudio, AVMediaTypeVideo, AVMutableVideoComposition, AVMutableVideoCompositionInstruction,
-    AVMutableVideoCompositionLayerInstruction, AVURLAsset, AVVideoAllowFrameReorderingKey,
-    AVVideoAverageBitRateKey, AVVideoCodecKey, AVVideoCodecTypeH264, AVVideoCompressionPropertiesKey,
-    AVVideoExpectedSourceFrameRateKey, AVVideoHeightKey, AVVideoMaxKeyFrameIntervalDurationKey,
-    AVVideoMaxKeyFrameIntervalKey, AVVideoProfileLevelH264Baseline31, AVVideoProfileLevelKey, AVVideoScalingModeKey,
+    AVAssetReader, AVAssetReaderOutput, AVAssetReaderStatus, AVAssetReaderTrackOutput,
+    AVAssetReaderVideoCompositionOutput, AVAssetTrack, AVAssetWriter, AVAssetWriterInput,
+    AVAssetWriterStatus, AVFileType, AVFileTypeAppleM4A, AVFileTypeMPEG4, AVMediaType,
+    AVMediaTypeAudio, AVMediaTypeVideo, AVMutableVideoComposition,
+    AVMutableVideoCompositionInstruction, AVMutableVideoCompositionLayerInstruction, AVURLAsset,
+    AVVideoAllowFrameReorderingKey, AVVideoAverageBitRateKey, AVVideoCodecKey,
+    AVVideoCodecTypeH264, AVVideoCompressionPropertiesKey, AVVideoExpectedSourceFrameRateKey,
+    AVVideoHeightKey, AVVideoMaxKeyFrameIntervalDurationKey, AVVideoMaxKeyFrameIntervalKey,
+    AVVideoProfileLevelH264Baseline31, AVVideoProfileLevelKey, AVVideoScalingModeKey,
     AVVideoScalingModeResize, AVVideoWidthKey,
 };
 use objc2_core_foundation::{CGAffineTransform, CGSize};
 use objc2_core_media::{kCMTimePositiveInfinity, kCMTimeZero, CMTime, CMTimeFlags, CMTimeRange};
 use objc2_core_video::{
-    CVPixelBufferGetBaseAddress, CVPixelBufferGetBytesPerRow, CVPixelBufferGetHeight, CVPixelBufferGetWidth,
-    CVPixelBufferLockBaseAddress, CVPixelBufferLockFlags, CVPixelBufferUnlockBaseAddress,
+    CVPixelBufferGetBaseAddress, CVPixelBufferGetBytesPerRow, CVPixelBufferGetHeight,
+    CVPixelBufferGetWidth, CVPixelBufferLockBaseAddress, CVPixelBufferLockFlags,
+    CVPixelBufferUnlockBaseAddress,
 };
 use objc2_foundation::{ns_string, NSArray, NSDictionary, NSError, NSNumber, NSString, NSURL};
 
@@ -67,7 +70,9 @@ fn constant<T: ?Sized>(v: Option<&'static T>) -> Result<&'static T, MediaError> 
 }
 
 fn ns_error(e: Option<Retained<NSError>>, what: &str) -> MediaError {
-    let detail = e.map(|e| e.localizedDescription().to_string()).unwrap_or_else(|| "unknown error".into());
+    let detail = e
+        .map(|e| e.localizedDescription().to_string())
+        .unwrap_or_else(|| "unknown error".into());
     MediaError::Failed(format!("{what} failed: {detail}"))
 }
 
@@ -81,32 +86,51 @@ struct Source {
 
 impl Source {
     fn open(path: &Path) -> Self {
-        Self { asset: unsafe { AVURLAsset::URLAssetWithURL_options(&url(path), None) } }
+        Self {
+            asset: unsafe { AVURLAsset::URLAssetWithURL_options(&url(path), None) },
+        }
     }
 
-    fn track(&self, kind: Option<&'static AVMediaType>) -> Result<Option<Retained<AVAssetTrack>>, MediaError> {
+    fn track(
+        &self,
+        kind: Option<&'static AVMediaType>,
+    ) -> Result<Option<Retained<AVAssetTrack>>, MediaError> {
         Ok(unsafe { self.asset.tracksWithMediaType(constant(kind)?) }.firstObject())
     }
 
     fn reader(&self) -> Result<Retained<AVAssetReader>, MediaError> {
-        unsafe { AVAssetReader::assetReaderWithAsset_error(&self.asset) }.map_err(|e| ns_error(Some(e), "AVAssetReader"))
+        unsafe { AVAssetReader::assetReaderWithAsset_error(&self.asset) }
+            .map_err(|e| ns_error(Some(e), "AVAssetReader"))
     }
 
-    fn video_output(&self, track: &AVAssetTrack, pixel_format: i64, fps: Option<u32>) -> Retained<AVAssetReaderOutput> {
+    fn video_output(
+        &self,
+        track: &AVAssetTrack,
+        pixel_format: i64,
+        fps: Option<u32>,
+    ) -> Retained<AVAssetReaderOutput> {
         unsafe {
             let (transform, size) = upright(track.preferredTransform(), track.naturalSize());
             let layer = AVMutableVideoCompositionLayerInstruction::videoCompositionLayerInstructionWithAssetTrack(track);
             layer.setTransform_atTime(transform, kCMTimeZero);
             let instruction = AVMutableVideoCompositionInstruction::videoCompositionInstruction();
             instruction.setTimeRange(CMTimeRange::new(kCMTimeZero, self.asset.duration()));
-            instruction.setLayerInstructions(&NSArray::from_retained_slice(&[Retained::into_super(layer)]));
+            instruction.setLayerInstructions(&NSArray::from_retained_slice(&[
+                Retained::into_super(layer),
+            ]));
             let composition = AVMutableVideoComposition::videoComposition();
             composition.setRenderSize(size);
-            composition.setInstructions(&NSArray::from_retained_slice(&[ProtocolObject::from_retained(instruction)]));
+            composition.setInstructions(&NSArray::from_retained_slice(&[
+                ProtocolObject::from_retained(instruction),
+            ]));
             let source_frame = track.minFrameDuration();
             let frame = match fps {
                 Some(fps) => CMTime::new(1, fps as i32),
-                None if source_frame.flags.contains(CMTimeFlags::Valid) && source_frame.value > 0 => source_frame,
+                None if source_frame.flags.contains(CMTimeFlags::Valid)
+                    && source_frame.value > 0 =>
+                {
+                    source_frame
+                }
                 None => CMTime::new(1, 30),
             };
             composition.setFrameDuration(frame);
@@ -121,12 +145,31 @@ impl Source {
 }
 
 fn upright(t: CGAffineTransform, size: CGSize) -> (CGAffineTransform, CGSize) {
-    let corners = [(0.0, 0.0), (size.width, 0.0), (0.0, size.height), (size.width, size.height)];
+    let corners = [
+        (0.0, 0.0),
+        (size.width, 0.0),
+        (0.0, size.height),
+        (size.width, size.height),
+    ];
     let points = corners.map(|(x, y)| (t.a * x + t.c * y + t.tx, t.b * x + t.d * y + t.ty));
-    let (min_x, max_x) = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p.0), hi.max(p.0)));
-    let (min_y, max_y) = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p.1), hi.max(p.1)));
-    let fixed = CGAffineTransform { tx: t.tx - min_x, ty: t.ty - min_y, ..t };
-    (fixed, CGSize { width: (max_x - min_x).round(), height: (max_y - min_y).round() })
+    let (min_x, max_x) = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
+        (lo.min(p.0), hi.max(p.0))
+    });
+    let (min_y, max_y) = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
+        (lo.min(p.1), hi.max(p.1))
+    });
+    let fixed = CGAffineTransform {
+        tx: t.tx - min_x,
+        ty: t.ty - min_y,
+        ..t
+    };
+    (
+        fixed,
+        CGSize {
+            width: (max_x - min_x).round(),
+            height: (max_y - min_y).round(),
+        },
+    )
 }
 
 fn audio_output(track: &AVAssetTrack, rate: u32, channels: u32) -> Retained<AVAssetReaderOutput> {
@@ -139,7 +182,14 @@ fn audio_output(track: &AVAssetTrack, rate: u32, channels: u32) -> Retained<AVAs
         (ns_string!("AVLinearPCMIsBigEndianKey"), flag(false)),
         (ns_string!("AVLinearPCMIsNonInterleaved"), flag(false)),
     ]);
-    unsafe { Retained::into_super(AVAssetReaderTrackOutput::assetReaderTrackOutputWithTrack_outputSettings(track, Some(&pcm))) }
+    unsafe {
+        Retained::into_super(
+            AVAssetReaderTrackOutput::assetReaderTrackOutputWithTrack_outputSettings(
+                track,
+                Some(&pcm),
+            ),
+        )
+    }
 }
 
 #[repr(C)]
@@ -164,9 +214,23 @@ struct ValueRange {
 
 #[link(name = "AudioToolbox", kind = "framework")]
 extern "C" {
-    fn AudioConverterNew(from: *const StreamDescription, to: *const StreamDescription, out: *mut *mut c_void) -> i32;
-    fn AudioConverterGetPropertyInfo(converter: *mut c_void, id: u32, size: *mut u32, writable: *mut u8) -> i32;
-    fn AudioConverterGetProperty(converter: *mut c_void, id: u32, size: *mut u32, data: *mut c_void) -> i32;
+    fn AudioConverterNew(
+        from: *const StreamDescription,
+        to: *const StreamDescription,
+        out: *mut *mut c_void,
+    ) -> i32;
+    fn AudioConverterGetPropertyInfo(
+        converter: *mut c_void,
+        id: u32,
+        size: *mut u32,
+        writable: *mut u8,
+    ) -> i32;
+    fn AudioConverterGetProperty(
+        converter: *mut c_void,
+        id: u32,
+        size: *mut u32,
+        data: *mut c_void,
+    ) -> i32;
     fn AudioConverterDispose(converter: *mut c_void) -> i32;
 }
 
@@ -202,9 +266,21 @@ fn aac_bitrates(rate: u32, channels: u32) -> Vec<ValueRange> {
         }
         let mut size = 0u32;
         let mut ranges = Vec::new();
-        if AudioConverterGetPropertyInfo(converter, APPLICABLE_ENCODE_BITRATES, &mut size, std::ptr::null_mut()) == 0 {
+        if AudioConverterGetPropertyInfo(
+            converter,
+            APPLICABLE_ENCODE_BITRATES,
+            &mut size,
+            std::ptr::null_mut(),
+        ) == 0
+        {
             ranges = vec![ValueRange::default(); size as usize / size_of::<ValueRange>()];
-            if AudioConverterGetProperty(converter, APPLICABLE_ENCODE_BITRATES, &mut size, ranges.as_mut_ptr().cast()) != 0 {
+            if AudioConverterGetProperty(
+                converter,
+                APPLICABLE_ENCODE_BITRATES,
+                &mut size,
+                ranges.as_mut_ptr().cast(),
+            ) != 0
+            {
                 ranges.clear();
             }
         }
@@ -219,8 +295,15 @@ fn encodable_bitrate(wanted: u64, rate: u32, channels: u32) -> u64 {
     if ranges.iter().any(|r| r.min <= wanted && wanted <= r.max) {
         return wanted as u64;
     }
-    let below = ranges.iter().filter(|r| r.max <= wanted).map(|r| r.max).fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v))));
-    let lowest = ranges.iter().map(|r| r.min).fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.min(v))));
+    let below = ranges
+        .iter()
+        .filter(|r| r.max <= wanted)
+        .map(|r| r.max)
+        .fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.max(v))));
+    let lowest = ranges
+        .iter()
+        .map(|r| r.min)
+        .fold(None, |m: Option<f64>, v| Some(m.map_or(v, |m| m.min(v))));
     below.or(lowest).map_or(wanted as u64, |v| v as u64)
 }
 
@@ -239,21 +322,48 @@ fn aac_settings(spec: &AudioSpec) -> (u32, u32, Settings) {
 
 fn h264_settings(spec: &TranscodeSpec) -> Result<Settings, MediaError> {
     let mut compression = vec![
-        (constant(unsafe { AVVideoAverageBitRateKey })?, int(spec.bitrate as i64)),
-        (constant(unsafe { AVVideoProfileLevelKey })?, object(constant(unsafe { AVVideoProfileLevelH264Baseline31 })?)),
-        (constant(unsafe { AVVideoMaxKeyFrameIntervalKey })?, int(spec.gop)),
-        (constant(unsafe { AVVideoMaxKeyFrameIntervalDurationKey })?, int(spec.keyframe_interval)),
-        (constant(unsafe { AVVideoAllowFrameReorderingKey })?, flag(false)),
+        (
+            constant(unsafe { AVVideoAverageBitRateKey })?,
+            int(spec.bitrate as i64),
+        ),
+        (
+            constant(unsafe { AVVideoProfileLevelKey })?,
+            object(constant(unsafe { AVVideoProfileLevelH264Baseline31 })?),
+        ),
+        (
+            constant(unsafe { AVVideoMaxKeyFrameIntervalKey })?,
+            int(spec.gop),
+        ),
+        (
+            constant(unsafe { AVVideoMaxKeyFrameIntervalDurationKey })?,
+            int(spec.keyframe_interval),
+        ),
+        (
+            constant(unsafe { AVVideoAllowFrameReorderingKey })?,
+            flag(false),
+        ),
     ];
     if let Some(fps) = spec.fps {
-        compression.push((constant(unsafe { AVVideoExpectedSourceFrameRateKey })?, int(fps)));
+        compression.push((
+            constant(unsafe { AVVideoExpectedSourceFrameRateKey })?,
+            int(fps),
+        ));
     }
     Ok(settings(&[
-        (constant(unsafe { AVVideoCodecKey })?, object(constant(unsafe { AVVideoCodecTypeH264 })?)),
+        (
+            constant(unsafe { AVVideoCodecKey })?,
+            object(constant(unsafe { AVVideoCodecTypeH264 })?),
+        ),
         (constant(unsafe { AVVideoWidthKey })?, int(spec.width)),
         (constant(unsafe { AVVideoHeightKey })?, int(spec.height)),
-        (constant(unsafe { AVVideoScalingModeKey })?, object(constant(unsafe { AVVideoScalingModeResize })?)),
-        (constant(unsafe { AVVideoCompressionPropertiesKey })?, settings(&compression).into()),
+        (
+            constant(unsafe { AVVideoScalingModeKey })?,
+            object(constant(unsafe { AVVideoScalingModeResize })?),
+        ),
+        (
+            constant(unsafe { AVVideoCompressionPropertiesKey })?,
+            settings(&compression).into(),
+        ),
     ]))
 }
 
@@ -270,23 +380,47 @@ struct Job {
 }
 
 impl Job {
-    fn new(source: &Source, dst: &Path, file_type: Option<&'static AVFileType>) -> Result<Self, MediaError> {
-        let writer = unsafe { AVAssetWriter::assetWriterWithURL_fileType_error(&url(dst), constant(file_type)?) }
-            .map_err(|e| ns_error(Some(e), "AVAssetWriter"))?;
+    fn new(
+        source: &Source,
+        dst: &Path,
+        file_type: Option<&'static AVFileType>,
+    ) -> Result<Self, MediaError> {
+        let writer = unsafe {
+            AVAssetWriter::assetWriterWithURL_fileType_error(&url(dst), constant(file_type)?)
+        }
+        .map_err(|e| ns_error(Some(e), "AVAssetWriter"))?;
         unsafe { writer.setShouldOptimizeForNetworkUse(false) };
-        Ok(Self { reader: source.reader()?, writer, lanes: Vec::new() })
+        Ok(Self {
+            reader: source.reader()?,
+            writer,
+            lanes: Vec::new(),
+        })
     }
 
-    fn lane(&mut self, output: Retained<AVAssetReaderOutput>, kind: Option<&'static AVMediaType>, settings: &Settings) -> Result<(), MediaError> {
+    fn lane(
+        &mut self,
+        output: Retained<AVAssetReaderOutput>,
+        kind: Option<&'static AVMediaType>,
+        settings: &Settings,
+    ) -> Result<(), MediaError> {
         unsafe {
-            let input = AVAssetWriterInput::assetWriterInputWithMediaType_outputSettings(constant(kind)?, Some(settings));
+            let input = AVAssetWriterInput::assetWriterInputWithMediaType_outputSettings(
+                constant(kind)?,
+                Some(settings),
+            );
             input.setExpectsMediaDataInRealTime(false);
             if !self.reader.canAddOutput(&output) || !self.writer.canAddInput(&input) {
-                return Err(failed("AVFoundation cannot use these output settings for this file"));
+                return Err(failed(
+                    "AVFoundation cannot use these output settings for this file",
+                ));
             }
             self.reader.addOutput(&output);
             self.writer.addInput(&input);
-            self.lanes.push(Lane { output, input, done: false });
+            self.lanes.push(Lane {
+                output,
+                input,
+                done: false,
+            });
         }
         Ok(())
     }
@@ -310,7 +444,9 @@ impl Job {
                     std::thread::sleep(Duration::from_millis(1));
                 }
             }
-            if !self.writer.finishWriting() || self.writer.status() != AVAssetWriterStatus::Completed {
+            if !self.writer.finishWriting()
+                || self.writer.status() != AVAssetWriterStatus::Completed
+            {
                 return Err(ns_error(self.writer.error(), "AVAssetWriter"));
             }
         }
@@ -342,19 +478,33 @@ impl Job {
 
 impl MediaBackend for System {
     fn probe(&self, _: &[u8]) -> Result<VideoInfo, MediaError> {
-        Err(MediaError::Unsupported("not an MP4 or QuickTime video".into()))
+        Err(MediaError::Unsupported(
+            "not an MP4 or QuickTime video".into(),
+        ))
     }
 
     fn transcode_video(&self, data: &[u8], spec: &TranscodeSpec) -> Result<Vec<u8>, MediaError> {
         let scratch = Scratch::new()?;
         let source = Source::open(&scratch.file("source.mp4", data)?);
         let dst = scratch.path("out.mp4");
-        let video = source.track(unsafe { AVMediaTypeVideo })?.ok_or_else(|| failed("no video track"))?;
+        let video = source
+            .track(unsafe { AVMediaTypeVideo })?
+            .ok_or_else(|| failed("no video track"))?;
         let mut job = Job::new(&source, &dst, unsafe { AVFileTypeMPEG4 })?;
-        job.lane(source.video_output(&video, PIXEL_420V, spec.fps), unsafe { AVMediaTypeVideo }, &h264_settings(spec)?)?;
-        if let (Some(audio), Some(track)) = (&spec.audio, source.track(unsafe { AVMediaTypeAudio })?) {
+        job.lane(
+            source.video_output(&video, PIXEL_420V, spec.fps),
+            unsafe { AVMediaTypeVideo },
+            &h264_settings(spec)?,
+        )?;
+        if let (Some(audio), Some(track)) =
+            (&spec.audio, source.track(unsafe { AVMediaTypeAudio })?)
+        {
             let (rate, channels, aac) = aac_settings(audio);
-            job.lane(audio_output(&track, rate, channels), unsafe { AVMediaTypeAudio }, &aac)?;
+            job.lane(
+                audio_output(&track, rate, channels),
+                unsafe { AVMediaTypeAudio },
+                &aac,
+            )?;
         }
         job.run(&dst)
     }
@@ -363,30 +513,48 @@ impl MediaBackend for System {
         let scratch = Scratch::new()?;
         let source = Source::open(&scratch.file("source.m4a", data)?);
         let dst = scratch.path("out.m4a");
-        let track = source.track(unsafe { AVMediaTypeAudio })?.ok_or_else(|| failed("no audio track"))?;
+        let track = source
+            .track(unsafe { AVMediaTypeAudio })?
+            .ok_or_else(|| failed("no audio track"))?;
         let mut job = Job::new(&source, &dst, unsafe { AVFileTypeAppleM4A })?;
         let (rate, channels, aac) = aac_settings(spec);
-        job.lane(audio_output(&track, rate, channels), unsafe { AVMediaTypeAudio }, &aac)?;
+        job.lane(
+            audio_output(&track, rate, channels),
+            unsafe { AVMediaTypeAudio },
+            &aac,
+        )?;
         job.run(&dst)
     }
 
     fn frame(&self, data: &[u8], seconds: f64) -> Result<DynamicImage, MediaError> {
         let scratch = Scratch::new()?;
         let source = Source::open(&scratch.file("source.mp4", data)?);
-        let video = source.track(unsafe { AVMediaTypeVideo })?.ok_or_else(|| failed("no video track"))?;
+        let video = source
+            .track(unsafe { AVMediaTypeVideo })?
+            .ok_or_else(|| failed("no video track"))?;
         let reader = source.reader()?;
         let output = source.video_output(&video, PIXEL_BGRA, None);
         unsafe {
-            reader.setTimeRange(CMTimeRange::new(CMTime::with_seconds(seconds, 600), kCMTimePositiveInfinity));
+            reader.setTimeRange(CMTimeRange::new(
+                CMTime::with_seconds(seconds, 600),
+                kCMTimePositiveInfinity,
+            ));
             reader.addOutput(&output);
             if !reader.startReading() {
                 return Err(ns_error(reader.error(), "AVAssetReader"));
             }
-            let buffer = output.copyNextSampleBuffer().ok_or_else(|| ns_error(reader.error(), "reading a video frame"))?;
-            let pixels = buffer.image_buffer().ok_or_else(|| failed("no image in the video frame"))?;
+            let buffer = output
+                .copyNextSampleBuffer()
+                .ok_or_else(|| ns_error(reader.error(), "reading a video frame"))?;
+            let pixels = buffer
+                .image_buffer()
+                .ok_or_else(|| failed("no image in the video frame"))?;
             CVPixelBufferLockBaseAddress(&pixels, CVPixelBufferLockFlags::ReadOnly);
-            let (w, h, row) =
-                (CVPixelBufferGetWidth(&pixels), CVPixelBufferGetHeight(&pixels), CVPixelBufferGetBytesPerRow(&pixels));
+            let (w, h, row) = (
+                CVPixelBufferGetWidth(&pixels),
+                CVPixelBufferGetHeight(&pixels),
+                CVPixelBufferGetBytesPerRow(&pixels),
+            );
             let base = CVPixelBufferGetBaseAddress(&pixels).cast::<u8>();
             let bgra = std::slice::from_raw_parts(base, row * h);
             let image = RgbaImage::from_fn(w as u32, h as u32, |x, y| {

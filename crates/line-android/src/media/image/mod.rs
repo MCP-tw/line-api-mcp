@@ -34,32 +34,55 @@ fn undecodable(e: impl std::fmt::Display) -> MediaError {
 fn animated(data: &[u8], format: ImageFormat) -> bool {
     let cursor = || Cursor::new(data);
     match format {
-        ImageFormat::Gif => GifDecoder::new(cursor()).is_ok_and(|d| d.into_frames().take(2).count() > 1),
-        ImageFormat::Png => PngDecoder::new(cursor()).and_then(|d| d.is_apng()).unwrap_or(false),
+        ImageFormat::Gif => {
+            GifDecoder::new(cursor()).is_ok_and(|d| d.into_frames().take(2).count() > 1)
+        }
+        ImageFormat::Png => PngDecoder::new(cursor())
+            .and_then(|d| d.is_apng())
+            .unwrap_or(false),
         ImageFormat::WebP => WebPDecoder::new(cursor()).is_ok_and(|d| d.has_animation()),
         _ => false,
     }
 }
 
 pub fn open(data: &[u8], decode: bool) -> Result<Source, MediaError> {
-    let reader = ImageReader::new(Cursor::new(data)).with_guessed_format().map_err(undecodable)?;
-    let format = reader.format().ok_or_else(|| undecodable("unknown format"))?;
+    let reader = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .map_err(undecodable)?;
+    let format = reader
+        .format()
+        .ok_or_else(|| undecodable("unknown format"))?;
     if animated(data, format) {
         return Err(MediaError::Unsupported(
             "animated images are not sent: how the app sends them was not traced".into(),
         ));
     }
     let mut decoder = reader.into_decoder().map_err(undecodable)?;
-    let orientation = decoder.exif_metadata().ok().flatten().and_then(|t| exif::orientation(&t));
+    let orientation = decoder
+        .exif_metadata()
+        .ok()
+        .flatten()
+        .and_then(|t| exif::orientation(&t));
     let (width, height) = decoder.dimensions();
-    let image = if decode { Some(DynamicImage::from_decoder(decoder).map_err(undecodable)?) } else { None };
+    let image = if decode {
+        Some(DynamicImage::from_decoder(decoder).map_err(undecodable)?)
+    } else {
+        None
+    };
     let rotation = match orientation {
         Some(3) => 180,
         Some(6) => 90,
         Some(8) => 270,
         _ => 0,
     };
-    Ok(Source { format, width, height, rotation, orientation, image })
+    Ok(Source {
+        format,
+        width,
+        height,
+        rotation,
+        orientation,
+        image,
+    })
 }
 
 pub fn sample_size(w: u32, h: u32, max_pixels: u64) -> u32 {
@@ -78,7 +101,13 @@ fn java_round(x: f32) -> u32 {
 pub fn scaled_size(width: u32, height: u32, budget: u64) -> (u32, u32) {
     let area = u64::from(width) * u64::from(height);
     let factor = (budget as f64 / area as f64).sqrt();
-    let shrink = |side: u32| if area <= budget { side } else { (factor * f64::from(side)) as u32 };
+    let shrink = |side: u32| {
+        if area <= budget {
+            side
+        } else {
+            (factor * f64::from(side)) as u32
+        }
+    };
     let (sw, sh) = (shrink(width).min(MAX_SIDE), shrink(height).min(MAX_SIDE));
     if sw == 0 || sh == 0 {
         return (sw.max(1), sh.max(1));
@@ -164,18 +193,27 @@ fn decoded(data: &[u8]) -> Result<(Source, DynamicImage), MediaError> {
 pub fn standard(data: &[u8], max_dim: u32, quality: u8) -> Result<Vec<u8>, MediaError> {
     let (src, image) = decoded(data)?;
     let size = budget_size(&src, u64::from(max_dim) * u64::from(max_dim));
-    Ok(jpeg(&rotate(flatten(resized(image, size), 0), src.rotation), quality))
+    Ok(jpeg(
+        &rotate(flatten(resized(image, size), 0), src.rotation),
+        quality,
+    ))
 }
 
 pub fn thumbnail(data: &[u8]) -> Result<Vec<u8>, MediaError> {
     let (src, image) = decoded(data)?;
     let size = budget_size(&src, THUMBNAIL_PIXELS);
-    Ok(jpeg(&rotate(flatten(resized(image, size), 255), src.rotation), THUMBNAIL_QUALITY))
+    Ok(jpeg(
+        &rotate(flatten(resized(image, size), 255), src.rotation),
+        THUMBNAIL_QUALITY,
+    ))
 }
 
 pub fn original(data: &[u8], quality: u8) -> Result<Vec<u8>, MediaError> {
     let src = open(data, false)?;
-    if matches!(src.format, ImageFormat::Jpeg | ImageFormat::Png | ImageFormat::Gif | ImageFormat::Bmp) {
+    if matches!(
+        src.format,
+        ImageFormat::Jpeg | ImageFormat::Png | ImageFormat::Gif | ImageFormat::Bmp
+    ) {
         return Ok(exif::strip_private(data));
     }
     let (src, image) = decoded(data)?;
@@ -195,7 +233,11 @@ pub fn content_info(source: &[u8], stored_size: usize) -> Result<String, MediaEr
         ImageFormat::Bmp => "bmp",
         _ => "jpg",
     };
-    let (w, h) = if matches!(src.orientation, Some(6 | 8)) { (src.height, src.width) } else { (src.width, src.height) };
+    let (w, h) = if matches!(src.orientation, Some(6 | 8)) {
+        (src.height, src.width)
+    } else {
+        (src.width, src.height)
+    };
     Ok(format!(
         r#"{{"category":"original","fileSize":{stored_size},"extension":"{extension}","width":{w},"height":{h}}}"#
     ))

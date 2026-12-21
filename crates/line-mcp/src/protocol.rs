@@ -5,6 +5,8 @@ use serde_json::{json, Map, Value};
 use crate::server::{Client, Output, Server, INSTRUCTIONS};
 use crate::tools;
 
+pub type Headers<'a> = &'a dyn Fn(&str) -> Option<String>;
+
 pub const MODERN_VERSION: &str = "2026-07-28";
 pub const HANDSHAKE_VERSIONS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 pub const LATEST_HANDSHAKE: &str = "2025-11-25";
@@ -42,10 +44,20 @@ const MODERN_SERVED: [&str; 8] = [
     "prompts/get",
     "server/discover",
 ];
-const LOG_LEVELS: [&str; 8] = ["debug", "info", "notice", "warning", "error", "critical", "alert", "emergency"];
+const LOG_LEVELS: [&str; 8] = [
+    "debug",
+    "info",
+    "notice",
+    "warning",
+    "error",
+    "critical",
+    "alert",
+    "emergency",
+];
 const LEGACY_ENVELOPE: &str =
     "this connection serves the handshake protocol era; requests carrying the 2026-07-28 envelope are not accepted on it";
-const MODERN_INITIALIZE: &str = "connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted";
+const MODERN_INITIALIZE: &str =
+    "connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RpcError {
@@ -56,11 +68,19 @@ pub struct RpcError {
 
 impl RpcError {
     pub fn new(code: i64, message: impl Into<String>, data: Option<Value>) -> Self {
-        Self { code, message: message.into(), data }
+        Self {
+            code,
+            message: message.into(),
+            data,
+        }
     }
 
     fn invalid_params() -> Self {
-        Self::new(INVALID_PARAMS, "Invalid request parameters", Some(json!("")))
+        Self::new(
+            INVALID_PARAMS,
+            "Invalid request parameters",
+            Some(json!("")),
+        )
     }
 
     fn not_found(method: &str) -> Self {
@@ -68,7 +88,11 @@ impl RpcError {
     }
 
     fn unsupported(message: &str, requested: Value) -> Self {
-        Self::new(UNSUPPORTED_VERSION, message, Some(json!({"supported": [MODERN_VERSION], "requested": requested})))
+        Self::new(
+            UNSUPPORTED_VERSION,
+            message,
+            Some(json!({"supported": [MODERN_VERSION], "requested": requested})),
+        )
     }
 
     pub fn to_value(&self) -> Value {
@@ -83,7 +107,8 @@ impl RpcError {
 
     pub fn http_status(&self) -> u16 {
         match self.code {
-            PARSE_ERROR | INVALID_REQUEST | INVALID_PARAMS | HEADER_MISMATCH | UNSUPPORTED_VERSION => 400,
+            PARSE_ERROR | INVALID_REQUEST | INVALID_PARAMS | HEADER_MISMATCH
+            | UNSUPPORTED_VERSION => 400,
             METHOD_NOT_FOUND => 404,
             _ => 200,
         }
@@ -99,11 +124,16 @@ pub fn response(id: &Value, outcome: &Result<Value, RpcError>) -> String {
 }
 
 pub fn notification(method: &str, params: Value) -> String {
-    serde_json::to_string(&json!({"jsonrpc": "2.0", "method": method, "params": params})).expect("json")
+    serde_json::to_string(&json!({"jsonrpc": "2.0", "method": method, "params": params}))
+        .expect("json")
 }
 
 pub enum Message {
-    Request { id: Value, method: String, params: Option<Map<String, Value>> },
+    Request {
+        id: Value,
+        method: String,
+        params: Option<Map<String, Value>>,
+    },
     Notification,
 }
 
@@ -120,10 +150,16 @@ pub fn parse(value: &Value) -> Option<Message> {
     };
     match obj.get("id") {
         None => Some(Message::Notification),
-        Some(id @ Value::String(_)) => Some(Message::Request { id: id.clone(), method: method.into(), params }),
-        Some(id @ Value::Number(n)) if n.is_i64() || n.is_u64() => {
-            Some(Message::Request { id: id.clone(), method: method.into(), params })
-        }
+        Some(id @ Value::String(_)) => Some(Message::Request {
+            id: id.clone(),
+            method: method.into(),
+            params,
+        }),
+        Some(id @ Value::Number(n)) if n.is_i64() || n.is_u64() => Some(Message::Request {
+            id: id.clone(),
+            method: method.into(),
+            params,
+        }),
         Some(_) => None,
     }
 }
@@ -156,7 +192,9 @@ fn params_valid(method: &str, p: &Map<String, Value>) -> bool {
                 && matches!(p.get("capabilities"), Some(Value::Object(_)))
                 && info.is_some_and(|i| is_str(i.get("name")) && is_str(i.get("version")))
         }
-        "tools/list" | "resources/list" | "resources/templates/list" | "prompts/list" => optional_str(p.get("cursor")),
+        "tools/list" | "resources/list" | "resources/templates/list" | "prompts/list" => {
+            optional_str(p.get("cursor"))
+        }
         "tools/call" => is_str(p.get("name")) && optional_object(p.get("arguments")),
         "resources/read" | "resources/subscribe" | "resources/unsubscribe" => is_str(p.get("uri")),
         "prompts/get" => {
@@ -177,7 +215,10 @@ fn params_valid(method: &str, p: &Map<String, Value>) -> bool {
             });
             ref_ok && argument.is_some_and(|a| is_str(a.get("name")) && is_str(a.get("value")))
         }
-        "logging/setLevel" => p.get("level").and_then(Value::as_str).is_some_and(|l| LOG_LEVELS.contains(&l)),
+        "logging/setLevel" => p
+            .get("level")
+            .and_then(Value::as_str)
+            .is_some_and(|l| LOG_LEVELS.contains(&l)),
         _ => true,
     }
 }
@@ -213,12 +254,28 @@ pub struct Connection {
 
 impl Connection {
     pub fn new(server: Arc<Server>, kind: Kind) -> Self {
-        let era = if kind == Kind::Dual { Era::Undecided } else { Era::Legacy };
-        Self { server, kind, era, initialized: false, client: Client::default() }
+        let era = if kind == Kind::Dual {
+            Era::Undecided
+        } else {
+            Era::Legacy
+        };
+        Self {
+            server,
+            kind,
+            era,
+            initialized: false,
+            client: Client::default(),
+        }
     }
 
     pub fn modern(server: Arc<Server>) -> Self {
-        Self { server, kind: Kind::Dual, era: Era::Modern, initialized: false, client: Client::default() }
+        Self {
+            server,
+            kind: Kind::Dual,
+            era: Era::Modern,
+            initialized: false,
+            client: Client::default(),
+        }
     }
 
     pub fn set_session(&mut self, session_id: Option<String>) {
@@ -231,9 +288,15 @@ impl Connection {
     }
 
     pub fn handle(&mut self, value: &Value) -> Option<Step> {
-        let Message::Request { id, method, params } = parse(value)? else { return None };
+        let Message::Request { id, method, params } = parse(value)? else {
+            return None;
+        };
         if self.era == Era::Undecided {
-            self.era = if method != "initialize" && meta_version(&params) { Era::Modern } else { Era::Legacy };
+            self.era = if method != "initialize" && meta_version(&params) {
+                Era::Modern
+            } else {
+                Era::Legacy
+            };
         }
         let outcome = match self.era {
             Era::Modern => self.modern_request(&method, params),
@@ -262,7 +325,9 @@ impl Connection {
         if method == "initialize" {
             self.initialized = true;
             self.client.name = p["clientInfo"]["name"].as_str().map(str::to_string);
-            return Dispatch::Done(Ok(self.initialize_result(p["protocolVersion"].as_str().unwrap_or_default())));
+            return Dispatch::Done(Ok(
+                self.initialize_result(p["protocolVersion"].as_str().unwrap_or_default())
+            ));
         }
         if !self.initialized {
             return Dispatch::Done(Err(RpcError::invalid_params()));
@@ -272,14 +337,20 @@ impl Connection {
 
     fn modern_request(&mut self, method: &str, params: Option<Map<String, Value>>) -> Dispatch {
         if method == "initialize" {
-            let requested = params.as_ref().and_then(|p| p.get("protocolVersion")).cloned().unwrap_or(Value::Null);
+            let requested = params
+                .as_ref()
+                .and_then(|p| p.get("protocolVersion"))
+                .cloned()
+                .unwrap_or(Value::Null);
             return Dispatch::Done(Err(RpcError::unsupported(MODERN_INITIALIZE, requested)));
         }
         let p = params.unwrap_or_default();
         if let Err(e) = envelope(&p, None, method) {
             return Dispatch::Done(Err(e));
         }
-        self.client.name = p["_meta"][CLIENT_INFO_KEY]["name"].as_str().map(str::to_string);
+        self.client.name = p["_meta"][CLIENT_INFO_KEY]["name"]
+            .as_str()
+            .map(str::to_string);
         if !MODERN_SERVED.contains(&method) {
             return Dispatch::Done(Err(RpcError::not_found(method)));
         }
@@ -290,13 +361,20 @@ impl Connection {
     }
 
     fn initialize_result(&self, requested: &str) -> Value {
-        let version = if HANDSHAKE_VERSIONS.contains(&requested) { requested } else { LATEST_HANDSHAKE };
+        let version = if HANDSHAKE_VERSIONS.contains(&requested) {
+            requested
+        } else {
+            LATEST_HANDSHAKE
+        };
         let mut capabilities = Map::new();
         if self.kind == Kind::Channel {
             capabilities.insert("experimental".into(), json!({"claude/channel": {}}));
         }
         capabilities.insert("prompts".into(), json!({"listChanged": false}));
-        capabilities.insert("resources".into(), json!({"listChanged": false, "subscribe": false}));
+        capabilities.insert(
+            "resources".into(),
+            json!({"listChanged": false, "subscribe": false}),
+        );
         capabilities.insert("tools".into(), json!({"listChanged": false}));
         json!({
             "capabilities": capabilities,
@@ -316,7 +394,10 @@ impl Connection {
             if modern {
                 let mut out = Map::new();
                 out.insert("cacheScope".into(), "private".into());
-                let mut entries = vec![(key.to_string(), items), ("resultType".into(), json!("complete"))];
+                let mut entries = vec![
+                    (key.to_string(), items),
+                    ("resultType".into(), json!("complete")),
+                ];
                 entries.sort_by(|a, b| a.0.cmp(&b.0));
                 out.extend(entries);
                 out.insert("ttlMs".into(), 0.into());
@@ -328,19 +409,31 @@ impl Connection {
         };
         match method {
             "tools/list" => {
-                let list: Vec<Value> =
-                    tools::list().iter().map(|t| if modern { tools::modern(t) } else { t.clone() }).collect();
+                let list: Vec<Value> = tools::list()
+                    .iter()
+                    .map(|t| if modern { tools::modern(t) } else { t.clone() })
+                    .collect();
                 Dispatch::Done(Ok(listing("tools", Value::Array(list))))
             }
             "resources/list" => Dispatch::Done(Ok(listing("resources", json!([])))),
-            "resources/templates/list" => Dispatch::Done(Ok(listing("resourceTemplates", json!([])))),
+            "resources/templates/list" => {
+                Dispatch::Done(Ok(listing("resourceTemplates", json!([]))))
+            }
             "prompts/list" => Dispatch::Done(Ok(listing("prompts", json!([])))),
             "resources/read" => {
                 let uri = p["uri"].as_str().unwrap_or_default().to_string();
                 let message = format!("Unknown resource: {uri}");
-                Dispatch::Done(Err(RpcError::new(INVALID_PARAMS, message, Some(json!({"uri": uri})))))
+                Dispatch::Done(Err(RpcError::new(
+                    INVALID_PARAMS,
+                    message,
+                    Some(json!({"uri": uri})),
+                )))
             }
-            "prompts/get" if modern => Dispatch::Done(Err(RpcError::new(INTERNAL_ERROR, "Internal server error", None))),
+            "prompts/get" if modern => Dispatch::Done(Err(RpcError::new(
+                INTERNAL_ERROR,
+                "Internal server error",
+                None,
+            ))),
             "prompts/get" => {
                 let message = format!("Unknown prompt: {}", p["name"].as_str().unwrap_or_default());
                 Dispatch::Done(Err(RpcError::new(0, message, None)))
@@ -363,9 +456,16 @@ impl Connection {
                 let client = self.client.clone();
                 Dispatch::Call(Box::new(move || {
                     let name = p["name"].as_str().unwrap_or_default();
-                    let arguments = p.get("arguments").and_then(Value::as_object).cloned().unwrap_or_default();
+                    let arguments = p
+                        .get("arguments")
+                        .and_then(Value::as_object)
+                        .cloned()
+                        .unwrap_or_default();
                     let (content, is_error) = match server.call_tool(name, &arguments, &client) {
-                        Output::Json(v) => (vec![text(serde_json::to_string_pretty(&v).expect("json"))], false),
+                        Output::Json(v) => (
+                            vec![text(serde_json::to_string_pretty(&v).expect("json"))],
+                            false,
+                        ),
                         Output::Blocks(blocks) => (blocks, false),
                         Output::Failed(message) => (vec![text(message)], true),
                     };
@@ -396,7 +496,11 @@ enum Dispatch {
     Call(Box<dyn FnOnce() -> Result<Value, RpcError> + Send>),
 }
 
-pub fn envelope(p: &Map<String, Value>, headers: Option<&dyn Fn(&str) -> Option<String>>, method: &str) -> Result<(), RpcError> {
+pub fn envelope(
+    p: &Map<String, Value>,
+    headers: Option<Headers>,
+    method: &str,
+) -> Result<(), RpcError> {
     let Some(meta) = p.get("_meta").and_then(Value::as_object) else {
         return Err(RpcError::new(
             INVALID_PARAMS,
@@ -404,9 +508,15 @@ pub fn envelope(p: &Map<String, Value>, headers: Option<&dyn Fn(&str) -> Option<
             None,
         ));
     };
-    let missing: Vec<&str> = [VERSION_KEY, CAPABILITIES_KEY].into_iter().filter(|k| !meta.contains_key(*k)).collect();
+    let missing: Vec<&str> = [VERSION_KEY, CAPABILITIES_KEY]
+        .into_iter()
+        .filter(|k| !meta.contains_key(*k))
+        .collect();
     if !missing.is_empty() {
-        let message = format!("params._meta is missing the required envelope key(s): {}", missing.join(", "));
+        let message = format!(
+            "params._meta is missing the required envelope key(s): {}",
+            missing.join(", ")
+        );
         return Err(RpcError::new(INVALID_PARAMS, message, None));
     }
     let version = &meta[VERSION_KEY];
@@ -427,7 +537,9 @@ pub fn envelope(p: &Map<String, Value>, headers: Option<&dyn Fn(&str) -> Option<
         if let Some(key) = name_key {
             if let Some(body) = p.get(key).filter(|v| !v.is_null()) {
                 if header("mcp-name").map(Value::from).as_ref() != Some(body) {
-                    let message = format!("mcp-name header does not match the request body's '{key}' parameter");
+                    let message = format!(
+                        "mcp-name header does not match the request body's '{key}' parameter"
+                    );
                     return Err(RpcError::new(HEADER_MISMATCH, message, None));
                 }
             }
@@ -435,14 +547,27 @@ pub fn envelope(p: &Map<String, Value>, headers: Option<&dyn Fn(&str) -> Option<
     }
     match version {
         Value::String(v) if v == MODERN_VERSION => Ok(()),
-        Value::String(_) => Err(RpcError::unsupported("Unsupported protocol version", version.clone())),
-        _ => Err(RpcError::new(INVALID_PARAMS, "the protocol-version envelope value must be a string", None)),
+        Value::String(_) => Err(RpcError::unsupported(
+            "Unsupported protocol version",
+            version.clone(),
+        )),
+        _ => Err(RpcError::new(
+            INVALID_PARAMS,
+            "the protocol-version envelope value must be a string",
+            None,
+        )),
     }
 }
 
 impl Connection {
-    pub fn handle_http_modern(&mut self, value: &Value, header: &dyn Fn(&str) -> Option<String>) -> Option<(Value, Result<Value, RpcError>)> {
-        let Message::Request { id, method, params } = parse(value)? else { return None };
+    pub fn handle_http_modern(
+        &mut self,
+        value: &Value,
+        header: Headers,
+    ) -> Option<(Value, Result<Value, RpcError>)> {
+        let Message::Request { id, method, params } = parse(value)? else {
+            return None;
+        };
         let p = params.clone().unwrap_or_default();
         if let Err(e) = envelope(&p, Some(header), &method) {
             return Some((id, Err(e)));

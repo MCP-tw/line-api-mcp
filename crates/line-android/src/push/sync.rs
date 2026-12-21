@@ -2,7 +2,10 @@ use indexmap::IndexMap;
 use line_core::thrift::ThriftValue;
 use serde_json::{json, Map, Value};
 
-use super::raw::{field, field_text, int, is_struct, items, json_truthy, mid_structs, py_int, strings, text, truthy};
+use super::raw::{
+    field, field_text, int, is_struct, items, json_truthy, mid_structs, py_int, strings, text,
+    truthy,
+};
 use super::{Account, Error, GroupSync, Result, Talk};
 use crate::structs::convert_struct;
 use crate::transport::{self, NativeError};
@@ -19,8 +22,14 @@ const SIZE_KEYS: [(&str, &str); 5] = [
     ("getChats", "limit.sync.groups"),
     ("getRoomsV2", "limit.sync.groups"),
     ("getContactsV3", "limit.sync.contacts"),
-    ("getTargetProfiles", "function.limit.sync.relation.targetprofiles"),
-    ("getContactCalendarEvents", "function.limit.sync.relation.contactcalendarevents"),
+    (
+        "getTargetProfiles",
+        "function.limit.sync.relation.targetprofiles",
+    ),
+    (
+        "getContactCalendarEvents",
+        "function.limit.sync.relation.contactcalendarevents",
+    ),
 ];
 
 fn native(e: &Error) -> Option<&NativeError> {
@@ -35,37 +44,57 @@ pub fn native_code(e: &Error) -> Option<i64> {
 }
 
 pub fn talk_limit(e: &Error) -> i64 {
-    let Some(raw) = native(e).and_then(|n| n.raw.as_ref()) else { return -1 };
+    let Some(raw) = native(e).and_then(|n| n.raw.as_ref()) else {
+        return -1;
+    };
     let raw = ThriftValue::Struct(raw.clone());
     if field(&raw, 1).and_then(int) != Some(INVALID_LENGTH) {
         return -1;
     }
-    let Some(ThriftValue::Map(_, _, entries)) = field(&raw, 3) else { return -1 };
+    let Some(ThriftValue::Map(_, _, entries)) = field(&raw, 3) else {
+        return -1;
+    };
     entries
         .iter()
         .find(|(k, _)| text(k).as_deref() == Some("LIMIT"))
-        .map_or(-1, |(_, v)| text(v).as_deref().and_then(py_int).unwrap_or(-1))
+        .map_or(-1, |(_, v)| {
+            text(v).as_deref().and_then(py_int).unwrap_or(-1)
+        })
 }
 
 pub fn relation_max_size(e: &Error) -> i64 {
     match native(e) {
-        Some(NativeError { result_field: Some(4), raw: Some(raw), .. }) => {
-            field(&ThriftValue::Struct(raw.clone()), 1).and_then(int).unwrap_or(0)
-        }
+        Some(NativeError {
+            result_field: Some(4),
+            raw: Some(raw),
+            ..
+        }) => field(&ThriftValue::Struct(raw.clone()), 1)
+            .and_then(int)
+            .unwrap_or(0),
         _ => 0,
     }
 }
 
 pub fn contact_from_v3(entry: &ThriftValue) -> Map<String, Value> {
     let empty = ThriftValue::Struct(Vec::new());
-    let struct_or_empty = |v: Option<&ThriftValue>| if is_struct(v) { v.unwrap().clone() } else { empty.clone() };
+    let struct_or_empty = |v: Option<&ThriftValue>| {
+        if is_struct(v) {
+            v.unwrap().clone()
+        } else {
+            empty.clone()
+        }
+    };
     let profile = struct_or_empty(field(entry, 3));
     let status = match field(&profile, 4) {
         Some(s @ ThriftValue::Struct(_)) => field_text(s, 1),
         other => other.and_then(text),
     };
     let friend = struct_or_empty(field(entry, 4));
-    let detail = struct_or_empty(field(&friend, 1).filter(|v| truthy(Some(v))).or_else(|| field(&friend, 2)));
+    let detail = struct_or_empty(
+        field(&friend, 1)
+            .filter(|v| truthy(Some(v)))
+            .or_else(|| field(&friend, 2)),
+    );
     let block = struct_or_empty(field(entry, 5));
     let user_type = field(entry, 2).and_then(int);
     let present = |v: &ThriftValue, id| field(v, id).is_some();
@@ -77,14 +106,31 @@ pub fn contact_from_v3(entry: &ThriftValue) -> Map<String, Value> {
     };
     put("mid", field_text(entry, 1).map(Value::from));
     put("displayName", field_text(&profile, 2).map(Value::from));
-    put("displayNameOverridden", field_text(&detail, 3).filter(|s| !s.is_empty()).map(Value::from));
-    put("statusMessage", status.filter(|s| !s.is_empty()).map(Value::from));
+    put(
+        "displayNameOverridden",
+        field_text(&detail, 3)
+            .filter(|s| !s.is_empty())
+            .map(Value::from),
+    );
+    put(
+        "statusMessage",
+        status.filter(|s| !s.is_empty()).map(Value::from),
+    );
     put("picturePath", field_text(&profile, 3).map(Value::from));
     put("pictureStatus", field_text(&profile, 9).map(Value::from));
     put("userType", user_type.map(Value::from));
-    put("capableBuddy", Some(Value::Bool(user_type == Some(USER_TYPE_BOT))));
-    put("isFriend", Some(Value::Bool(truthy(Some(&friend)) && !present(&friend, 3))));
-    put("isBlocked", Some(Value::Bool(truthy(Some(&block)) && !present(&block, 3))));
+    put(
+        "capableBuddy",
+        Some(Value::Bool(user_type == Some(USER_TYPE_BOT))),
+    );
+    put(
+        "isFriend",
+        Some(Value::Bool(truthy(Some(&friend)) && !present(&friend, 3))),
+    );
+    put(
+        "isBlocked",
+        Some(Value::Bool(truthy(Some(&block)) && !present(&block, 3))),
+    );
     put("favoriteTime", field(&detail, 4).map(super::raw::to_json));
     put("hidden", field(&detail, 6).map(super::raw::to_json));
     put("contactStatus", Some(Value::from(contact_status(entry))));
@@ -101,7 +147,11 @@ pub fn contact_status(entry: &ThriftValue) -> &'static str {
         if truthy(field(blocked, 3)) {
             return "DELETED_BLOCKED";
         }
-        return if is_friend { "BLOCKED" } else { "BLOCKED_RECOMMENDED" };
+        return if is_friend {
+            "BLOCKED"
+        } else {
+            "BLOCKED_RECOMMENDED"
+        };
     }
     if is_friend {
         "FRIEND"
@@ -136,9 +186,14 @@ impl<T: Talk> Account<T> {
         let size = match self.bulk_size(method).filter(|&s| s > 0) {
             Some(s) => s,
             None => {
-                let key = SIZE_KEYS.iter().find(|(m, _)| *m == method).map(|(_, k)| *k);
+                let key = SIZE_KEYS
+                    .iter()
+                    .find(|(m, _)| *m == method)
+                    .map(|(_, k)| *k);
                 let config = self.config()?;
-                key.and_then(|k| config.current().get(k)).and_then(|v| py_int(v)).unwrap_or(RELATION_CHUNK)
+                key.and_then(|k| config.current().get(k))
+                    .and_then(|v| py_int(v))
+                    .unwrap_or(RELATION_CHUNK)
             }
         };
         let mut run = |size: i64| -> Result<Option<Error>> {
@@ -163,13 +218,19 @@ impl<T: Talk> Account<T> {
 
     pub fn get_profile(&self, sync_reason: i32) -> Result<Option<Map<String, Value>>> {
         let res = self.call("getProfile", &[(1, ThriftValue::I32(sync_reason))])?;
-        Ok(res.map(|v| convert_struct(&v, "Profile")).and_then(|v| match v {
-            Value::Object(m) if !m.is_empty() => Some(m),
-            _ => None,
-        }))
+        Ok(res
+            .map(|v| convert_struct(&v, "Profile"))
+            .and_then(|v| match v {
+                Value::Object(m) if !m.is_empty() => Some(m),
+                _ => None,
+            }))
     }
 
-    pub fn get_contacts_v3(&self, mids: &[String], sync_reason: i32) -> Result<IndexMap<String, ThriftValue>> {
+    pub fn get_contacts_v3(
+        &self,
+        mids: &[String],
+        sync_reason: i32,
+    ) -> Result<IndexMap<String, ThriftValue>> {
         let mut out = IndexMap::new();
         for chunk in dedup(mids.iter().cloned()).chunks(CONTACTS_BULK) {
             let req = vec![
@@ -187,10 +248,16 @@ impl<T: Talk> Account<T> {
         Ok(out)
     }
 
-    fn store_contacts(&self, requested: &[String], entries: &IndexMap<String, ThriftValue>) -> Result<()> {
+    fn store_contacts(
+        &self,
+        requested: &[String],
+        entries: &IndexMap<String, ThriftValue>,
+    ) -> Result<()> {
         let local = self.local();
-        let got: Vec<(&str, Value)> =
-            entries.iter().map(|(m, e)| (m.as_str(), Value::Object(contact_from_v3(e)))).collect();
+        let got: Vec<(&str, Value)> = entries
+            .iter()
+            .map(|(m, e)| (m.as_str(), Value::Object(contact_from_v3(e))))
+            .collect();
         if !got.is_empty() {
             local.put_many("contacts", got.iter().map(|(m, c)| (*m, c)))?;
         }
@@ -210,7 +277,10 @@ impl<T: Talk> Account<T> {
     }
 
     pub fn sync_contacts(&self, mids: &[String], sync_reason: i32) -> Result<()> {
-        let mids: Vec<String> = dedup(mids.iter().cloned()).into_iter().filter(|m| *m != self.mid).collect();
+        let mids: Vec<String> = dedup(mids.iter().cloned())
+            .into_iter()
+            .filter(|m| *m != self.mid)
+            .collect();
         self.bulk_one_retry(
             "getContactsV3",
             &mids,
@@ -221,7 +291,10 @@ impl<T: Talk> Account<T> {
 
     pub fn missing_contacts(&self, mids: &[String], sync_reason: i32) -> Result<()> {
         let stored = self.local().section("contacts")?;
-        let need: Vec<String> = dedup(mids.iter().cloned()).into_iter().filter(|m| !stored.contains_key(m)).collect();
+        let need: Vec<String> = dedup(mids.iter().cloned())
+            .into_iter()
+            .filter(|m| !stored.contains_key(m))
+            .collect();
         if need.is_empty() {
             return Ok(());
         }
@@ -256,7 +329,11 @@ impl<T: Talk> Account<T> {
                 Some(Value::Object(c)) if !c.is_empty() => c.clone(),
                 _ => Map::from_iter([("mid".to_string(), json!(m))]),
             };
-            for (k, v) in [("displayName", get(2).and_then(text)), ("picturePath", get(3).and_then(text)), ("statusMessage", status)] {
+            for (k, v) in [
+                ("displayName", get(2).and_then(text)),
+                ("picturePath", get(3).and_then(text)),
+                ("statusMessage", status),
+            ] {
                 if let Some(v) = v {
                     c.insert(k.into(), v.into());
                 }
@@ -269,34 +346,51 @@ impl<T: Talk> Account<T> {
         Ok(())
     }
 
-    pub fn sync_group(&self, chat_mid: &str, sync_reason: i32, inviter: Option<&str>) -> Result<GroupSync> {
+    pub fn sync_group(
+        &self,
+        chat_mid: &str,
+        sync_reason: i32,
+        inviter: Option<&str>,
+    ) -> Result<GroupSync> {
         let request = ThriftValue::Struct(vec![
             (1, strings(&[chat_mid])),
             (2, ThriftValue::Bool(true)),
             (3, ThriftValue::Bool(true)),
         ]);
         let local = self.local();
-        let res = match self.call("getChats", &[(1, request), (2, ThriftValue::I32(sync_reason))]) {
+        let res = match self.call(
+            "getChats",
+            &[(1, request), (2, ThriftValue::I32(sync_reason))],
+        ) {
             Err(e) if matches!(native_code(&e), Some(INVALID_MID | NOT_A_MEMBER)) => {
                 local.put("groups", chat_mid, None)?;
                 return Ok(GroupSync::Deleted);
             }
             other => other?,
         };
-        let chats = res.map(|r| convert_struct(&r, "GetChatsResponse")).unwrap_or(Value::Null);
+        let chats = res
+            .map(|r| convert_struct(&r, "GetChatsResponse"))
+            .unwrap_or(Value::Null);
         let chat = chats
             .get("chats")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
             .rfind(|c| c.get("chatMid").and_then(Value::as_str) == Some(chat_mid));
-        let extra = chat.and_then(|c| c.get("extra")).and_then(|e| e.get("groupExtra")).filter(|g| g.is_object());
+        let extra = chat
+            .and_then(|c| c.get("extra"))
+            .and_then(|e| e.get("groupExtra"))
+            .filter(|g| g.is_object());
         let (Some(chat), Some(extra)) = (chat, extra) else {
             let msg = format!("{chat_mid}: no groupExtra in the answer");
             return Err(transport::Error::Native(NativeError::new("getChats", None, msg)).into());
         };
         let keys = |k: &str| -> Vec<String> {
-            extra.get(k).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default()
+            extra
+                .get(k)
+                .and_then(Value::as_object)
+                .map(|m| m.keys().cloned().collect())
+                .unwrap_or_default()
         };
         let (members, invitees) = (keys("memberMids"), keys("inviteeMids"));
         let is_member = members.contains(&self.mid);
@@ -304,10 +398,18 @@ impl<T: Talk> Account<T> {
             local.put("groups", chat_mid, None)?;
             return Ok(GroupSync::Deleted);
         }
-        let wanted: Vec<String> = members.iter().chain(&invitees).cloned().chain(inviter.map(String::from)).collect();
+        let wanted: Vec<String> = members
+            .iter()
+            .chain(&invitees)
+            .cloned()
+            .chain(inviter.map(String::from))
+            .collect();
         self.missing_contacts(&wanted, sync_reason)?;
         let mut rec = chat.as_object().cloned().unwrap_or_default();
-        rec.insert("_membership".into(), json!(if is_member { "MEMBER" } else { "INVITED" }));
+        rec.insert(
+            "_membership".into(),
+            json!(if is_member { "MEMBER" } else { "INVITED" }),
+        );
         if let Some(inviter) = inviter {
             rec.insert("_creator".into(), json!(inviter));
         }
@@ -317,7 +419,9 @@ impl<T: Talk> Account<T> {
 
     pub fn get_room(&self, room_mid: &str) -> Result<Option<ThriftValue>> {
         let res = match self.call("getRoomsV2", &[(2, strings(&[room_mid]))]) {
-            Err(e) if matches!(native_code(&e), Some(INVALID_MID | NOT_A_MEMBER)) => return Ok(None),
+            Err(e) if matches!(native_code(&e), Some(INVALID_MID | NOT_A_MEMBER)) => {
+                return Ok(None)
+            }
             other => other?,
         };
         Ok(items(res.as_ref())
@@ -328,7 +432,10 @@ impl<T: Talk> Account<T> {
 
     pub fn store_room(&self, room: &ThriftValue) -> Result<String> {
         let rid = field_text(room, 1).unwrap_or_default();
-        let members: Vec<Value> = items(field(room, 40)).iter().map(|m| text(m).map_or(Value::Null, Value::from)).collect();
+        let members: Vec<Value> = items(field(room, 40))
+            .iter()
+            .map(|m| text(m).map_or(Value::Null, Value::from))
+            .collect();
         let rec = json!({"mid": rid, "memberMids": members, "notificationDisabled": truthy(field(room, 31))});
         self.local().put("rooms", &rid, Some(&rec))?;
         Ok(rid)
@@ -345,14 +452,26 @@ impl<T: Talk> Account<T> {
             &ids,
             |chunk| {
                 let res = self.call("getRoomsV2", &[(2, strings(chunk))])?;
-                rooms.extend(items(res.as_ref()).iter().filter(|r| is_struct(Some(r))).cloned());
+                rooms.extend(
+                    items(res.as_ref())
+                        .iter()
+                        .filter(|r| is_struct(Some(r)))
+                        .cloned(),
+                );
                 Ok(())
             },
             talk_limit,
         )?;
         let stored = self.local().section("contacts")?;
-        let members = dedup(rooms.iter().flat_map(|r| items(field(r, 40)).iter().filter_map(text)));
-        let missing: Vec<String> = members.into_iter().filter(|m| !stored.contains_key(m)).collect();
+        let members = dedup(
+            rooms
+                .iter()
+                .flat_map(|r| items(field(r, 40)).iter().filter_map(text)),
+        );
+        let missing: Vec<String> = members
+            .into_iter()
+            .filter(|m| !stored.contains_key(m))
+            .collect();
         if !missing.is_empty() {
             self.sync_contacts(&missing, sync_reason)?;
         }
@@ -369,7 +488,9 @@ impl<T: Talk> Account<T> {
 
     pub fn get_settings(&self, sync_reason: i32) -> Result<()> {
         let res = self.call("getSettings", &[(1, ThriftValue::I32(sync_reason))])?;
-        let enabled = res.as_ref().is_some_and(|r| truthy(field(r, E2EE_ENABLE_FIELD)));
+        let enabled = res
+            .as_ref()
+            .is_some_and(|r| truthy(field(r, E2EE_ENABLE_FIELD)));
         self.config()?.set_e2ee_enable(enabled)?;
         Ok(())
     }
@@ -378,10 +499,18 @@ impl<T: Talk> Account<T> {
         let mut out = indexmap::IndexSet::new();
         let mut token: Option<String> = None;
         loop {
-            let mut req: Vec<(i16, ThriftValue)> = token.take().map(|t| (1, ThriftValue::String(t))).into_iter().collect();
+            let mut req: Vec<(i16, ThriftValue)> = token
+                .take()
+                .map(|t| (1, ThriftValue::String(t)))
+                .into_iter()
+                .collect();
             req.push((2, ThriftValue::I32(field2)));
             let res = self.relation(method, req)?;
-            out.extend(items(res.as_ref().and_then(|r| field(r, 1))).iter().map(|m| text(m).unwrap_or_default()));
+            out.extend(
+                items(res.as_ref().and_then(|r| field(r, 1)))
+                    .iter()
+                    .map(|m| text(m).unwrap_or_default()),
+            );
             match res.as_ref().and_then(|r| field(r, 2)) {
                 Some(t) => token = Some(text(t).unwrap_or_default()),
                 None => return Ok(out.into_iter().collect()),
@@ -391,39 +520,83 @@ impl<T: Talk> Account<T> {
 
     pub fn contacts_for_members(&self, mids: &[String], sync_reason: i32) -> Result<()> {
         let stored = self.local().section("contacts")?;
-        let (known, missing): (Vec<String>, Vec<String>) =
-            dedup(mids.iter().cloned()).into_iter().partition(|m| stored.contains_key(m));
+        let (known, missing): (Vec<String>, Vec<String>) = dedup(mids.iter().cloned())
+            .into_iter()
+            .partition(|m| stored.contains_key(m));
         if !missing.is_empty() {
             self.sync_contacts(&missing, sync_reason)?;
         }
         let known: Vec<String> = known.into_iter().filter(|m| *m != self.mid).collect();
-        self.bulk_one_retry("getTargetProfiles", &known, |chunk| self.target_profiles(chunk, sync_reason), relation_max_size)
+        self.bulk_one_retry(
+            "getTargetProfiles",
+            &known,
+            |chunk| self.target_profiles(chunk, sync_reason),
+            relation_max_size,
+        )
     }
 
     pub fn sync_groups(&self, mids: &[String], sync_reason: i32) -> Result<()> {
         let mids = dedup(mids.iter().cloned());
         let mut returned = std::collections::HashSet::new();
-        self.bulk_one_retry("getChats", &mids, |chunk| self.get_chats(chunk, sync_reason, &mut returned), talk_limit)?;
+        self.bulk_one_retry(
+            "getChats",
+            &mids,
+            |chunk| self.get_chats(chunk, sync_reason, &mut returned),
+            talk_limit,
+        )?;
         let groups = self.local().section("groups")?;
-        for m in mids.iter().filter(|m| !returned.contains(*m) && groups.contains_key(*m)) {
+        for m in mids
+            .iter()
+            .filter(|m| !returned.contains(*m) && groups.contains_key(*m))
+        {
             self.local().put("groups", m, None)?;
         }
         Ok(())
     }
 
-    fn get_chats(&self, chunk: &[String], sync_reason: i32, returned: &mut std::collections::HashSet<String>) -> Result<()> {
-        let request =
-            ThriftValue::Struct(vec![(1, strings(chunk)), (2, ThriftValue::Bool(true)), (3, ThriftValue::Bool(true))]);
-        let res = self.call("getChats", &[(1, request), (2, ThriftValue::I32(sync_reason))])?;
-        let res = res.map(|r| convert_struct(&r, "GetChatsResponse")).unwrap_or(Value::Null);
-        for chat in res.get("chats").and_then(Value::as_array).into_iter().flatten() {
-            let Some(extra) = chat.get("extra").and_then(|e| e.get("groupExtra")).filter(|g| g.is_object()) else {
+    fn get_chats(
+        &self,
+        chunk: &[String],
+        sync_reason: i32,
+        returned: &mut std::collections::HashSet<String>,
+    ) -> Result<()> {
+        let request = ThriftValue::Struct(vec![
+            (1, strings(chunk)),
+            (2, ThriftValue::Bool(true)),
+            (3, ThriftValue::Bool(true)),
+        ]);
+        let res = self.call(
+            "getChats",
+            &[(1, request), (2, ThriftValue::I32(sync_reason))],
+        )?;
+        let res = res
+            .map(|r| convert_struct(&r, "GetChatsResponse"))
+            .unwrap_or(Value::Null);
+        for chat in res
+            .get("chats")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let Some(extra) = chat
+                .get("extra")
+                .and_then(|e| e.get("groupExtra"))
+                .filter(|g| g.is_object())
+            else {
                 continue;
             };
-            let gid = chat.get("chatMid").and_then(Value::as_str).unwrap_or_default().to_string();
+            let gid = chat
+                .get("chatMid")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
             returned.insert(gid.clone());
             let keys = |k: &str| -> Vec<String> {
-                extra.get(k).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default()
+                extra
+                    .get(k)
+                    .and_then(Value::as_object)
+                    .map(|m| m.keys().cloned().collect())
+                    .unwrap_or_default()
             };
             let (members, invitees) = (keys("memberMids"), keys("inviteeMids"));
             let everyone: Vec<String> = members.iter().chain(&invitees).cloned().collect();

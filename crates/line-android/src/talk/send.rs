@@ -29,7 +29,8 @@ const CONTENT_TEXT: i32 = 0;
 const CONTENT_IMAGE: i32 = 1;
 const CONTENT_STICKER: i32 = 7;
 
-const ENCRYPTION_REQUIRED: &str = "this message carries media key material and could not be encrypted \
+const ENCRYPTION_REQUIRED: &str =
+    "this message carries media key material and could not be encrypted \
 (E2EE off, or the chat does not allow this content type); not sent";
 
 #[derive(Debug, Clone, Default)]
@@ -47,7 +48,11 @@ pub struct Outgoing {
 
 impl Outgoing {
     pub fn text(to: &str, text: &str) -> Self {
-        Self { to: to.into(), text: Some(text.into()), ..Self::default() }
+        Self {
+            to: to.into(),
+            text: Some(text.into()),
+            ..Self::default()
+        }
     }
 }
 
@@ -72,13 +77,21 @@ pub(super) fn is_square(chat: &str) -> bool {
 }
 
 fn string_map(meta: Option<&Value>) -> Option<BTreeMap<String, String>> {
-    meta.and_then(Value::as_object)
-        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string())).collect())
+    meta.and_then(Value::as_object).map(|m| {
+        m.iter()
+            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string()))
+            .collect()
+    })
 }
 
 fn chunk_bytes(v: &Value) -> Vec<u8> {
     v.as_array()
-        .map(|a| a.iter().filter_map(Value::as_u64).map(|b| b as u8).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_u64)
+                .map(|b| b as u8)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -91,11 +104,17 @@ pub(super) fn message_fields(msg: &Value) -> Vec<(i16, ThriftValue)> {
                 13 => ThriftValue::Map(
                     CompactType::Binary,
                     CompactType::Binary,
-                    v.as_object()?.iter().map(|(k, x)| (s(k.as_str()), s(py_str(x)))).collect(),
+                    v.as_object()?
+                        .iter()
+                        .map(|(k, x)| (s(k.as_str()), s(py_str(x))))
+                        .collect(),
                 ),
                 15 if key == "chunks" => ThriftValue::List(
                     CompactType::Binary,
-                    v.as_array()?.iter().map(|c| ThriftValue::Binary(chunk_bytes(c))).collect(),
+                    v.as_array()?
+                        .iter()
+                        .map(|c| ThriftValue::Binary(chunk_bytes(c)))
+                        .collect(),
                 ),
                 15 => ThriftValue::List(CompactType::Struct, Vec::new()),
                 2 => ThriftValue::Bool(truthy(v)),
@@ -121,7 +140,9 @@ impl Talk {
     pub fn send_mute_metadata(&self) -> Map<String, Value> {
         let config = self.session.config();
         let mut meta = Map::new();
-        if config.flag("function.premium.common.service") && config.flag("function.premium.common.mute_message") {
+        if config.flag("function.premium.common.service")
+            && config.flag("function.premium.common.mute_message")
+        {
             meta.insert("PREMIUM_MUTE_MESSAGE".into(), "false".into());
         }
         meta.insert("NOTIFICATION_DISABLED".into(), "null".into());
@@ -129,22 +150,38 @@ impl Talk {
     }
 
     pub fn file_extension_whitelist(&self) -> String {
-        self.session.config().current().get("function.file.extension.whitelist").cloned().unwrap_or_default()
+        self.session
+            .config()
+            .current()
+            .get("function.file.extension.whitelist")
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn video_transcoding_policy(&self) -> Option<String> {
-        self.session.config().current().get("function.video.transcoding.policy").cloned()
+        self.session
+            .config()
+            .current()
+            .get("function.video.transcoding.policy")
+            .cloned()
     }
 
     pub fn media_message_flow(&self, chat: &str, content_type: i32) -> Result<i64> {
-        let key = FLOW_KEYS.iter().find(|(ct, _)| *ct == content_type).map(|(_, k)| *k);
-        if !key.is_some_and(|k| self.session.config().flag(k)) || !chat.starts_with(['u', 'c', 'r']) {
+        let key = FLOW_KEYS
+            .iter()
+            .find(|(ct, _)| *ct == content_type)
+            .map(|(_, k)| *k);
+        if !key.is_some_and(|k| self.session.config().flag(k)) || !chat.starts_with(['u', 'c', 'r'])
+        {
             return Ok(1);
         }
         let now = self.now_ms();
         let cached = self.session.config().media_flow(chat, Some(now))?;
         if let Some(row) = cached {
-            return Ok(row.for_content_type(content_type).filter(|&v| v != 0).unwrap_or(1));
+            return Ok(row
+                .for_content_type(content_type)
+                .filter(|&v| v != 0)
+                .unwrap_or(1));
         }
         let answer = self.session.call(
             "determineMediaMessageFlow",
@@ -155,7 +192,8 @@ impl Talk {
             Ok(None) => {
                 self.session.config().delete_media_flow(chat)?;
                 return Err(Error::MediaFlow(
-                    "determineMediaMessageFlow returned nothing; the app fails the message here".into(),
+                    "determineMediaMessageFlow returned nothing; the app fails the message here"
+                        .into(),
                 ));
             }
             Err(e) if e.is_request_failure() => {
@@ -197,9 +235,9 @@ function.e2ee == \"Y\" are both needed"
         }
         Ok(match e2ee.chat_state(chat) {
             Some(None) => Some("the chat negotiated as not encrypted".into()),
-            Some(Some(info)) if !info.allowed_types.contains(&content_type) => {
-                Some(format!("the chat's E2EE negotiation does not allow content type {content_type}"))
-            }
+            Some(Some(info)) if !info.allowed_types.contains(&content_type) => Some(format!(
+                "the chat's E2EE negotiation does not allow content type {content_type}"
+            )),
             _ => None,
         })
     }
@@ -274,7 +312,11 @@ function.e2ee == \"Y\" are both needed"
         let mut force = false;
         let mut last_error: Option<Error> = None;
         for attempt in 1..=MAX_ATTEMPTS {
-            let e2ee = if out.plain || !self.e2ee_send_enabled()? { None } else { self.e2ee() };
+            let e2ee = if out.plain || !self.e2ee_send_enabled()? {
+                None
+            } else {
+                self.e2ee()
+            };
             let sent_msg = match e2ee {
                 Some(mut e2ee) => {
                     if force {
@@ -286,9 +328,13 @@ function.e2ee == \"Y\" are both needed"
             };
             let encrypted = sent_msg != msg;
             if out.require_encrypted && !encrypted {
-                return Err(last_error.unwrap_or_else(|| Error::EncryptionRequired(ENCRYPTION_REQUIRED.into())));
+                return Err(last_error
+                    .unwrap_or_else(|| Error::EncryptionRequired(ENCRYPTION_REQUIRED.into())));
             }
-            let entry = self.inflight.as_ref().map(|i| i.register(self.mid(), seq, to));
+            let entry = self
+                .inflight
+                .as_ref()
+                .map(|i| i.register(self.mid(), seq, to));
             let sent = match self.send_routed(seq, &sent_msg) {
                 Ok(sent) => sent,
                 Err(e) => {
@@ -301,7 +347,9 @@ function.e2ee == \"Y\" are both needed"
                     if matches!(code, Some(RETRY_PLAIN | REFRESH_MEDIA_FLOW)) {
                         self.session.config().delete_media_flow(to)?;
                     }
-                    if code == Some(REFRESH_MEDIA_FLOW) && MEDIA_CONTENT_TYPES.contains(&out.content_type) {
+                    if code == Some(REFRESH_MEDIA_FLOW)
+                        && MEDIA_CONTENT_TYPES.contains(&out.content_type)
+                    {
                         return Err(e);
                     }
                     if attempt >= MAX_ATTEMPTS || out.plain {
@@ -322,9 +370,13 @@ function.e2ee == \"Y\" are both needed"
                 _ => None,
             };
             match decision {
-                Some(SendOutcome::Resend { force: f, code }) if attempt < MAX_ATTEMPTS && !out.plain => {
+                Some(SendOutcome::Resend { force: f, code })
+                    if attempt < MAX_ATTEMPTS && !out.plain =>
+                {
                     force = f;
-                    last_error = Some(NativeError::new("sendMessage", code, "FAILED_SEND_MESSAGE (op 54)").into());
+                    last_error = Some(
+                        NativeError::new("sendMessage", code, "FAILED_SEND_MESSAGE (op 54)").into(),
+                    );
                     continue;
                 }
                 Some(SendOutcome::Resend { code, .. } | SendOutcome::Failed { code }) => {
@@ -407,7 +459,9 @@ function.e2ee == \"Y\" are both needed"
                 Ok(Some(false))
             }
             RECREATE_GROUP_KEY => {
-                let Some(mut e2ee) = self.e2ee() else { return Ok(None) };
+                let Some(mut e2ee) = self.e2ee() else {
+                    return Ok(None);
+                };
                 match e2ee.register_group_key(&*self.session, to) {
                     Ok(_) => Ok(Some(false)),
                     Err(E2eeError::OwnKeyMissing(_)) => {
@@ -434,12 +488,24 @@ function.e2ee == \"Y\" are both needed"
         let to = out["to"].as_str().unwrap_or_default();
         let compact_seq = seq as i32;
         let body = if kind == i32::from(compact::TEXT_V2) {
-            let text = out["text"].as_str().ok_or_else(|| CompactError::Invalid("TEXT_V2 needs a text".into()))?;
-            Some((compact::PATH_PLAIN, compact::text_v2_body(compact_seq, to, text, meta.as_ref())?))
-        } else if kind == i32::from(compact::E2EE_TEXT_V1) || kind == i32::from(compact::E2EE_LOCATION_V1) {
-            let chunks: Vec<Vec<u8>> =
-                out["chunks"].as_array().map(|a| a.iter().map(chunk_bytes).collect()).unwrap_or_default();
-            Some((compact::PATH_E2EE, compact::e2ee_body(kind as u8, compact_seq, to, meta.as_ref(), &chunks)?))
+            let text = out["text"]
+                .as_str()
+                .ok_or_else(|| CompactError::Invalid("TEXT_V2 needs a text".into()))?;
+            Some((
+                compact::PATH_PLAIN,
+                compact::text_v2_body(compact_seq, to, text, meta.as_ref())?,
+            ))
+        } else if kind == i32::from(compact::E2EE_TEXT_V1)
+            || kind == i32::from(compact::E2EE_LOCATION_V1)
+        {
+            let chunks: Vec<Vec<u8>> = out["chunks"]
+                .as_array()
+                .map(|a| a.iter().map(chunk_bytes).collect())
+                .unwrap_or_default();
+            Some((
+                compact::PATH_E2EE,
+                compact::e2ee_body(kind as u8, compact_seq, to, meta.as_ref(), &chunks)?,
+            ))
         } else {
             None
         };
@@ -455,21 +521,35 @@ function.e2ee == \"Y\" are both needed"
             (2, ThriftValue::Struct(message_fields(out))),
         ];
         let res = self.session.call("sendMessage", &params)?;
-        let message = res.map(|v| convert_struct(&v, "Message")).unwrap_or(Value::Null);
+        let message = res
+            .map(|v| convert_struct(&v, "Message"))
+            .unwrap_or(Value::Null);
         let mut sent = Map::new();
         for key in ["id", "createdTime"] {
             if let Some(v) = message.get(key) {
                 sent.insert(key.into(), v.clone());
             }
         }
-        if let Some(meta) = message.get("contentMetadata").and_then(Value::as_object).filter(|m| !m.is_empty()) {
-            let meta: Map<String, Value> = meta.iter().map(|(k, v)| (k.clone(), Value::from(py_str(v)))).collect();
+        if let Some(meta) = message
+            .get("contentMetadata")
+            .and_then(Value::as_object)
+            .filter(|m| !m.is_empty())
+        {
+            let meta: Map<String, Value> = meta
+                .iter()
+                .map(|(k, v)| (k.clone(), Value::from(py_str(v))))
+                .collect();
             sent.insert("responseContentMetadata".into(), meta.into());
         }
         Ok(sent)
     }
 
-    pub fn send_sticker(&self, chat: &str, meta: Map<String, Value>, reply_to: Option<&str>) -> Result<Value> {
+    pub fn send_sticker(
+        &self,
+        chat: &str,
+        meta: Map<String, Value>,
+        reply_to: Option<&str>,
+    ) -> Result<Value> {
         if is_square(chat) {
             return Err(LineError::new("stickers are not sent to Square chats").into());
         }
@@ -493,10 +573,19 @@ function.e2ee == \"Y\" are both needed"
 
     pub fn forward_message(&self, from_chat: &str, message: &Value, to: &str) -> Result<Value> {
         if is_square(from_chat) || is_square(to) {
-            return Err(LineError::new("forwarding to or from Square chats is not supported").into());
+            return Err(
+                LineError::new("forwarding to or from Square chats is not supported").into(),
+            );
         }
-        let ct = message.get("contentType").and_then(Value::as_i64).unwrap_or(0);
-        let src_id = message.get("id").filter(|v| truthy(v)).map(py_str).unwrap_or_default();
+        let ct = message
+            .get("contentType")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let src_id = message
+            .get("id")
+            .filter(|v| truthy(v))
+            .map(py_str)
+            .unwrap_or_default();
         let valid = !src_id.is_empty()
             && src_id.chars().all(|c| c.is_ascii_digit())
             && !src_id.trim_start_matches('0').is_empty();
@@ -510,9 +599,15 @@ function.e2ee == \"Y\" are both needed"
         match ct {
             0 => {
                 let Some(text) = message.get("text").and_then(Value::as_str) else {
-                    return Err(LineError::new("cannot forward text message with empty/undecrypted text").into());
+                    return Err(LineError::new(
+                        "cannot forward text message with empty/undecrypted text",
+                    )
+                    .into());
                 };
-                let out = Outgoing { forward_from: Some(src_id.clone()), ..Outgoing::text(to, text) };
+                let out = Outgoing {
+                    forward_from: Some(src_id.clone()),
+                    ..Outgoing::text(to, text)
+                };
                 let res = self.send_message(&out).map_err(|e| match e {
                     Error::Compact(e) => LineError::new(e.to_string()).into(),
                     Error::Unsupported(m) => LineError::new(m).into(),
@@ -545,9 +640,14 @@ function.e2ee == \"Y\" are both needed"
                     Error::Unsupported(m) => LineError::new(m).into(),
                     e => e,
                 }),
-                None => Err(LineError::new(format!("forwarding content type {ct} is not supported")).into()),
+                None => Err(LineError::new(format!(
+                    "forwarding content type {ct} is not supported"
+                ))
+                .into()),
             },
-            _ => Err(LineError::new(format!("forwarding content type {ct} is not supported")).into()),
+            _ => {
+                Err(LineError::new(format!("forwarding content type {ct} is not supported")).into())
+            }
         }
     }
 

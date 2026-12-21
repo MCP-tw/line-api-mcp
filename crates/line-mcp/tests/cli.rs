@@ -34,7 +34,11 @@ fn binary(home: &TempDir, args: &[&str], env: &[(&str, &str)]) -> Process {
 fn arguments() {
     assert_eq!(
         parse(PROG, &args(&[]), &none),
-        Ok(Command::Serve { transport: "stdio".into(), host: "127.0.0.1".into(), port: 8765 })
+        Ok(Command::Serve {
+            transport: "stdio".into(),
+            host: "127.0.0.1".into(),
+            port: 8765
+        })
     );
     let env = |k: &str| match k {
         "LINE_MCP_TRANSPORT" => Some("sse".into()),
@@ -43,14 +47,28 @@ fn arguments() {
     };
     assert_eq!(
         parse(PROG, &args(&["--host", "0.0.0.0"]), &env),
-        Ok(Command::Serve { transport: "sse".into(), host: "0.0.0.0".into(), port: 9000 })
+        Ok(Command::Serve {
+            transport: "sse".into(),
+            host: "0.0.0.0".into(),
+            port: 9000
+        })
     );
     assert_eq!(
         parse(PROG, &args(&["--transport=http", "--port", "1"]), &env),
-        Ok(Command::Serve { transport: "http".into(), host: "127.0.0.1".into(), port: 1 })
+        Ok(Command::Serve {
+            transport: "http".into(),
+            host: "127.0.0.1".into(),
+            port: 1
+        })
     );
-    assert_eq!(parse(PROG, &args(&["--watch", "42"]), &none), Ok(Command::Watch { claude_pid: 42 }));
-    assert!(matches!(parse(PROG, &args(&["-h"]), &none), Ok(Command::Help(_))));
+    assert_eq!(
+        parse(PROG, &args(&["--watch", "42"]), &none),
+        Ok(Command::Watch { claude_pid: 42 })
+    );
+    assert!(matches!(
+        parse(PROG, &args(&["-h"]), &none),
+        Ok(Command::Help(_))
+    ));
 }
 
 #[test]
@@ -59,7 +77,10 @@ fn errors() {
     let ws = |k: &str| (k == "LINE_MCP_TRANSPORT").then(|| "ws".to_string());
     for (got, want) in [
         (parse(PROG, &args(&[]), &ws), &fx["bad_transport_env"]),
-        (parse(PROG, &args(&["--transport", "ws"]), &none), &fx["bad_transport_arg"]),
+        (
+            parse(PROG, &args(&["--transport", "ws"]), &none),
+            &fx["bad_transport_arg"],
+        ),
     ] {
         let e = got.unwrap_err();
         assert_eq!(e.code, want["code"]);
@@ -71,9 +92,18 @@ fn errors() {
 fn process() {
     let fx = fixture("mcp_http.json");
     let home = tempfile::tempdir().unwrap();
-    let out = binary(&home, &["--host", "0.0.0.0", "--transport", "sse"], &[("LINE_MCP_TOKEN", " ")]).output().unwrap();
+    let out = binary(
+        &home,
+        &["--host", "0.0.0.0", "--transport", "sse"],
+        &[("LINE_MCP_TOKEN", " ")],
+    )
+    .output()
+    .unwrap();
     assert_eq!(out.status.code(), Some(1));
-    assert_eq!(String::from_utf8_lossy(&out.stderr).trim(), fx["open_without_token"]["stderr"]);
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr).trim(),
+        fx["open_without_token"]["stderr"]
+    );
 
     let out = binary(&home, &["--transport", "ws"], &[]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
@@ -82,15 +112,33 @@ fn process() {
     assert_eq!(stderr.trim().lines().last(), want.lines().last());
 
     for (env, want) in [
-        (vec![("LINE_MCP_TRANSPORT", "http"), ("LINE_MCP_PORT", "0")], fx["banner"].as_str().unwrap().lines().next().unwrap()),
-        (vec![("LINE_MCP_TRANSPORT", "sse"), ("LINE_MCP_PORT", "0"), ("LINE_MCP_TOKEN", "s3cret")], "LINE MCP server: http://127.0.0.1:<port>/sse (token required)"),
+        (
+            vec![("LINE_MCP_TRANSPORT", "http"), ("LINE_MCP_PORT", "0")],
+            fx["banner"].as_str().unwrap().lines().next().unwrap(),
+        ),
+        (
+            vec![
+                ("LINE_MCP_TRANSPORT", "sse"),
+                ("LINE_MCP_PORT", "0"),
+                ("LINE_MCP_TOKEN", "s3cret"),
+            ],
+            "LINE MCP server: http://127.0.0.1:<port>/sse (token required)",
+        ),
     ] {
         let mut child = binary(&home, &[], &env).spawn().unwrap();
         let mut line = String::new();
-        BufReader::new(child.stderr.take().unwrap()).read_line(&mut line).unwrap();
+        BufReader::new(child.stderr.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
         child.kill().unwrap();
         child.wait().unwrap();
-        let port: String = line.split(':').nth(3).unwrap().chars().take_while(char::is_ascii_digit).collect();
+        let port: String = line
+            .split(':')
+            .nth(3)
+            .unwrap()
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
         assert_eq!(line.trim().replace(&port, "<port>"), want);
     }
     assert!(!home.path().join(".line-client").exists());

@@ -28,13 +28,21 @@ pub struct Sessions {
 }
 
 fn normalize(sid: &str) -> Option<String> {
-    let hex: String = sid.trim_start_matches("urn:uuid:").chars().filter(|c| !matches!(c, '-' | '{' | '}')).collect();
+    let hex: String = sid
+        .trim_start_matches("urn:uuid:")
+        .chars()
+        .filter(|c| !matches!(c, '-' | '{' | '}'))
+        .collect();
     (hex.len() == 32 && hex.chars().all(|c| c.is_ascii_hexdigit())).then(|| hex.to_lowercase())
 }
 
 impl Sessions {
     pub fn new(server: Arc<Server>, security: Security) -> Self {
-        Self { server, security, sessions: Mutex::default() }
+        Self {
+            server,
+            security,
+            sessions: Mutex::default(),
+        }
     }
 
     fn sessions(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Session>>> {
@@ -46,12 +54,20 @@ impl Sessions {
             return refuse(&mut stream, refusal);
         }
         if req.method != "GET" {
-            let _ = respond(&mut stream, 405, &[("content-type", "text/plain; charset=utf-8")], b"Method Not Allowed");
+            let _ = respond(
+                &mut stream,
+                405,
+                &[("content-type", "text/plain; charset=utf-8")],
+                b"Method Not Allowed",
+            );
             return;
         }
         let sid = session_id();
         let (tx, rx) = channel();
-        let session = Arc::new(Session { replies: tx, connection: Mutex::new(Connection::new(self.server.clone(), Kind::Dual)) });
+        let session = Arc::new(Session {
+            replies: tx,
+            connection: Mutex::new(Connection::new(self.server.clone(), Kind::Dual)),
+        });
         self.sessions().insert(sid.clone(), session);
         let headers = [
             ("cache-control", "no-store"),
@@ -59,7 +75,11 @@ impl Sessions {
             ("content-type", "text/event-stream; charset=utf-8"),
         ];
         let mut ok = write_head(&mut stream, 200, &headers, None).is_ok()
-            && write!(stream, "event: endpoint\r\ndata: /messages/?session_id={sid}\r\n\r\n").is_ok()
+            && write!(
+                stream,
+                "event: endpoint\r\ndata: /messages/?session_id={sid}\r\n\r\n"
+            )
+            .is_ok()
             && stream.flush().is_ok();
         while ok {
             let frame = match rx.recv_timeout(PING) {
@@ -93,7 +113,11 @@ impl Sessions {
         }
         refuse(&mut stream, (202, "Accepted"));
         drop(stream);
-        let step = session.connection.lock().unwrap_or_else(|e| e.into_inner()).handle(&message);
+        let step = session
+            .connection
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .handle(&message);
         match step {
             Some(Step::Reply(reply)) => {
                 let _ = session.replies.send(reply);

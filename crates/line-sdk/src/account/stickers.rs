@@ -80,15 +80,22 @@ fn described(item: &mut Map<String, Value>, description: Option<String>) {
 impl Account {
     fn owned(&self, refresh: bool) -> Result<Vec<Package>> {
         let stickers = self.store().stickers();
-        let rows = if refresh { Vec::new() } else { stickers.owned(self.mid())? };
+        let rows = if refresh {
+            Vec::new()
+        } else {
+            stickers.owned(self.mid())?
+        };
         if !rows.is_empty() {
             return Ok(rows);
         }
         self.pacer.before_action();
-        let fetched = self.talk.get_owned_product_summaries().map_err(|e| match e.native() {
-            Some(n) => Error::line(format!("could not list the owned stickers: {n}")),
-            None => e.into(),
-        })?;
+        let fetched = self
+            .talk
+            .get_owned_product_summaries()
+            .map_err(|e| match e.native() {
+                Some(n) => Error::line(format!("could not list the owned stickers: {n}")),
+                None => e.into(),
+            })?;
         let packages: Vec<Package> = fetched
             .into_iter()
             .map(|p| Package {
@@ -109,11 +116,17 @@ impl Account {
 
     pub fn owned_package(&self, package_id: &str) -> Result<Package> {
         for refresh in [false, true] {
-            if let Some(p) = self.owned(refresh)?.into_iter().find(|p| p.package_id == package_id) {
+            if let Some(p) = self
+                .owned(refresh)?
+                .into_iter()
+                .find(|p| p.package_id == package_id)
+            {
                 return Ok(p);
             }
         }
-        Err(Error::Lookup(format!("package {package_id} is not among the owned stickers (line_list_owned_stickers)")))
+        Err(Error::Lookup(format!(
+            "package {package_id} is not among the owned stickers (line_list_owned_stickers)"
+        )))
     }
 
     fn description(&self, pkg: &str, sid: &str) -> Result<Option<String>> {
@@ -121,7 +134,11 @@ impl Account {
     }
 
     pub fn list_owned_stickers(&self, refresh: bool) -> Result<Value> {
-        let packages: Vec<Value> = self.owned(refresh)?.iter().map(|p| Value::Object(package_info(p))).collect();
+        let packages: Vec<Value> = self
+            .owned(refresh)?
+            .iter()
+            .map(|p| Value::Object(package_info(p)))
+            .collect();
         Ok(json!({"packages": packages}))
     }
 
@@ -132,7 +149,13 @@ impl Account {
         if ids.is_empty() {
             self.pacer.before_action();
             let config = self.session().rpc().config();
-            let info = cdn::fetch_product_info(&*self.cdn, config, &p.package_id, p.version.unwrap_or(0), &p.hash)?;
+            let info = cdn::fetch_product_info(
+                &*self.cdn,
+                config,
+                &p.package_id,
+                p.version.unwrap_or(0),
+                &p.hash,
+            )?;
             if info.stickers.is_empty() {
                 return Err(Error::Lookup("the package lists no stickers".into()));
             }
@@ -148,7 +171,12 @@ impl Account {
             .map(|sid| {
                 let mut item = Map::new();
                 item.insert("sticker_id".into(), sid.clone().into());
-                described(&mut item, descriptions.get(&(p.package_id.clone(), sid.clone())).cloned());
+                described(
+                    &mut item,
+                    descriptions
+                        .get(&(p.package_id.clone(), sid.clone()))
+                        .cloned(),
+                );
                 Value::Object(item)
             })
             .collect();
@@ -158,7 +186,9 @@ impl Account {
     }
 
     pub fn list_frequent_stickers(&self, limit: i64, days: Option<i64>) -> Result<Value> {
-        let since = days.filter(|d| *d != 0).map(|d| ((self.session().now() - d as f64 * DAY_SECONDS) * 1000.0) as i64);
+        let since = days
+            .filter(|d| *d != 0)
+            .map(|d| ((self.session().now() - d as f64 * DAY_SECONDS) * 1000.0) as i64);
         let rows = self.db().own_sticker_usage(limit, since)?;
         let stickers = self.store().stickers();
         let descriptions = stickers.descriptions()?;
@@ -169,8 +199,16 @@ impl Account {
             item.insert("package_id".into(), row.package_id.clone().into());
             item.insert("sticker_id".into(), row.sticker_id.clone().into());
             item.insert("count".into(), row.count.into());
-            item.insert("last_used".into(), iso_time(Some(&row.last_used_ms.into())).into());
-            described(&mut item, descriptions.get(&(row.package_id.clone(), row.sticker_id.clone())).cloned());
+            item.insert(
+                "last_used".into(),
+                iso_time(Some(&row.last_used_ms.into())).into(),
+            );
+            described(
+                &mut item,
+                descriptions
+                    .get(&(row.package_id.clone(), row.sticker_id.clone()))
+                    .cloned(),
+            );
             let pkg = owned.iter().find(|p| p.package_id == row.package_id);
             if !owned.is_empty() {
                 item.insert("owned".into(), pkg.is_some().into());
@@ -196,13 +234,22 @@ impl Account {
         let p = self.owned_package(package_id)?;
         if is_text(&p) {
             return Err(Error::Value(
-                "this sticker package needs text typed by the user (text stickers); not supported".into(),
+                "this sticker package needs text typed by the user (text stickers); not supported"
+                    .into(),
             ));
         }
         let stickers = self.store().stickers();
-        if !stickers.package_stickers(&p.package_id)?.iter().any(|s| s == sticker_id) {
+        if !stickers
+            .package_stickers(&p.package_id)?
+            .iter()
+            .any(|s| s == sticker_id)
+        {
             self.list_package_stickers(&p.package_id)?;
-            if !stickers.package_stickers(&p.package_id)?.iter().any(|s| s == sticker_id) {
+            if !stickers
+                .package_stickers(&p.package_id)?
+                .iter()
+                .any(|s| s == sticker_id)
+            {
                 return Err(Error::Lookup(format!(
                     "sticker {sticker_id} is not in package {} (line_list_package_stickers)",
                     p.package_id
@@ -238,15 +285,21 @@ impl Account {
         package_id: Option<&str>,
         sticker_id: Option<&str>,
     ) -> Result<Blob> {
-        let (chat_id, message_id, package_id, sticker_id) =
-            (given(chat_id), given(message_id), given(package_id), given(sticker_id));
+        let (chat_id, message_id, package_id, sticker_id) = (
+            given(chat_id),
+            given(message_id),
+            given(package_id),
+            given(sticker_id),
+        );
         let by_message = chat_id.is_some() || message_id.is_some();
         let by_package = package_id.is_some() || sticker_id.is_some();
         if by_message == by_package
             || (by_message && (chat_id.is_none() || message_id.is_none()))
             || (by_package && (package_id.is_none() || sticker_id.is_none()))
         {
-            return Err(Error::Value("give chat_id + message_id, or package_id + sticker_id".into()));
+            return Err(Error::Value(
+                "give chat_id + message_id, or package_id + sticker_id".into(),
+            ));
         }
         let meta = match (package_id, sticker_id, chat_id, message_id) {
             (Some(pkg), Some(sid), _, _) => {
@@ -265,13 +318,17 @@ impl Account {
                 };
                 let Some(msg) = msg else {
                     return Err(Error::Lookup(
-                        "message not found in the latest messages; read it first with get_messages".into(),
+                        "message not found in the latest messages; read it first with get_messages"
+                            .into(),
                     ));
                 };
                 if msg.get("contentType").and_then(Value::as_i64) != Some(7) {
                     return Err(Error::Value("message is not a sticker".into()));
                 }
-                msg.get("contentMetadata").and_then(Value::as_object).cloned().unwrap_or_default()
+                msg.get("contentMetadata")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default()
             }
             _ => unreachable!(),
         };
@@ -285,17 +342,30 @@ impl Account {
         }
         if let Some(cached) = self.store().stickers().image(&pkg, &sid)? {
             info.insert("cached".into(), true.into());
-            return Ok(Blob { info, data: cached.data });
+            return Ok(Blob {
+                info,
+                data: cached.data,
+            });
         }
         self.pacer.before_action();
         let (data, animated) = cdn::fetch(&*self.cdn, self.session().rpc().config(), &meta)?;
-        self.store().stickers().save_image(&pkg, &sid, &data, ".png")?;
+        self.store()
+            .stickers()
+            .save_image(&pkg, &sid, &data, ".png")?;
         info.insert("cached".into(), false.into());
         info.insert("animated".into(), animated.into());
         Ok(Blob { info, data })
     }
 
-    pub fn describe_sticker(&self, package_id: &str, sticker_id: &str, description: &str) -> Result<String> {
-        Ok(self.store().stickers().describe(package_id, sticker_id, description)?)
+    pub fn describe_sticker(
+        &self,
+        package_id: &str,
+        sticker_id: &str,
+        description: &str,
+    ) -> Result<String> {
+        Ok(self
+            .store()
+            .stickers()
+            .describe(package_id, sticker_id, description)?)
     }
 }

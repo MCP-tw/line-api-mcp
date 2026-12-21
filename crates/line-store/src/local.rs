@@ -24,8 +24,9 @@ impl<'a> LocalStore<'a> {
 
     pub fn section(&self, name: &str) -> Result<Map<String, Value>> {
         self.store.read(|c| {
-            let mut stmt =
-                c.prepare_cached("SELECT key, value FROM local WHERE mid = ? AND section = ? ORDER BY rowid")?;
+            let mut stmt = c.prepare_cached(
+                "SELECT key, value FROM local WHERE mid = ? AND section = ? ORDER BY rowid",
+            )?;
             let rows = stmt.query_map(params![self.mid, name], |r| {
                 Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
             })?;
@@ -68,7 +69,11 @@ impl<'a> LocalStore<'a> {
         })
     }
 
-    pub fn put_many<'v>(&self, name: &str, items: impl IntoIterator<Item = (&'v str, &'v Value)>) -> Result<()> {
+    pub fn put_many<'v>(
+        &self,
+        name: &str,
+        items: impl IntoIterator<Item = (&'v str, &'v Value)>,
+    ) -> Result<()> {
         self.store.write(|tx| {
             let mut stmt = tx.prepare_cached(
                 "INSERT INTO local (mid, section, key, value) VALUES (?1, ?2, ?3, ?4) \

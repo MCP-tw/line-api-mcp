@@ -26,21 +26,39 @@ fn get(url: &str) -> Page {
     let rest = url.strip_prefix("http://").unwrap();
     let (host, path) = rest.split_at(rest.find('/').unwrap());
     let mut stream = TcpStream::connect(host).unwrap();
-    write!(stream, "GET {path} HTTP/1.1\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n\r\n").unwrap();
+    write!(
+        stream,
+        "GET {path} HTTP/1.1\r\nHost: {host}\r\nAccept: */*\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
     let mut raw = String::new();
     stream.read_to_string(&mut raw).unwrap();
     let (head, body) = raw.split_once("\r\n\r\n").unwrap();
     let mut lines = head.lines();
-    let status = lines.next().unwrap().split(' ').nth(1).unwrap().parse().unwrap();
+    let status = lines
+        .next()
+        .unwrap()
+        .split(' ')
+        .nth(1)
+        .unwrap()
+        .parse()
+        .unwrap();
     let headers = lines
         .filter_map(|l| l.split_once(':'))
         .map(|(k, v)| (k.trim().to_lowercase(), Value::from(v.trim())))
         .collect();
-    Page { status, headers, body: body.to_string() }
+    Page {
+        status,
+        headers,
+        body: body.to_string(),
+    }
 }
 
 fn pixels(b64: &str) -> Vec<u8> {
-    image::load_from_memory(&STANDARD.decode(b64).unwrap()).unwrap().to_luma8().into_raw()
+    image::load_from_memory(&STANDARD.decode(b64).unwrap())
+        .unwrap()
+        .to_luma8()
+        .into_raw()
 }
 
 fn snapshot(url: &str) -> Value {
@@ -87,7 +105,8 @@ fn page_and_flow() {
             post_login: None,
         }))
     });
-    let session = LoginSession::with_flow(flow, Box::new(|| {}), false, Duration::from_secs(60)).unwrap();
+    let session =
+        LoginSession::with_flow(flow, Box::new(|| {}), false, Duration::from_secs(60)).unwrap();
     let url = session.url();
     for _ in 0..50 {
         if session.state() == LoginState::WaitingScan {
@@ -120,8 +139,17 @@ fn page_and_flow() {
 #[test]
 fn failures() {
     let fx = fixture("mcp.json")["login_web"].clone();
-    for (label, outcome) in [("expired", Ok(None)), ("error", Err(backend::Error::new("boom")))] {
-        let session = LoginSession::with_flow(Box::new(move |_| outcome), Box::new(|| {}), false, Duration::from_secs(60)).unwrap();
+    for (label, outcome) in [
+        ("expired", Ok(None)),
+        ("error", Err(backend::Error::new("boom"))),
+    ] {
+        let session = LoginSession::with_flow(
+            Box::new(move |_| outcome),
+            Box::new(|| {}),
+            false,
+            Duration::from_secs(60),
+        )
+        .unwrap();
         for _ in 0..50 {
             if !session.active() {
                 break;

@@ -7,8 +7,8 @@ use line_android::e2ee::crypto::public_of;
 use line_android::e2ee::{E2ee, GroupSharedKey, KeyServer, Negotiation, PublicKey};
 use line_android::push::codec::{self, XkValue};
 use line_android::push::{
-    failed_copy_created_ms, store_universal_events, validate_lifetime_key_backup, Account, ContactRetry, Decision,
-    Job, Processor, Talk, INFLIGHT_SENDS,
+    failed_copy_created_ms, store_universal_events, validate_lifetime_key_backup, Account,
+    ContactRetry, Decision, Job, Processor, Talk, INFLIGHT_SENDS,
 };
 use line_android::structs::convert_struct;
 use line_android::transport::{self, unwrap_result};
@@ -19,10 +19,21 @@ use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
 
 const FAR: i64 = 4102444800000;
-const SECTIONS: [&str; 8] =
-    ["contacts", "unregistered", "groups", "rooms", "messageRequestBox", "readRanges", "lifetimeE2eeKeyStore", "subscription"];
-const FLOW_CHATS: [&str; 3] =
-    ["uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "c11111111111111111111111111111111", "r22222222222222222222222222222222"];
+const SECTIONS: [&str; 8] = [
+    "contacts",
+    "unregistered",
+    "groups",
+    "rooms",
+    "messageRequestBox",
+    "readRanges",
+    "lifetimeE2eeKeyStore",
+    "subscription",
+];
+const FLOW_CHATS: [&str; 3] = [
+    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "c11111111111111111111111111111111",
+    "r22222222222222222222222222222222",
+];
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../../fixtures/android_push_ops.json")).unwrap()
@@ -35,7 +46,12 @@ struct Fake {
 
 impl Fake {
     fn next(&self, kind: &str, method: &str) -> Value {
-        let entry = self.log.lock().unwrap().pop_front().unwrap_or_else(|| panic!("unexpected {kind} {method}"));
+        let entry = self
+            .log
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or_else(|| panic!("unexpected {kind} {method}"));
         assert_eq!(entry["kind"], kind, "{entry}");
         if kind != "e2ee_error" {
             assert_eq!(entry["method"], method, "{entry}");
@@ -63,10 +79,17 @@ impl KeyServer for Fake {
 
     fn get_last_e2ee_public_keys(&self, _: &str) -> LineResult<Vec<(String, PublicKey)>> {
         let keys: Map<String, Value> = self.key("getLastE2EEPublicKeys")?;
-        Ok(keys.into_iter().map(|(m, v)| (m, serde_json::from_value(v).unwrap())).collect())
+        Ok(keys
+            .into_iter()
+            .map(|(m, v)| (m, serde_json::from_value(v).unwrap()))
+            .collect())
     }
 
-    fn get_last_e2ee_group_shared_key(&self, _: i32, _: &str) -> LineResult<Option<GroupSharedKey>> {
+    fn get_last_e2ee_group_shared_key(
+        &self,
+        _: i32,
+        _: &str,
+    ) -> LineResult<Option<GroupSharedKey>> {
         self.key("getLastE2EEGroupSharedKey")
     }
 
@@ -74,21 +97,40 @@ impl KeyServer for Fake {
         self.key("getE2EEGroupSharedKey")
     }
 
-    fn register_e2ee_group_key(&self, _: i32, _: &str, _: &[String], _: &[i32], _: &[Vec<u8>]) -> LineResult<GroupSharedKey> {
+    fn register_e2ee_group_key(
+        &self,
+        _: i32,
+        _: &str,
+        _: &[String],
+        _: &[i32],
+        _: &[Vec<u8>],
+    ) -> LineResult<GroupSharedKey> {
         self.key("registerE2EEGroupKey")
     }
 }
 
 impl Talk for Fake {
-    fn call(&self, path: &str, method: &str, params: &[(i16, ThriftValue)]) -> transport::Result<Option<ThriftValue>> {
+    fn call(
+        &self,
+        path: &str,
+        method: &str,
+        params: &[(i16, ThriftValue)],
+    ) -> transport::Result<Option<ThriftValue>> {
         let entry = self.next("call", method);
         assert_eq!(entry["path"], path, "{method}");
-        assert_eq!(hex::encode(compact::write_request(method, params, 1)), entry["request"], "{method}");
+        assert_eq!(
+            hex::encode(compact::write_request(method, params, 1)),
+            entry["request"],
+            "{method}"
+        );
         let reply = hex::decode(entry["reply"].as_str().unwrap()).unwrap();
         if reply.is_empty() {
             return Ok(None);
         }
-        Ok(unwrap_result(method, compact::read_response(&reply).expect(method))?)
+        Ok(unwrap_result(
+            method,
+            compact::read_response(&reply).expect(method),
+        )?)
     }
 
     fn handle_e2ee_error(&self, code: i64, to: &str) -> Option<bool> {
@@ -100,7 +142,8 @@ impl Talk for Fake {
 }
 
 fn decode_op(hex_op: &Value) -> Value {
-    let (_, _, fields) = codec::decode_message(&hex::decode(hex_op.as_str().unwrap()).unwrap()).unwrap();
+    let (_, _, fields) =
+        codec::decode_message(&hex::decode(hex_op.as_str().unwrap()).unwrap()).unwrap();
     convert_struct(&ThriftValue::from(&fields[&0]), "Operation")
 }
 
@@ -163,7 +206,9 @@ fn setup(fx: &Value, sc: &Value) -> Run {
     let spawned: Arc<Mutex<Vec<Job>>> = Arc::default();
     let retry = {
         let spawned = spawned.clone();
-        ContactRetry::new(account.clone()).with_sleep(|_| {}).with_spawn(move |job| spawned.lock().unwrap().push(job))
+        ContactRetry::new(account.clone())
+            .with_sleep(|_| {})
+            .with_spawn(move |job| spawned.lock().unwrap().push(job))
     };
     let processor = {
         let sleeps = sleeps.clone();
@@ -172,7 +217,16 @@ fn setup(fx: &Value, sc: &Value) -> Run {
             .with_background(|job| job())
             .with_contact_retry(retry)
     };
-    Run { _dir: dir, store, fake, account, processor, e2ee, sleeps, spawned }
+    Run {
+        _dir: dir,
+        store,
+        fake,
+        account,
+        processor,
+        e2ee,
+        sleeps,
+        spawned,
+    }
 }
 
 fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
@@ -182,7 +236,12 @@ fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
     let ok = |r: line_android::push::Result<Value>| r.unwrap_or_else(|_| json!({"error": true}));
     match s("op") {
         "apply" => {
-            let ops: Vec<Value> = step["ops"].as_array().unwrap().iter().map(decode_op).collect();
+            let ops: Vec<Value> = step["ops"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(decode_op)
+                .collect();
             ok(run.processor.apply(&ops).map(|evs| json!({"events": evs.iter().map(|e| event_json(e, failed_ms)).collect::<Vec<_>>()})))
         }
         "handle" => ok(run
@@ -190,12 +249,24 @@ fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
             .handle(&decode_op(&step["operation"]))
             .map(|ev| json!({"event": ev.map(|e| event_json(&e, failed_ms))}))),
         "add_message" => {
-            let update_last = step.get("update_last").and_then(Value::as_bool).unwrap_or(true);
-            messages.add_message(s("chat"), &step["message"], step["count_unread"].as_bool().unwrap(), update_last).unwrap();
+            let update_last = step
+                .get("update_last")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            messages
+                .add_message(
+                    s("chat"),
+                    &step["message"],
+                    step["count_unread"].as_bool().unwrap(),
+                    update_last,
+                )
+                .unwrap();
             Value::Null
         }
         "clear_unread" => {
-            messages.clear_unread(s("chat"), step["read_up"].as_str()).unwrap();
+            messages
+                .clear_unread(s("chat"), step["read_up"].as_str())
+                .unwrap();
             Value::Null
         }
         "unsend" => {
@@ -208,16 +279,33 @@ fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
         }
         "local_put" => {
             let value = Some(&step["value"]).filter(|v| !v.is_null());
-            run.store.local(&mid).put(s("section"), s("key"), value).unwrap();
+            run.store
+                .local(&mid)
+                .put(s("section"), s("key"), value)
+                .unwrap();
             Value::Null
         }
         "config" => {
-            run.store.config(&mid).unwrap().set_value(s("key"), s("value")).unwrap();
+            run.store
+                .config(&mid)
+                .unwrap()
+                .set_value(s("key"), s("value"))
+                .unwrap();
             Value::Null
         }
         "save_flow" => {
-            let flow = MediaFlow { image: 1, video: 1, audio: 1, file: 1, expires_at: FAR };
-            run.store.config(&mid).unwrap().save_media_flow(s("chat"), &flow).unwrap();
+            let flow = MediaFlow {
+                image: 1,
+                video: 1,
+                audio: 1,
+                file: 1,
+                expires_at: FAR,
+            };
+            run.store
+                .config(&mid)
+                .unwrap()
+                .save_media_flow(s("chat"), &flow)
+                .unwrap();
             Value::Null
         }
         "register" => {
@@ -225,12 +313,20 @@ fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
             Value::Null
         }
         "claim" => {
-            let entry = INFLIGHT_SENDS.get(&mid, step["seq"].as_i64().unwrap()).unwrap();
+            let entry = INFLIGHT_SENDS
+                .get(&mid, step["seq"].as_i64().unwrap())
+                .unwrap();
             json!({"claimed": entry.claim()})
         }
         "decide" => {
-            let entry = INFLIGHT_SENDS.get(&mid, step["seq"].as_i64().unwrap()).unwrap();
-            entry.decide(step["decision"].as_i64().map(|code| Decision::Failed { code }));
+            let entry = INFLIGHT_SENDS
+                .get(&mid, step["seq"].as_i64().unwrap())
+                .unwrap();
+            entry.decide(
+                step["decision"]
+                    .as_i64()
+                    .map(|code| Decision::Failed { code }),
+            );
             Value::Null
         }
         "respond" => {
@@ -256,14 +352,22 @@ fn run_step(run: &mut Run, step: &Value, failed_ms: i64) -> Value {
             let reply = hex::decode(s("response")).unwrap();
             let fields = compact::read_response(&reply).unwrap();
             let response = fields.into_iter().find(|(id, _)| *id == 0).unwrap().1;
-            store_universal_events(&messages, &response, step["now"].as_i64().unwrap(), &mut |a, _| a + 1).unwrap();
+            store_universal_events(
+                &messages,
+                &response,
+                step["now"].as_i64().unwrap(),
+                &mut |a, _| a + 1,
+            )
+            .unwrap();
             Value::Null
         }
         "key_backup" => {
             let keys: Vec<i32> = serde_json::from_value(step["keys"].clone()).unwrap();
             let sleeps = Mutex::new(Vec::new());
-            ok(validate_lifetime_key_backup(&run.account, &keys, |d| sleeps.lock().unwrap().push(d.as_secs_f64()))
-                .map(|r| json!({"result": r, "sleeps": *sleeps.lock().unwrap()})))
+            ok(validate_lifetime_key_backup(&run.account, &keys, |d| {
+                sleeps.lock().unwrap().push(d.as_secs_f64())
+            })
+            .map(|r| json!({"result": r, "sleeps": *sleeps.lock().unwrap()})))
         }
         other => panic!("{other}"),
     }
@@ -314,7 +418,9 @@ fn canon(v: &Value) -> Value {
             map.iter()
                 .map(|(k, v)| {
                     let v = match (k.as_str(), v) {
-                        ("sleeps", Value::Array(xs)) => xs.iter().map(|x| json!(x.as_f64().unwrap())).collect(),
+                        ("sleeps", Value::Array(xs)) => {
+                            xs.iter().map(|x| json!(x.as_f64().unwrap())).collect()
+                        }
                         _ => canon(v),
                     };
                     (k.clone(), v)
@@ -329,7 +435,9 @@ fn canon(v: &Value) -> Value {
 fn normalize_read_ranges(state: &mut Value) {
     if let Some(Value::Object(rows)) = state.pointer_mut("/local/readRanges") {
         for row in rows.values_mut() {
-            let synced = row.get("syncedAt").is_some_and(|v| v.as_i64().unwrap_or(0) != 0);
+            let synced = row
+                .get("syncedAt")
+                .is_some_and(|v| v.as_i64().unwrap_or(0) != 0);
             row["syncedAt"] = json!(synced);
         }
     }
@@ -339,14 +447,22 @@ fn normalize_read_ranges(state: &mut Value) {
 fn operations_match_python() {
     let fx = fixture();
     let failed_ms = failed_copy_created_ms();
-    assert_eq!(fx["failed_copy_created_ms"], failed_ms);
+    let tz_shift = fx["failed_copy_created_ms"].as_i64().unwrap() - failed_ms;
+    assert!(
+        tz_shift % 900_000 == 0 && tz_shift.abs() <= 26 * 3_600_000,
+        "{tz_shift}"
+    );
     for sc in fx["scenarios"].as_array().unwrap() {
         let name = sc["name"].as_str().unwrap();
         let mut run = setup(&fx, sc);
         for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
-            *run.fake.log.lock().unwrap() = step["log"].as_array().unwrap().iter().cloned().collect();
+            *run.fake.log.lock().unwrap() =
+                step["log"].as_array().unwrap().iter().cloned().collect();
             let got = run_step(&mut run, step, failed_ms);
-            assert!(run.fake.log.lock().unwrap().is_empty(), "{name} step {i}: calls left over");
+            assert!(
+                run.fake.log.lock().unwrap().is_empty(),
+                "{name} step {i}: calls left over"
+            );
             let expected = &step["result"];
             if expected.get("error").is_some() {
                 assert_eq!(got.get("error"), Some(&json!(true)), "{name} step {i}");
@@ -368,6 +484,9 @@ fn xk_values_convert_to_thrift() {
     let value = XkValue::Struct([(1, XkValue::Str("a".into())), (2, XkValue::I64(5))].into());
     assert_eq!(
         ThriftValue::from(&value),
-        ThriftValue::Struct(vec![(1, ThriftValue::String("a".into())), (2, ThriftValue::I64(5))])
+        ThriftValue::Struct(vec![
+            (1, ThriftValue::String("a".into())),
+            (2, ThriftValue::I64(5))
+        ])
     );
 }

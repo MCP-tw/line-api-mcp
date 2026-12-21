@@ -11,7 +11,9 @@ use serde_json::{json, Value};
 use crate::{Account, Result};
 
 pub fn transport() -> Arc<Transport> {
-    Arc::new(Transport::new(AndroidTabletDevice::new(AndroidConfig::from_env())))
+    Arc::new(Transport::new(AndroidTabletDevice::new(
+        AndroidConfig::from_env(),
+    )))
 }
 
 pub fn has_saved_login(store: &Store) -> Result<bool> {
@@ -22,7 +24,11 @@ pub fn login(store: &Store, events: &mut impl LoginEvents) -> Result<LoginResult
     login_with(store, transport(), events)
 }
 
-pub fn login_with(store: &Store, transport: Arc<Transport>, events: &mut impl LoginEvents) -> Result<LoginResult> {
+pub fn login_with(
+    store: &Store,
+    transport: Arc<Transport>,
+    events: &mut impl LoginEvents,
+) -> Result<LoginResult> {
     let rpc = transport.clone();
     let post_login = |res: &LoginResult| -> Value {
         let tokens = Tokens {
@@ -30,21 +36,32 @@ pub fn login_with(store: &Store, transport: Arc<Transport>, events: &mut impl Lo
             auth_token: Some(res.access_token.clone()),
             refresh_token: res.refresh_token.clone(),
             token_v3: res.token_v3.clone(),
-            saved_at: SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs() as i64),
+            saved_at: SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .ok()
+                .map(|d| d.as_secs() as i64),
             ..Tokens::default()
         };
         match Session::new(store.clone(), rpc, tokens) {
             Ok(session) => match session.post_login_sync() {
                 Ok(summary) => summary.to_json(),
-                Err(e) => json!({"result": "Failure", "steps": [], "failed_at": "post_login", "error": e.to_string()}),
+                Err(e) => {
+                    json!({"result": "Failure", "steps": [], "failed_at": "post_login", "error": e.to_string()})
+                }
             },
-            Err(e) => json!({"result": "Failure", "steps": [], "failed_at": "post_login", "error": e.to_string()}),
+            Err(e) => {
+                json!({"result": "Failure", "steps": [], "failed_at": "post_login", "error": e.to_string()})
+            }
         }
     };
     Ok(QrLogin::new(&*transport, store).run(events, post_login)?)
 }
 
-pub fn logout(store: &Store, account: Option<&Account>, forget_certificate: bool) -> Result<LogoutResult> {
+pub fn logout(
+    store: &Store,
+    account: Option<&Account>,
+    forget_certificate: bool,
+) -> Result<LogoutResult> {
     let current = account.map(|a| Tokens {
         mid: Some(a.mid().to_string()),
         auth_token: Some(a.session().access_token()),
@@ -53,5 +70,10 @@ pub fn logout(store: &Store, account: Option<&Account>, forget_certificate: bool
     if let Some(a) = account {
         a.stop_events();
     }
-    Ok(login::logout(&*transport(), store, current.as_ref(), forget_certificate)?)
+    Ok(login::logout(
+        &*transport(),
+        store,
+        current.as_ref(),
+        forget_certificate,
+    )?)
 }

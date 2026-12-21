@@ -122,7 +122,11 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
     static MSG_BOX: &[(i16, &str, Spec)] = &[
         (1, "id", Spec::Str),
         (2, "midType", Spec::Int),
-        (4, "lastDeliveredMessageId", Spec::Struct("MessageBoxV2MessageId")),
+        (
+            4,
+            "lastDeliveredMessageId",
+            Spec::Struct("MessageBoxV2MessageId"),
+        ),
         (5, "lastSeenMessageId", Spec::Int),
         (6, "unreadCount", Spec::Int),
         (7, "lastMessages", Spec::ListStruct("Message")),
@@ -175,8 +179,10 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
         (4, "createTimeMillis", Spec::Int),
         (5, "maxDelayHardLimit", Spec::Bool),
     ];
-    static FULL_SYNC_RESP: &[(i16, &str, Spec)] =
-        &[(1, "reasons", Spec::ListInt), (2, "nextRevision", Spec::Int)];
+    static FULL_SYNC_RESP: &[(i16, &str, Spec)] = &[
+        (1, "reasons", Spec::ListInt),
+        (2, "nextRevision", Spec::Int),
+    ];
     static SYNC_RESP: &[(i16, &str, Spec)] = &[
         (1, "operationResponse", Spec::Struct("OperationResponse")),
         (2, "fullSyncResponse", Spec::Struct("FullSyncResponse")),
@@ -189,8 +195,10 @@ pub fn struct_fields(name: &str) -> Option<&'static [(i16, &'static str, Spec)]>
         (4, "tokenIssueTimeEpochSec", Spec::Int),
         (5, "refreshToken", Spec::Str),
     ];
-    static MEDIA_FLOW_RESP: &[(i16, &str, Spec)] =
-        &[(1, "flowMap", Spec::MapInt), (2, "cacheTtlMillis", Spec::Int)];
+    static MEDIA_FLOW_RESP: &[(i16, &str, Spec)] = &[
+        (1, "flowMap", Spec::MapInt),
+        (2, "cacheTtlMillis", Spec::Int),
+    ];
 
     static CONTACT: &[(i16, &str, Spec)] = &[
         (1, "mid", Spec::Str),

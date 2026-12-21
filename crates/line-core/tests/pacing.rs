@@ -9,7 +9,11 @@ fn fixture() -> Value {
 }
 
 fn floats(v: &Value) -> Vec<f64> {
-    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap())
+        .collect()
 }
 
 struct Replay {
@@ -26,7 +30,10 @@ impl Rng for Replay {
 
 fn assert_close(actual: f64, expected: &Value, what: &str) {
     let expected = expected.as_f64().unwrap();
-    assert!((actual - expected).abs() <= 1e-12 * expected.abs().max(1.0), "{what}: {actual} != {expected}");
+    assert!(
+        (actual - expected).abs() <= 1e-12 * expected.abs().max(1.0),
+        "{what}: {actual} != {expected}"
+    );
 }
 
 #[test]
@@ -42,7 +49,10 @@ fn pacer_matches_python() {
         let slept = sleeps.clone();
         let pacer = Pacer::new(
             Some(run["enabled"].as_bool().unwrap()),
-            Box::new(Replay { seq: seq.clone(), draws: draws.clone() }),
+            Box::new(Replay {
+                seq: seq.clone(),
+                draws: draws.clone(),
+            }),
             Box::new(move |s| slept.lock().unwrap().push(s)),
             Box::new(move || clock[ticks.fetch_add(1, Ordering::SeqCst) % clock.len()]),
         );
@@ -73,7 +83,10 @@ fn pacer_matches_python() {
         for (a, e) in sleeps.iter().zip(expected) {
             assert_close(*a, e, "sleep");
         }
-        assert_eq!(draws.load(Ordering::SeqCst) as u64, run["rng_draws"].as_u64().unwrap());
+        assert_eq!(
+            draws.load(Ordering::SeqCst) as u64,
+            run["rng_draws"].as_u64().unwrap()
+        );
     }
 }
 

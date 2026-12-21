@@ -59,7 +59,12 @@ impl<'a> Stickers<'a> {
         })
     }
 
-    pub fn describe(&self, package_id: &str, sticker_id: &str, description: &str) -> Result<String> {
+    pub fn describe(
+        &self,
+        package_id: &str,
+        sticker_id: &str,
+        description: &str,
+    ) -> Result<String> {
         let text: String = description.split_whitespace().collect::<Vec<_>>().join(" ");
         if text.is_empty() {
             return Err(Error::Invalid("the description is empty".into()));
@@ -92,7 +97,13 @@ impl<'a> Stickers<'a> {
         })
     }
 
-    pub fn save_image(&self, package_id: &str, sticker_id: &str, data: &[u8], ext: &str) -> Result<()> {
+    pub fn save_image(
+        &self,
+        package_id: &str,
+        sticker_id: &str,
+        data: &[u8],
+        ext: &str,
+    ) -> Result<()> {
         self.store.write(|tx| {
             tx.execute(
                 "INSERT INTO sticker (package_id, sticker_id, image, image_ext) VALUES (?1, ?2, ?3, ?4) \
@@ -153,7 +164,12 @@ impl<'a> Stickers<'a> {
         })
     }
 
-    pub fn save_package_stickers(&self, package_id: &str, sticker_ids: &[String], name: Option<&str>) -> Result<()> {
+    pub fn save_package_stickers(
+        &self,
+        package_id: &str,
+        sticker_ids: &[String],
+        name: Option<&str>,
+    ) -> Result<()> {
         self.store.write(|tx| {
             tx.execute("DELETE FROM package_sticker WHERE package_id = ?", [package_id])?;
             let mut stmt = tx.prepare_cached(
@@ -174,8 +190,9 @@ impl<'a> Stickers<'a> {
 
     pub fn package_stickers(&self, package_id: &str) -> Result<Vec<String>> {
         self.store.read(|c| {
-            let mut stmt =
-                c.prepare_cached("SELECT sticker_id FROM package_sticker WHERE package_id = ? ORDER BY ord")?;
+            let mut stmt = c.prepare_cached(
+                "SELECT sticker_id FROM package_sticker WHERE package_id = ? ORDER BY ord",
+            )?;
             let rows = stmt.query_map([package_id], |r| r.get(0))?;
             Ok(rows.collect::<rusqlite::Result<_>>()?)
         })

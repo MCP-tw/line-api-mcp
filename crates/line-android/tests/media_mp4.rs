@@ -7,7 +7,11 @@ fn fixture() -> Value {
 }
 
 fn file(name: &str) -> Vec<u8> {
-    std::fs::read(format!("{}/../../fixtures/media/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    std::fs::read(format!(
+        "{}/../../fixtures/media/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -15,7 +19,11 @@ fn audio_duration_and_faststart_match_python() {
     for case in fixture()["mp4"]["cases"].as_array().unwrap() {
         let data = hex::decode(case["hex"].as_str().unwrap()).unwrap();
         let name = &case["name"];
-        assert_eq!(mp4::audio_duration_ms(&data), case["audio_info"]["duration_ms"].as_u64(), "{name}");
+        assert_eq!(
+            mp4::audio_duration_ms(&data),
+            case["audio_info"]["duration_ms"].as_u64(),
+            "{name}"
+        );
         let fast = mp4::faststart(&data).map(hex::encode);
         assert_eq!(fast.as_deref(), case["faststart_hex"].as_str(), "{name}");
     }
@@ -26,7 +34,11 @@ fn clips_match_python() {
     for case in fixture()["video"]["probe"].as_array().unwrap() {
         let name = case["file"].as_str().unwrap();
         let data = file(name);
-        assert_eq!(mp4::audio_duration_ms(&data), case["audio_info"]["duration_ms"].as_u64(), "{name}");
+        assert_eq!(
+            mp4::audio_duration_ms(&data),
+            case["audio_info"]["duration_ms"].as_u64(),
+            "{name}"
+        );
         let fast = mp4::faststart(&data).map(|f| hex::encode(Sha256::digest(f)));
         assert_eq!(fast.as_deref(), case["faststart_sha256"].as_str(), "{name}");
     }

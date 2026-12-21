@@ -21,10 +21,20 @@ impl<'a> Counters<'a> {
         self.store.read(|c| get(c, self.mid, name))
     }
 
-    pub fn next(&self, name: &str, start: i64, max_value: i64, wrap_to: Option<i64>) -> Result<i64> {
+    pub fn next(
+        &self,
+        name: &str,
+        start: i64,
+        max_value: i64,
+        wrap_to: Option<i64>,
+    ) -> Result<i64> {
         self.store.write(|tx| {
             let n = get(tx, self.mid, name)?.map_or(start, |last| last + 1);
-            let n = if n > max_value { wrap_to.unwrap_or(start) } else { n };
+            let n = if n > max_value {
+                wrap_to.unwrap_or(start)
+            } else {
+                n
+            };
             set(tx, self.mid, name, n)?;
             Ok(n)
         })
@@ -35,7 +45,12 @@ impl<'a> Counters<'a> {
     }
 
     pub fn req_seq(&self) -> Result<i64> {
-        let mut memory = self.store.0.req_seq.lock().unwrap_or_else(|e| e.into_inner());
+        let mut memory = self
+            .store
+            .0
+            .req_seq
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let a = memory.get(self.mid).copied().unwrap_or(-1);
         let a = self.store.write(|tx| {
             let mut a = if a <= 0 {

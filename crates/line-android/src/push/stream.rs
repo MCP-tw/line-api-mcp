@@ -8,8 +8,8 @@ use line_store::FULL_SYNC_CATEGORIES;
 use serde_json::Value;
 
 use super::codec::{
-    decode_sync_result, push_query, status_frame, sync_request, FrameReader, SessionEvent, SessionState, SyncError,
-    PING_CYCLE_DEFAULT, PUSH_PATH, SERVICES, SERVICE_TALK, T_PING,
+    decode_sync_result, push_query, status_frame, sync_request, FrameReader, SessionEvent,
+    SessionState, SyncError, PING_CYCLE_DEFAULT, PUSH_PATH, SERVICES, SERVICE_TALK, T_PING,
 };
 use super::fullsync::{FullSync, Outcome};
 use super::raw::{field, int, now_ms};
@@ -27,8 +27,14 @@ const SESSION_ERROR_DELAY_S: f64 = 10.0;
 const MUST_REFRESH_V3_TOKEN: i32 = 119;
 const FULL_SYNC_REASON_INITIALIZATION: i32 = 1;
 const FULL_SYNC_REASON_OTHER: i32 = 0;
-pub const TRIGGER_REASONS: [&str; 6] =
-    ["unknown", "revision_gap_client", "revision_gap_server", "operation_expired", "revision_hole", "force_triggered"];
+pub const TRIGGER_REASONS: [&str; 6] = [
+    "unknown",
+    "revision_gap_client",
+    "revision_gap_server",
+    "operation_expired",
+    "revision_hole",
+    "force_triggered",
+];
 
 pub type Check = Arc<dyn Fn() -> Result<()> + Send + Sync>;
 pub type Monotonic = Arc<dyn Fn() -> f64 + Send + Sync>;
@@ -68,13 +74,28 @@ pub trait Link: Talk {
     fn connect(&self, url: &str, headers: &[(&str, &str)]) -> io::Result<Box<dyn Duplex>>;
 }
 
-pub fn open_duplex(transport: &Transport, url: &str, headers: &[(&str, &str)]) -> io::Result<Box<dyn Duplex>> {
-    Ok(Box::new(transport.client.open_duplex(url, headers, RESPONSE_HEADER_TIMEOUT)?))
+pub fn open_duplex(
+    transport: &Transport,
+    url: &str,
+    headers: &[(&str, &str)],
+) -> io::Result<Box<dyn Duplex>> {
+    Ok(Box::new(transport.client.open_duplex(
+        url,
+        headers,
+        RESPONSE_HEADER_TIMEOUT,
+    )?))
 }
 
 pub fn push_url(config: &AndroidConfig) -> String {
-    let query: Vec<String> = push_query().into_iter().map(|(k, v)| format!("{k}={v}")).collect();
-    format!("{}{PUSH_PATH}?{}", config.host.trim_end_matches('/'), query.join("&"))
+    let query: Vec<String> = push_query()
+        .into_iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect();
+    format!(
+        "{}{PUSH_PATH}?{}",
+        config.host.trim_end_matches('/'),
+        query.join("&")
+    )
 }
 
 pub fn push_headers(config: &AndroidConfig, access_token: &str) -> Vec<(&'static str, String)> {
@@ -105,7 +126,11 @@ fn partial_categories(key: i64) -> &'static [&'static str] {
 }
 
 fn stream_error(message: impl Into<String>, io: bool, status: Option<u16>) -> Error {
-    Error::Stream { message: message.into(), io, status }
+    Error::Stream {
+        message: message.into(),
+        io,
+        status,
+    }
 }
 
 pub struct Listener<T: Link> {
@@ -163,7 +188,10 @@ impl<T: Link> Listener<T> {
         let account = self.ops.account.clone();
         let messages = account.messages();
         let mut st = messages.sync_state()?;
-        if messages.full_sync()?.is_some_and(|p| !p.categories.is_empty() && st.local_revision < p.next_local_revision) {
+        if messages
+            .full_sync()?
+            .is_some_and(|p| !p.categories.is_empty() && st.local_revision < p.next_local_revision)
+        {
             self.run_full_sync()?;
             st = messages.sync_state()?;
         }
@@ -174,8 +202,18 @@ impl<T: Link> Listener<T> {
         } else {
             None
         };
-        let partial: BTreeMap<i32, i64> = st.last_partial_full_syncs.iter().map(|(&k, &v)| (k as i32, v)).collect();
-        let payload = sync_request(st.local_revision, st.global_revision, st.individual_revision, reason, &partial);
+        let partial: BTreeMap<i32, i64> = st
+            .last_partial_full_syncs
+            .iter()
+            .map(|(&k, &v)| (k as i32, v))
+            .collect();
+        let payload = sync_request(
+            st.local_revision,
+            st.global_revision,
+            st.individual_revision,
+            reason,
+            &partial,
+        );
         if !partial.is_empty() {
             messages.update_sync_state(|s| s.last_partial_full_syncs.clear())?;
         }
@@ -197,7 +235,11 @@ impl<T: Link> Listener<T> {
         let local = messages.sync_state()?.local_revision;
         if let Some(ops_response) = field(&raw, 1).filter(|v| matches!(v, ThriftValue::Struct(_))) {
             let res = crate::structs::convert_struct(ops_response, "OperationResponse");
-            let ops = res.get("operations").and_then(Value::as_array).cloned().unwrap_or_default();
+            let ops = res
+                .get("operations")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
             let events = self.ops.apply(&ops)?;
             store_universal_events(&messages, ops_response, now_ms(), &mut random_between)?;
             return Ok(events);
@@ -206,7 +248,13 @@ impl<T: Link> Listener<T> {
             let reasons: Vec<i64> = super::raw::items(field(full, 1))
                 .iter()
                 .filter_map(int)
-                .map(|r| if (0..TRIGGER_REASONS.len() as i64).contains(&r) { r } else { 0 })
+                .map(|r| {
+                    if (0..TRIGGER_REASONS.len() as i64).contains(&r) {
+                        r
+                    } else {
+                        0
+                    }
+                })
                 .collect();
             let next = field(full, 2).and_then(int).unwrap_or(0);
             let all: Vec<String> = FULL_SYNC_CATEGORIES.iter().map(|c| c.to_string()).collect();
@@ -216,13 +264,19 @@ impl<T: Link> Listener<T> {
         }
         if let Some(part) = field(&raw, 3).filter(|v| matches!(v, ThriftValue::Struct(_))) {
             let wanted: Vec<&str> = match field(part, 1) {
-                Some(ThriftValue::Map(_, _, entries)) => {
-                    entries.iter().filter_map(|(k, _)| int(k)).flat_map(partial_categories).copied().collect()
-                }
+                Some(ThriftValue::Map(_, _, entries)) => entries
+                    .iter()
+                    .filter_map(|(k, _)| int(k))
+                    .flat_map(partial_categories)
+                    .copied()
+                    .collect(),
                 _ => Vec::new(),
             };
-            let names: Vec<String> =
-                FULL_SYNC_CATEGORIES.iter().filter(|c| wanted.contains(c)).map(|c| c.to_string()).collect();
+            let names: Vec<String> = FULL_SYNC_CATEGORIES
+                .iter()
+                .filter(|c| wanted.contains(c))
+                .map(|c| c.to_string())
+                .collect();
             if names.is_empty() {
                 return Ok(Vec::new());
             }
@@ -251,14 +305,20 @@ impl<T: Link> Listener<T> {
     fn session(&mut self, conn: &mut dyn Duplex, on_event: &mut dyn FnMut(Event)) -> Result<f64> {
         let status = conn.status();
         if status != 200 {
-            return Err(stream_error(format!("push stream answered HTTP {status}"), false, Some(status)));
+            return Err(stream_error(
+                format!("push stream answered HTTP {status}"),
+                false,
+                Some(status),
+            ));
         }
         let mut state = SessionState::new(SERVICES);
         conn.send(&status_frame(true, self.ping_cycle))?;
         let mut last_activity = (self.clock)();
         let mut ping_sent_at: Option<f64> = None;
         let payload = self.sync_payload()?;
-        let (mut rid, frame) = state.request(SERVICE_TALK, &payload).map_err(Error::Invalid)?;
+        let (mut rid, frame) = state
+            .request(SERVICE_TALK, &payload)
+            .map_err(Error::Invalid)?;
         conn.send(&frame)?;
         let mut reader = FrameReader::new();
         loop {
@@ -285,7 +345,9 @@ impl<T: Link> Listener<T> {
                                         on_event(e);
                                     }
                                     let payload = self.sync_payload()?;
-                                    let (id, frame) = state.request(SERVICE_TALK, &payload).map_err(Error::Invalid)?;
+                                    let (id, frame) = state
+                                        .request(SERVICE_TALK, &payload)
+                                        .map_err(Error::Invalid)?;
                                     rid = id;
                                     conn.send(&frame)?;
                                 }
@@ -318,7 +380,9 @@ impl<T: Link> Listener<T> {
                     failures = 0;
                     delay
                 }
-                Err(Error::Sync(e)) if e.kind == "TalkException" && e.code == Some(MUST_REFRESH_V3_TOKEN) => {
+                Err(Error::Sync(e))
+                    if e.kind == "TalkException" && e.code == Some(MUST_REFRESH_V3_TOKEN) =>
+                {
                     self.link().forced_refresh()?;
                     failures += 1;
                     0.0
@@ -336,7 +400,10 @@ impl<T: Link> Listener<T> {
                 Err(e) => return Err(e),
             };
             if failures > max_reconnects {
-                return Err(Error::GaveUp { reconnects: max_reconnects, cause: cause.map(Box::new) });
+                return Err(Error::GaveUp {
+                    reconnects: max_reconnects,
+                    cause: cause.map(Box::new),
+                });
             }
             if delay > 0.0 {
                 (self.sleep)(Duration::from_secs_f64(delay));

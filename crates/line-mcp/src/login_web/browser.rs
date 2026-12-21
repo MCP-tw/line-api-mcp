@@ -4,7 +4,13 @@ pub fn open(url: &str) {
 
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
-        fn CFURLCreateWithBytes(alloc: *const c_void, bytes: *const u8, len: isize, encoding: u32, base: *const c_void) -> *const c_void;
+        fn CFURLCreateWithBytes(
+            alloc: *const c_void,
+            bytes: *const u8,
+            len: isize,
+            encoding: u32,
+            base: *const c_void,
+        ) -> *const c_void;
         fn CFRelease(cf: *const c_void);
     }
     #[link(name = "CoreServices", kind = "framework")]
@@ -13,7 +19,13 @@ pub fn open(url: &str) {
     }
     const UTF8: u32 = 0x0800_0100;
     unsafe {
-        let cf = CFURLCreateWithBytes(std::ptr::null(), url.as_ptr(), url.len() as isize, UTF8, std::ptr::null());
+        let cf = CFURLCreateWithBytes(
+            std::ptr::null(),
+            url.as_ptr(),
+            url.len() as isize,
+            UTF8,
+            std::ptr::null(),
+        );
         if !cf.is_null() {
             LSOpenCFURLRef(cf, std::ptr::null_mut());
             CFRelease(cf);
@@ -28,7 +40,14 @@ pub fn open(url: &str) {
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (verb, target) = (wide("open"), wide(url));
     unsafe {
-        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            target.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 

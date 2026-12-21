@@ -37,7 +37,8 @@ pub const INSTRUCTIONS: &str = concat!(
 );
 const WEB_INSTRUCTIONS: &str =
     "Open the URL, scan the QR code with the LINE app on your phone, and enter the PIN on the phone if one is shown.";
-const TERMINAL_INSTRUCTIONS: &str = "Show qr_text to the user exactly as is, inside a code block. They scan it \
+const TERMINAL_INSTRUCTIONS: &str =
+    "Show qr_text to the user exactly as is, inside a code block. They scan it \
 with the LINE app; then poll line_login_status(include_qr=true).";
 const STICKER_NEXT: &str = "line_describe_sticker with a few words on what it shows";
 
@@ -117,7 +118,13 @@ impl Server {
     }
 
     pub fn has_watch_state(&self) -> bool {
-        self.backend.store().watch(self.claude_pid as i64).session().ok().flatten().is_some()
+        self.backend
+            .store()
+            .watch(self.claude_pid as i64)
+            .session()
+            .ok()
+            .flatten()
+            .is_some()
     }
 
     pub fn resume_watch(self: &Arc<Self>) {
@@ -160,7 +167,11 @@ impl Server {
     fn error(&self, e: Error) -> Value {
         if e.need_login {
             self.reset(&mut lock(&self.state));
-            let msg = if e.message.contains("line_login") { e.message } else { format!("{}: call line_login", e.message) };
+            let msg = if e.message.contains("line_login") {
+                e.message
+            } else {
+                format!("{}: call line_login", e.message)
+            };
             return json!({"error": msg, "login_required": true});
         }
         json!({"error": e.message})
@@ -168,14 +179,23 @@ impl Server {
 
     fn call(&self, call: Call) -> (Value, Option<Vec<u8>>) {
         let _window = lock(&self.window);
-        let account = if matches!(call, Call::Whoami {}) { self.account() } else { self.ready() };
+        let account = if matches!(call, Call::Whoami {}) {
+            self.account()
+        } else {
+            self.ready()
+        };
         match account.and_then(|a| a.call(&call)) {
             Ok(reply) => (reply.value, reply.data),
             Err(e) => (self.error(e), None),
         }
     }
 
-    pub fn call_tool(self: &Arc<Self>, name: &str, arguments: &Map<String, Value>, client: &Client) -> Output {
+    pub fn call_tool(
+        self: &Arc<Self>,
+        name: &str,
+        arguments: &Map<String, Value>,
+        client: &Client,
+    ) -> Output {
         let Some(tool) = crate::tools::find(name) else {
             return Output::Failed(format!("Unknown tool: {name}"));
         };
@@ -188,16 +208,24 @@ impl Server {
         let int = |k: &str| a[k].as_i64().unwrap_or_default();
         let opt_int = |k: &str| a[k].as_i64();
         let flag = |k: &str| a[k].as_bool().unwrap_or_default();
-        let list = |k: &str| a[k].as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect::<Vec<_>>());
+        let list = |k: &str| {
+            a[k].as_array().map(|v| {
+                v.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect::<Vec<_>>()
+            })
+        };
         let json_call = |call| Output::Json(self.call(call).0);
         match name {
             "line_login" => Output::Json(self.login(&s("mode"), &s("theme"), flag("open_browser"))),
             "line_logout" => Output::Json(self.logout(flag("forget_certificate"))),
             "line_login_status" => Output::Json(self.login_status(flag("include_qr"), &s("theme"))),
             "line_whoami" => json_call(Call::Whoami {}),
-            "line_search_contacts" => {
-                json_call(Call::SearchContacts { query: s("query"), limit: int("limit"), refresh: flag("refresh") })
-            }
+            "line_search_contacts" => json_call(Call::SearchContacts {
+                query: s("query"),
+                limit: int("limit"),
+                refresh: flag("refresh"),
+            }),
             "line_search_groups" => json_call(Call::SearchGroups {
                 query: s("query"),
                 limit: int("limit"),
@@ -221,16 +249,20 @@ impl Server {
                 text: s("text"),
                 reply_to_message_id: opt("reply_to_message_id"),
             }),
-            "line_unsend_message" => json_call(Call::UnsendMessage { chat_id: s("chat_id"), message_id: s("message_id") }),
+            "line_unsend_message" => json_call(Call::UnsendMessage {
+                chat_id: s("chat_id"),
+                message_id: s("message_id"),
+            }),
             "line_list_unread" => json_call(Call::ListUnread {
                 limit: int("limit"),
                 messages_per_chat: int("messages_per_chat"),
                 exclude_official: flag("exclude_official"),
                 refresh: flag("refresh"),
             }),
-            "line_get_group_members" => {
-                json_call(Call::GetGroupMembers { chat_id: s("chat_id"), include_invitees: flag("include_invitees") })
-            }
+            "line_get_group_members" => json_call(Call::GetGroupMembers {
+                chat_id: s("chat_id"),
+                include_invitees: flag("include_invitees"),
+            }),
             "line_search_messages" => json_call(Call::SearchMessages {
                 chat_id: s("chat_id"),
                 query: s("query"),
@@ -263,60 +295,101 @@ impl Server {
                     save: flag("save"),
                 });
                 let mut info = object(info);
-                let inline = info.remove("inline_image").is_some_and(|v| v.as_bool().unwrap_or(false));
+                let inline = info
+                    .remove("inline_image")
+                    .is_some_and(|v| v.as_bool().unwrap_or(false));
                 info.remove("data");
                 Output::Blocks(with_image(info, data.filter(|_| inline), false))
             }
             "line_get_sticker_image" => {
-                let (chat_id, message_id, package_id, sticker_id) =
-                    (opt("chat_id"), opt("message_id"), opt("package_id"), opt("sticker_id"));
+                let (chat_id, message_id, package_id, sticker_id) = (
+                    opt("chat_id"),
+                    opt("message_id"),
+                    opt("package_id"),
+                    opt("sticker_id"),
+                );
                 let truthy = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.is_empty());
                 let call = if truthy(&package_id) || truthy(&sticker_id) {
                     if truthy(&chat_id) || truthy(&message_id) {
                         let error = json!({"error": "give chat_id + message_id, or package_id + sticker_id, not both"});
                         return Output::Blocks(vec![text_block(pyjson::dumps(&error, true))]);
                     }
-                    Call::GetStickerImage { chat_id: None, message_id: None, package_id, sticker_id }
+                    Call::GetStickerImage {
+                        chat_id: None,
+                        message_id: None,
+                        package_id,
+                        sticker_id,
+                    }
                 } else {
-                    Call::GetStickerImage { chat_id, message_id, package_id: None, sticker_id: None }
+                    Call::GetStickerImage {
+                        chat_id,
+                        message_id,
+                        package_id: None,
+                        sticker_id: None,
+                    }
                 };
                 let (info, data) = self.call(call);
                 let mut info = object(info);
                 info.remove("data");
                 Output::Blocks(with_image(info, data.filter(|d| !d.is_empty()), true))
             }
-            "line_list_frequent_stickers" => {
-                json_call(Call::ListFrequentStickers { limit: int("limit"), days: opt_int("days") })
-            }
-            "line_list_owned_stickers" => json_call(Call::ListOwnedStickers { refresh: flag("refresh") }),
-            "line_list_package_stickers" => json_call(Call::ListPackageStickers { package_id: s("package_id") }),
+            "line_list_frequent_stickers" => json_call(Call::ListFrequentStickers {
+                limit: int("limit"),
+                days: opt_int("days"),
+            }),
+            "line_list_owned_stickers" => json_call(Call::ListOwnedStickers {
+                refresh: flag("refresh"),
+            }),
+            "line_list_package_stickers" => json_call(Call::ListPackageStickers {
+                package_id: s("package_id"),
+            }),
             "line_send_sticker" => json_call(Call::SendSticker {
                 chat_id: s("chat_id"),
                 package_id: s("package_id"),
                 sticker_id: s("sticker_id"),
                 reply_to_message_id: opt("reply_to_message_id"),
             }),
-            "line_describe_sticker" => Output::Json(self.describe_sticker(&s("package_id"), &s("sticker_id"), &s("description"))),
-            "line_react" => {
-                json_call(Call::React { chat_id: s("chat_id"), message_id: s("message_id"), reaction: s("reaction") })
-            }
+            "line_describe_sticker" => Output::Json(self.describe_sticker(
+                &s("package_id"),
+                &s("sticker_id"),
+                &s("description"),
+            )),
+            "line_react" => json_call(Call::React {
+                chat_id: s("chat_id"),
+                message_id: s("message_id"),
+                reaction: s("reaction"),
+            }),
             "line_forward_message" => json_call(Call::ForwardMessage {
                 from_chat_id: s("from_chat_id"),
                 message_id: s("message_id"),
                 to_chat_id: s("to_chat_id"),
             }),
-            "line_get_announcements" => json_call(Call::GetAnnouncements { chat_id: s("chat_id") }),
-            "line_get_notes" => json_call(Call::GetNotes { chat_id: s("chat_id"), limit: int("limit") }),
-            "line_get_note_comments" => {
-                json_call(Call::GetNoteComments { chat_id: s("chat_id"), post_id: s("post_id"), limit: int("limit") })
-            }
-            "line_comment_note" => {
-                json_call(Call::CommentNote { chat_id: s("chat_id"), post_id: s("post_id"), text: s("text") })
-            }
+            "line_get_announcements" => json_call(Call::GetAnnouncements {
+                chat_id: s("chat_id"),
+            }),
+            "line_get_notes" => json_call(Call::GetNotes {
+                chat_id: s("chat_id"),
+                limit: int("limit"),
+            }),
+            "line_get_note_comments" => json_call(Call::GetNoteComments {
+                chat_id: s("chat_id"),
+                post_id: s("post_id"),
+                limit: int("limit"),
+            }),
+            "line_comment_note" => json_call(Call::CommentNote {
+                chat_id: s("chat_id"),
+                post_id: s("post_id"),
+                text: s("text"),
+            }),
             "line_subscribe" => {
                 let chat_ids = match &a["chat_id"] {
                     Value::String(c) => vec![c.clone()],
-                    v => v.as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+                    v => v
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect(),
                 };
                 let request = watch::Subscribe {
                     chat_ids,
@@ -328,7 +401,9 @@ impl Server {
                     include_official: flag("include_official"),
                 };
                 let name = client.name.clone();
-                Output::Json(self.watch(true, move |w| w.subscribe(&request, watch::delivery_mode(name.as_deref())?)))
+                Output::Json(self.watch(true, move |w| {
+                    w.subscribe(&request, watch::delivery_mode(name.as_deref())?)
+                }))
             }
             "line_unsubscribe" => {
                 let chat_id = s("chat_id");
@@ -336,7 +411,9 @@ impl Server {
             }
             "line_list_subscriptions" => {
                 let name = client.name.clone();
-                Output::Json(self.watch(false, move |w| w.list(watch::delivery_mode(name.as_deref())?)))
+                Output::Json(self.watch(false, move |w| {
+                    w.list(watch::delivery_mode(name.as_deref())?)
+                }))
             }
             "line_wait_events" => {
                 let (key, wait) = (client.key(), int("wait_seconds"));
@@ -381,7 +458,11 @@ impl Server {
                 server.reset(&mut lock(&server.state));
             }
         };
-        let login = match LoginSession::start(self.backend.clone(), Box::new(on_success), open_browser && mode != "terminal") {
+        let login = match LoginSession::start(
+            self.backend.clone(),
+            Box::new(on_success),
+            open_browser && mode != "terminal",
+        ) {
             Ok(l) => l,
             Err(e) => return json!({"error": e.to_string()}),
         };
@@ -425,12 +506,17 @@ impl Server {
             let state = lock(&self.state);
             (state.account.clone(), state.login.clone())
         };
-        let sync = account.and_then(|a| a.events_status()).filter(|s| !is_empty(s));
+        let sync = account
+            .and_then(|a| a.events_status())
+            .filter(|s| !is_empty(s));
         let Some(login) = login else {
             let mut out = Map::new();
             out.insert("state".into(), "idle".into());
             out.insert("logged_in".into(), self.backend.has_saved_login().into());
-            out.insert("message".into(), "No login started. Call line_login to log in.".into());
+            out.insert(
+                "message".into(),
+                "No login started. Call line_login to log in.".into(),
+            );
             if let Some(sync) = sync {
                 out.insert("sync".into(), sync);
             }
@@ -451,8 +537,15 @@ impl Server {
         if !(digits(package_id) && digits(sticker_id)) {
             return json!({"error": "package_id and sticker_id are the numbers from the message's sticker field"});
         }
-        match self.backend.store().stickers().describe(package_id, sticker_id, description) {
-            Ok(text) => json!({"package_id": package_id, "sticker_id": sticker_id, "description": text}),
+        match self
+            .backend
+            .store()
+            .stickers()
+            .describe(package_id, sticker_id, description)
+        {
+            Ok(text) => {
+                json!({"package_id": package_id, "sticker_id": sticker_id, "description": text})
+            }
             Err(e) => json!({"error": e.to_string()}),
         }
     }
@@ -465,13 +558,24 @@ impl Server {
                 Some(s) => s.account(),
                 None => Err(Error::new("server stopped")),
             });
-            Watcher::new(opener, self.window.clone(), self.backend.store(), self.claude_pid, &self.name, self.options.clone())
+            Watcher::new(
+                opener,
+                self.window.clone(),
+                self.backend.store(),
+                self.claude_pid,
+                &self.name,
+                self.options.clone(),
+            )
         });
         watcher.set_channel(lock(&self.channel).clone());
         watcher.clone()
     }
 
-    fn watch(self: &Arc<Self>, needs_sync: bool, f: impl FnOnce(&Arc<Watcher>) -> std::result::Result<Value, WatchError>) -> Value {
+    fn watch(
+        self: &Arc<Self>,
+        needs_sync: bool,
+        f: impl FnOnce(&Arc<Watcher>) -> std::result::Result<Value, WatchError>,
+    ) -> Value {
         let watcher = {
             let _window = lock(&self.window);
             self.watcher()
@@ -521,7 +625,10 @@ fn with_image(mut info: Map<String, Value>, data: Option<Vec<u8>>, sticker: bool
                 image_block = Some(img.block());
             }
             Err(e) => {
-                info.insert("note".into(), format!("could not render image inline: {e}").into());
+                info.insert(
+                    "note".into(),
+                    format!("could not render image inline: {e}").into(),
+                );
             }
         }
     }

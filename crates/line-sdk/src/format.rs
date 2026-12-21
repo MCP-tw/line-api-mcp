@@ -9,11 +9,34 @@ use crate::{Error, Result};
 pub type Names = HashMap<String, String>;
 
 pub const CONTENT_TYPES: [&str; 23] = [
-    "text", "image", "video", "audio", "html", "pdf", "call", "sticker", "presence", "gift", "groupboard", "applink",
-    "link", "contact", "file", "location", "post", "rich", "chat_event", "music", "payment", "ext_image", "flex",
+    "text",
+    "image",
+    "video",
+    "audio",
+    "html",
+    "pdf",
+    "call",
+    "sticker",
+    "presence",
+    "gift",
+    "groupboard",
+    "applink",
+    "link",
+    "contact",
+    "file",
+    "location",
+    "post",
+    "rich",
+    "chat_event",
+    "music",
+    "payment",
+    "ext_image",
+    "flex",
 ];
 pub const MEDIA_TYPES: [i64; 4] = [1, 2, 3, 14];
-pub const TEXT_EXTS: [&str; 11] = [".txt", ".csv", ".json", ".md", ".log", ".xml", ".yaml", ".yml", ".sql", ".ini", ".tsv"];
+pub const TEXT_EXTS: [&str; 11] = [
+    ".txt", ".csv", ".json", ".md", ".log", ".xml", ".yaml", ".yml", ".sql", ".ini", ".tsv",
+];
 pub const IMAGE_EXTS: [&str; 6] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"];
 const MENTION_MIN: usize = 20;
 const WIN_RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
@@ -51,7 +74,9 @@ pub fn to_type(chat_id: &str) -> i64 {
 
 pub fn content_type_name(ct: &Value) -> String {
     match ct.as_i64() {
-        Some(n) if (0..CONTENT_TYPES.len() as i64).contains(&n) => CONTENT_TYPES[n as usize].to_string(),
+        Some(n) if (0..CONTENT_TYPES.len() as i64).contains(&n) => {
+            CONTENT_TYPES[n as usize].to_string()
+        }
         _ => py_str(ct),
     }
 }
@@ -68,7 +93,10 @@ pub fn truthy(v: Option<&Value>) -> bool {
 }
 
 pub fn first_truthy<'a>(m: &'a Value, keys: &[&str]) -> Option<&'a Value> {
-    keys.iter().map(|k| m.get(*k)).find(|v| truthy(*v)).flatten()
+    keys.iter()
+        .map(|k| m.get(*k))
+        .find(|v| truthy(*v))
+        .flatten()
 }
 
 pub fn py_str(v: &Value) -> String {
@@ -82,7 +110,11 @@ pub fn py_str(v: &Value) -> String {
 }
 
 pub fn py_repr(s: &str) -> String {
-    let quote = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
+    let quote = if s.contains('\'') && !s.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
     let mut out = String::from(quote);
     for c in s.chars() {
         match c {
@@ -94,7 +126,9 @@ pub fn py_repr(s: &str) -> String {
                 out.push('\\');
                 out.push(c);
             }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
+                out.push_str(&format!("\\x{:02x}", c as u32))
+            }
             c => out.push(c),
         }
     }
@@ -115,13 +149,18 @@ pub fn int_of(v: Option<&Value>) -> Result<i64> {
     match v.filter(|v| truthy(Some(v))) {
         None => Ok(0),
         Some(v) => py_int(v).ok_or_else(|| {
-            Error::Value(format!("invalid literal for int() with base 10: {}", py_repr(&py_str(v))))
+            Error::Value(format!(
+                "invalid literal for int() with base 10: {}",
+                py_repr(&py_str(v))
+            ))
         }),
     }
 }
 
 pub fn msg_time(m: &Value) -> i64 {
-    first_truthy(m, &["deliveredTime", "createdTime"]).and_then(py_int).unwrap_or(0)
+    first_truthy(m, &["deliveredTime", "createdTime"])
+        .and_then(py_int)
+        .unwrap_or(0)
 }
 
 pub fn iso_time(ms: Option<&Value>) -> String {
@@ -142,12 +181,15 @@ pub fn contact_name(c: Option<&Value>) -> String {
 }
 
 pub fn is_official(c: Option<&Value>) -> bool {
-    c.filter(|c| truthy(Some(c)))
-        .is_some_and(|c| c.get("type").and_then(Value::as_i64) == Some(8) || truthy(c.get("capableBuddy")))
+    c.filter(|c| truthy(Some(c))).is_some_and(|c| {
+        c.get("type").and_then(Value::as_i64) == Some(8) || truthy(c.get("capableBuddy"))
+    })
 }
 
 pub fn mentionees(m: &Value) -> Vec<Value> {
-    let raw = m.get("contentMetadata").and_then(|meta| meta.get("MENTION"));
+    let raw = m
+        .get("contentMetadata")
+        .and_then(|meta| meta.get("MENTION"));
     let parsed = match raw {
         Some(Value::String(s)) => match serde_json::from_str::<Value>(s) {
             Ok(v) => v,
@@ -193,13 +235,19 @@ fn py_int_or_zero(v: Option<&Value>) -> Option<i64> {
 
 fn mention_token(text: &str, square: bool) -> Option<(usize, String)> {
     let rest = text.strip_prefix("{@")?;
-    let len = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-')).unwrap_or(rest.len());
+    let len = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+        .unwrap_or(rest.len());
     let token = &rest[..len];
     if !rest[len..].starts_with('}') {
         return None;
     }
     let first = token.chars().next()?.to_ascii_uppercase();
-    let prefixed = if square { first == 'P' } else { matches!(first, 'U' | 'R' | 'C') };
+    let prefixed = if square {
+        first == 'P'
+    } else {
+        matches!(first, 'U' | 'R' | 'C')
+    };
     let ok = token.eq_ignore_ascii_case("all") || (prefixed && token.len() > MENTION_MIN);
     ok.then(|| (len + 3, token.to_string()))
 }
@@ -212,7 +260,11 @@ pub fn parse_mentions(text: &str, square: bool) -> Vec<MentionPart> {
             if i > pos {
                 parts.push(MentionPart::Text(text[pos..i].to_string()));
             }
-            parts.push(if token.eq_ignore_ascii_case("all") { MentionPart::All } else { MentionPart::Mention(token) });
+            parts.push(if token.eq_ignore_ascii_case("all") {
+                MentionPart::All
+            } else {
+                MentionPart::Mention(token)
+            });
             pos = i + len;
             if text[pos..].starts_with(' ') {
                 pos += 1;
@@ -229,20 +281,38 @@ pub fn parse_mentions(text: &str, square: bool) -> Vec<MentionPart> {
 }
 
 fn name_of(names: &Names, mid: Option<&Value>) -> String {
-    mid.and_then(Value::as_str).and_then(|m| names.get(m)).cloned().unwrap_or_default()
+    mid.and_then(Value::as_str)
+        .and_then(|m| names.get(m))
+        .cloned()
+        .unwrap_or_default()
 }
 
-pub fn format_message(m: &Value, names: &Names, me: &str, describe: &dyn Fn(&str, &str) -> Option<String>) -> Value {
+pub fn format_message(
+    m: &Value,
+    names: &Names,
+    me: &str,
+    describe: &dyn Fn(&str, &str) -> Option<String>,
+) -> Value {
     let ct = m.get("contentType").cloned().unwrap_or(json!(0));
     let ct_num = ct.as_i64();
-    let meta = m.get("contentMetadata").filter(|v| truthy(Some(v))).cloned().unwrap_or(json!({}));
+    let meta = m
+        .get("contentMetadata")
+        .filter(|v| truthy(Some(v)))
+        .cloned()
+        .unwrap_or(json!({}));
     let from = m.get("from");
     let mut out = Map::new();
     out.insert("id".into(), m.get("id").cloned().unwrap_or(Value::Null));
-    out.insert("time".into(), iso_time(first_truthy(m, &["deliveredTime", "createdTime"])).into());
+    out.insert(
+        "time".into(),
+        iso_time(first_truthy(m, &["deliveredTime", "createdTime"])).into(),
+    );
     out.insert("from".into(), from.cloned().unwrap_or(Value::Null));
     out.insert("from_name".into(), name_of(names, from).into());
-    out.insert("is_me".into(), (from.and_then(Value::as_str) == Some(me)).into());
+    out.insert(
+        "is_me".into(),
+        (from.and_then(Value::as_str) == Some(me)).into(),
+    );
     out.insert("type".into(), content_type_name(&ct).into());
     out.insert("encrypted".into(), truthy(meta.get("e2eeVersion")).into());
     if truthy(m.get("_unsent")) {
@@ -251,19 +321,39 @@ pub fn format_message(m: &Value, names: &Names, me: &str, describe: &dyn Fn(&str
         return Value::Object(out);
     }
     if let Some(err) = m.get("_e2eeError").filter(|v| truthy(Some(v))) {
-        out.insert("error".into(), format!("decrypt failed: {}", py_str(err)).into());
+        out.insert(
+            "error".into(),
+            format!("decrypt failed: {}", py_str(err)).into(),
+        );
     }
-    if let Some(rs) = m.get("_reactions").filter(|v| truthy(Some(v))).and_then(Value::as_array) {
+    if let Some(rs) = m
+        .get("_reactions")
+        .filter(|v| truthy(Some(v)))
+        .and_then(Value::as_array)
+    {
         let list = rs.iter().map(|r| {
             let mut item = Map::new();
-            item.insert("from".into(), r.get("member_id").cloned().unwrap_or(Value::Null));
-            item.insert("from_name".into(), name_of(names, r.get("member_id")).into());
-            let kind = r.get("reaction_type").filter(|v| truthy(Some(v))).cloned().unwrap_or(json!("custom"));
+            item.insert(
+                "from".into(),
+                r.get("member_id").cloned().unwrap_or(Value::Null),
+            );
+            item.insert(
+                "from_name".into(),
+                name_of(names, r.get("member_id")).into(),
+            );
+            let kind = r
+                .get("reaction_type")
+                .filter(|v| truthy(Some(v)))
+                .cloned()
+                .unwrap_or(json!("custom"));
             item.insert("type".into(), kind);
             if let Some(custom) = r.get("custom_reaction").filter(|v| truthy(Some(v))) {
                 item.insert("custom".into(), custom.clone());
             }
-            item.insert("time".into(), iso_time(r.get("reaction_time_millis")).into());
+            item.insert(
+                "time".into(),
+                iso_time(r.get("reaction_time_millis")).into(),
+            );
             Value::Object(item)
         });
         out.insert("reactions".into(), Value::Array(list.collect()));
@@ -297,7 +387,9 @@ pub fn format_message(m: &Value, names: &Names, me: &str, describe: &dyn Fn(&str
         }
         Some(15) if truthy(m.get("location")) => {
             let loc = &m["location"];
-            let label = first_truthy(loc, &["title", "address"]).map(py_str).unwrap_or_default();
+            let label = first_truthy(loc, &["title", "address"])
+                .map(py_str)
+                .unwrap_or_default();
             out.insert("text".into(), format!("[location {label}]").into());
         }
         _ if truthy(text) => {
@@ -310,7 +402,15 @@ pub fn format_message(m: &Value, names: &Names, me: &str, describe: &dyn Fn(&str
     }
     if let Some(related) = m.get("relatedMessageId").filter(|v| truthy(Some(v))) {
         let forward = m.get("messageRelationType").and_then(Value::as_i64) == Some(0);
-        out.insert(if forward { "forwarded_from" } else { "reply_to" }.into(), related.clone());
+        out.insert(
+            if forward {
+                "forwarded_from"
+            } else {
+                "reply_to"
+            }
+            .into(),
+            related.clone(),
+        );
     }
     let ms = mentionees(m);
     if !ms.is_empty() {
@@ -319,17 +419,26 @@ pub fn format_message(m: &Value, names: &Names, me: &str, describe: &dyn Fn(&str
                 return json!("@all");
             }
             let mid = x.get("M").cloned().unwrap_or(Value::Null);
-            mid.as_str().and_then(|m| names.get(m)).map_or(mid.clone(), |n| json!(n))
+            mid.as_str()
+                .and_then(|m| names.get(m))
+                .map_or(mid.clone(), |n| json!(n))
         });
         out.insert("mentions".into(), Value::Array(labels.collect()));
-        let me_mentioned = ms.iter().any(|x| x.get("A").is_some() || x.get("M").and_then(Value::as_str) == Some(me));
+        let me_mentioned = ms
+            .iter()
+            .any(|x| x.get("A").is_some() || x.get("M").and_then(Value::as_str) == Some(me));
         out.insert("mentions_me".into(), me_mentioned.into());
     }
     Value::Object(out)
 }
 
 pub fn sniff_ext(data: &[u8]) -> Option<&'static str> {
-    const SIGS: [(&[u8], &str); 4] = [(b"\x89PNG", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"GIF8", ".gif"), (b"%PDF", ".pdf")];
+    const SIGS: [(&[u8], &str); 4] = [
+        (b"\x89PNG", ".png"),
+        (b"\xff\xd8\xff", ".jpg"),
+        (b"GIF8", ".gif"),
+        (b"%PDF", ".pdf"),
+    ];
     if let Some((_, ext)) = SIGS.iter().find(|(sig, _)| data.starts_with(sig)) {
         return Some(ext);
     }
@@ -359,13 +468,26 @@ pub fn safe_name(name: &str) -> String {
     let strip = |s: &str| s.trim_matches([' ', '.']).to_string();
     let keep: String = name
         .chars()
-        .map(|c| if c.is_alphanumeric() || " ._-()[]".contains(c) { c } else { '_' })
+        .map(|c| {
+            if c.is_alphanumeric() || " ._-()[]".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     let keep = strip(&strip(&keep).chars().take(limit).collect::<String>());
-    let keep = if keep.is_empty() { "file".to_string() } else { keep };
+    let keep = if keep.is_empty() {
+        "file".to_string()
+    } else {
+        keep
+    };
     let stem = keep.split('.').next().unwrap_or_default().to_uppercase();
     let reserved = WIN_RESERVED.contains(&stem.as_str())
-        || ["COM", "LPT"].iter().any(|p| stem.strip_prefix(p).is_some_and(|d| matches!(d, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9")));
+        || ["COM", "LPT"].iter().any(|p| {
+            stem.strip_prefix(p)
+                .is_some_and(|d| matches!(d, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"))
+        });
     if reserved {
         format!("_{keep}")
     } else {

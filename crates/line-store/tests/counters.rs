@@ -54,7 +54,9 @@ fn processes_never_share_a_value() {
     let (dir, store) = temp_store();
     store.counters(ME).get("chatHistoryId").unwrap();
     let path = db_path(dir.path());
-    let children: Vec<_> = (0..4).map(|_| spawn_child("child_increments", &path, &[])).collect();
+    let children: Vec<_> = (0..4)
+        .map(|_| spawn_child("child_increments", &path, &[]))
+        .collect();
     let mut values: Vec<i64> = children
         .into_iter()
         .flat_map(|c| child_lines(c, "VALUE "))

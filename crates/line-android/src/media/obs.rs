@@ -47,9 +47,17 @@ pub struct Relay<'a> {
 
 pub fn params_json(entries: &[(&str, Option<String>)]) -> Result<String, MediaError> {
     let keys: Vec<&str> = entries.iter().map(|(k, _)| *k).collect();
-    let value = |key: &str| entries.iter().rev().find(|(k, _)| *k == key).and_then(|(_, v)| v.as_deref());
-    let pairs: Vec<(&str, &str)> =
-        java::hashmap_order(&keys)?.into_iter().filter_map(|k| value(k).map(|v| (k, v))).collect();
+    let value = |key: &str| {
+        entries
+            .iter()
+            .rev()
+            .find(|(k, _)| *k == key)
+            .and_then(|(_, v)| v.as_deref())
+    };
+    let pairs: Vec<(&str, &str)> = java::hashmap_order(&keys)?
+        .into_iter()
+        .filter_map(|k| value(k).map(|v| (k, v)))
+        .collect();
     Ok(java::json_object(&pairs))
 }
 
@@ -61,7 +69,14 @@ fn some(v: impl ToString) -> Option<String> {
     Some(v.to_string())
 }
 
-pub fn v1_image_params(name: &str, chat_mid: &str, local_id: i64, quality: i32, original: bool, size: u64) -> Params {
+pub fn v1_image_params(
+    name: &str,
+    chat_mid: &str,
+    local_id: i64,
+    quality: i32,
+    original: bool,
+    size: u64,
+) -> Params {
     vec![
         ("ver", some("1.0")),
         ("ver", some("1.0")),
@@ -78,7 +93,14 @@ pub fn v1_image_params(name: &str, chat_mid: &str, local_id: i64, quality: i32, 
     ]
 }
 
-fn v1_timed_params(kind: &str, name: &str, chat_mid: &str, local_id: i64, duration_ms: Option<u64>, size: u64) -> Params {
+fn v1_timed_params(
+    kind: &str,
+    name: &str,
+    chat_mid: &str,
+    local_id: i64,
+    duration_ms: Option<u64>,
+    size: u64,
+) -> Params {
     vec![
         ("ver", some("1.0")),
         ("ver", some("1.0")),
@@ -95,11 +117,23 @@ fn v1_timed_params(kind: &str, name: &str, chat_mid: &str, local_id: i64, durati
     ]
 }
 
-pub fn v1_audio_params(name: &str, chat_mid: &str, local_id: i64, duration_ms: u64, size: u64) -> Params {
+pub fn v1_audio_params(
+    name: &str,
+    chat_mid: &str,
+    local_id: i64,
+    duration_ms: u64,
+    size: u64,
+) -> Params {
     v1_timed_params("AUDIO", name, chat_mid, local_id, Some(duration_ms), size)
 }
 
-pub fn v1_video_params(name: &str, chat_mid: &str, local_id: i64, duration_ms: Option<u64>, size: u64) -> Params {
+pub fn v1_video_params(
+    name: &str,
+    chat_mid: &str,
+    local_id: i64,
+    duration_ms: Option<u64>,
+    size: u64,
+) -> Params {
     v1_timed_params("VIDEO", name, chat_mid, local_id, duration_ms, size)
 }
 
@@ -138,7 +172,13 @@ fn pair(k: &str, v: &str) -> (String, String) {
     (k.to_string(), v.to_string())
 }
 
-pub fn upload_headers(params_json: &str, content_type: &str, lal: &str, id: &Identity<'_>, meta: &[(String, String)]) -> Headers {
+pub fn upload_headers(
+    params_json: &str,
+    content_type: &str,
+    lal: &str,
+    id: &Identity<'_>,
+    meta: &[(String, String)],
+) -> Headers {
     let mut h = vec![
         pair("x-obs-params", &BASE64.encode(params_json)),
         pair("content-type", content_type),
@@ -148,7 +188,11 @@ pub fn upload_headers(params_json: &str, content_type: &str, lal: &str, id: &Ide
         pair("x-lal", lal),
     ];
     h.extend(meta.iter().cloned());
-    h.extend([pair("x-line-access", id.token), pair("x-line-application", id.app), pair("user-agent", id.ua)]);
+    h.extend([
+        pair("x-line-access", id.token),
+        pair("x-line-application", id.app),
+        pair("user-agent", id.ua),
+    ]);
     h
 }
 
@@ -171,7 +215,10 @@ pub fn copy_body(svc: &str, sid: &str, oid: &str, src: &Relay<'_>, dst: &Relay<'
 }
 
 pub fn copy_headers(body_len: usize, id: &Identity<'_>, meta: &[(String, String)]) -> Headers {
-    let mut h = vec![pair("x-obs-channeltype", "legy"), pair("x-obs-host", OBS_HOST)];
+    let mut h = vec![
+        pair("x-obs-channeltype", "legy"),
+        pair("x-obs-host", OBS_HOST),
+    ];
     h.extend(meta.iter().map(|(k, v)| (k.to_lowercase(), v.clone())));
     h.extend([
         pair("x-line-access", id.token),
@@ -185,7 +232,10 @@ pub fn copy_headers(body_len: usize, id: &Identity<'_>, meta: &[(String, String)
 }
 
 fn empty_message_tail() -> Vec<(i16, ThriftValue)> {
-    vec![(19, ThriftValue::Byte(0)), (27, ThriftValue::List(CompactType::Struct, Vec::new()))]
+    vec![
+        (19, ThriftValue::Byte(0)),
+        (27, ThriftValue::List(CompactType::Struct, Vec::new())),
+    ]
 }
 
 fn message_header(fields: Vec<(i16, ThriftValue)>) -> String {
@@ -208,18 +258,29 @@ pub fn talk_meta(message_id: &str) -> String {
 }
 
 pub fn group_meta(gid: &str, total: u32, seq: u32, square: bool) -> (String, String) {
-    let entries = [("GID", gid.to_string()), ("GTOTAL", total.to_string()), ("GSEQ", seq.to_string())]
-        .into_iter()
-        .map(|(k, v)| (ThriftValue::String(k.into()), ThriftValue::String(v)))
-        .collect();
+    let entries = [
+        ("GID", gid.to_string()),
+        ("GTOTAL", total.to_string()),
+        ("GSEQ", seq.to_string()),
+    ]
+    .into_iter()
+    .map(|(k, v)| (ThriftValue::String(k.into()), ThriftValue::String(v)))
+    .collect();
     let mut fields = vec![
         (5, ThriftValue::I64(0)),
         (6, ThriftValue::I64(0)),
         (14, ThriftValue::Bool(false)),
-        (18, ThriftValue::Map(CompactType::Binary, CompactType::Binary, entries)),
+        (
+            18,
+            ThriftValue::Map(CompactType::Binary, CompactType::Binary, entries),
+        ),
     ];
     fields.extend(empty_message_tail());
-    let name = if square { "X-Square-Meta" } else { "X-Talk-Meta" };
+    let name = if square {
+        "X-Square-Meta"
+    } else {
+        "X-Talk-Meta"
+    };
     (name.to_string(), message_header(fields))
 }
 
@@ -228,7 +289,10 @@ pub fn is_square(chat_mid: &str) -> bool {
 }
 
 pub fn v1_upload_path(chat_mid: &str) -> String {
-    format!("/r/{}/m/reqseq", if is_square(chat_mid) { "g2" } else { "talk" })
+    format!(
+        "/r/{}/m/reqseq",
+        if is_square(chat_mid) { "g2" } else { "talk" }
+    )
 }
 
 pub fn v2_upload_path(sid: &str, object_name: &str) -> String {
@@ -248,15 +312,25 @@ pub fn parse_obs_token(raw: &str) -> Result<(Option<u64>, String), MediaError> {
         )));
     };
     if token.is_empty() {
-        return Err(MediaError::Failed("acquireEncryptedAccessToken returned an empty token".into()));
+        return Err(MediaError::Failed(
+            "acquireEncryptedAccessToken returned an empty token".into(),
+        ));
     }
     let head = head.trim();
-    let ttl = if !head.is_empty() && head.bytes().all(|b| b.is_ascii_digit()) { head.parse().ok() } else { None };
+    let ttl = if !head.is_empty() && head.bytes().all(|b| b.is_ascii_digit()) {
+        head.parse().ok()
+    } else {
+        None
+    };
     Ok((ttl, token.to_string()))
 }
 
 pub(super) fn py_repr(s: &str) -> String {
-    let quote = if s.contains('\'') && !s.contains('"') { '"' } else { '\'' };
+    let quote = if s.contains('\'') && !s.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
     let mut out = String::from(quote);
     for c in s.chars() {
         match c {
@@ -301,11 +375,20 @@ fn text(v: &Value) -> String {
     }
 }
 
-pub fn media_path(message_id: &str, content_type: i32, meta: &Map<String, Value>, preview: bool) -> Result<String, MediaError> {
+pub fn media_path(
+    message_id: &str,
+    content_type: i32,
+    meta: &Map<String, Value>,
+    preview: bool,
+) -> Result<String, MediaError> {
     if truthy(meta.get("e2eeVersion")) && truthy(meta.get("ENC_KM")) {
         let (sid, oid) = match (meta.get("SID"), meta.get("OID")) {
             (Some(s), Some(o)) if truthy(Some(s)) && truthy(Some(o)) => (text(s), text(o)),
-            _ => return Err(MediaError::Invalid("encrypted media message without SID / OID".into())),
+            _ => {
+                return Err(MediaError::Invalid(
+                    "encrypted media message without SID / OID".into(),
+                ))
+            }
         };
         if !preview {
             return Ok(format!("/r/talk/{sid}/{oid}"));
@@ -355,7 +438,12 @@ pub fn sampled_hash(data: &[u8]) -> Option<String> {
 }
 
 pub fn file_hash(data: &[u8]) -> String {
-    format!("{}{}{}", hex(&Md5::digest(data)), hex(&Md5::digest(b"")), data.len())
+    format!(
+        "{}{}{}",
+        hex(&Md5::digest(data)),
+        hex(&Md5::digest(b"")),
+        data.len()
+    )
 }
 
 pub fn chunk_hashes(encrypted: &[u8]) -> Vec<u8> {
@@ -363,7 +451,9 @@ pub fn chunk_hashes(encrypted: &[u8]) -> Vec<u8> {
 }
 
 pub fn content_type(name: &str, obs_type: &str) -> String {
-    let found = java::split(name, ".").last().and_then(|ext| mime::from_extension(ext));
+    let found = java::split(name, ".")
+        .last()
+        .and_then(|ext| mime::from_extension(ext));
     match found {
         Some(m) if !m.is_empty() => m.to_string(),
         _ => match obs_type {
@@ -377,7 +467,9 @@ pub fn content_type(name: &str, obs_type: &str) -> String {
 }
 
 pub fn file_extension(name: &str) -> String {
-    name.rsplit_once('.').map(|(_, ext)| ext.to_lowercase()).unwrap_or_default()
+    name.rsplit_once('.')
+        .map(|(_, ext)| ext.to_lowercase())
+        .unwrap_or_default()
 }
 
 pub fn whitelist_allows(name: &str, whitelist: &str, square: bool) -> bool {

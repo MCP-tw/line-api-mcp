@@ -41,13 +41,22 @@ impl Talk {
             return Err(no_full_sync("getAllChatMids", "", "listing all groups"));
         }
         let call = |member: bool| -> Result<Value> {
-            let req = st(vec![(1, ThriftValue::Bool(member)), (2, ThriftValue::Bool(!member))]);
-            let res = self.session.call("getAllChatMids", &[(1, req), (2, ThriftValue::I32(SYNC_REASON_FULL_SYNC))])?;
-            Ok(res.map(|v| convert_struct(&v, "GetAllChatMidsResponse")).unwrap_or(Value::Null))
+            let req = st(vec![
+                (1, ThriftValue::Bool(member)),
+                (2, ThriftValue::Bool(!member)),
+            ]);
+            let res = self.session.call(
+                "getAllChatMids",
+                &[(1, req), (2, ThriftValue::I32(SYNC_REASON_FULL_SYNC))],
+            )?;
+            Ok(res
+                .map(|v| convert_struct(&v, "GetAllChatMidsResponse"))
+                .unwrap_or(Value::Null))
         };
         let member = call(true)?;
         let invited = call(false)?;
-        let list = |v: &Value, k: &str| v.get(k).filter(|x| truthy(x)).cloned().unwrap_or(json!([]));
+        let list =
+            |v: &Value, k: &str| v.get(k).filter(|x| truthy(x)).cloned().unwrap_or(json!([]));
         Ok(json!({
             "memberChatMids": list(&member, "memberChatMids"),
             "invitedChatMids": list(&invited, "invitedChatMids"),
@@ -57,9 +66,18 @@ impl Talk {
     pub fn get_chats(&self, chats: &[&str]) -> Result<Vec<Value>> {
         let mut out = Vec::new();
         for mid in unique(chats.iter().copied()) {
-            let req = st(vec![(1, strings([mid])), (2, ThriftValue::Bool(true)), (3, ThriftValue::Bool(true))]);
-            let res = self.session.call("getChats", &[(1, req), (2, ThriftValue::I32(SYNC_REASON_USER_INITIATED))])?;
-            let res = res.map(|v| convert_struct(&v, "GetChatsResponse")).unwrap_or(Value::Null);
+            let req = st(vec![
+                (1, strings([mid])),
+                (2, ThriftValue::Bool(true)),
+                (3, ThriftValue::Bool(true)),
+            ]);
+            let res = self.session.call(
+                "getChats",
+                &[(1, req), (2, ThriftValue::I32(SYNC_REASON_USER_INITIATED))],
+            )?;
+            let res = res
+                .map(|v| convert_struct(&v, "GetChatsResponse"))
+                .unwrap_or(Value::Null);
             out.extend(res["chats"].as_array().cloned().unwrap_or_default());
         }
         Ok(out)
@@ -68,9 +86,16 @@ impl Talk {
     pub fn get_message_read_range(&self, chats: &[&str]) -> Result<Vec<Value>> {
         let mut out = Vec::new();
         for chunk in unique(chats.iter().copied()).chunks(READ_RANGE_BULK) {
-            let params = [(2, strings(chunk.iter().copied())), (3, ThriftValue::I32(SYNC_REASON_UNKNOWN))];
+            let params = [
+                (2, strings(chunk.iter().copied())),
+                (3, ThriftValue::I32(SYNC_REASON_UNKNOWN)),
+            ];
             let res = self.session.call("getMessageReadRange", &params)?;
-            out.extend(items(res.as_ref()).iter().map(|r| convert_struct(r, "TMessageReadRange")));
+            out.extend(
+                items(res.as_ref())
+                    .iter()
+                    .map(|r| convert_struct(r, "TMessageReadRange")),
+            );
         }
         Ok(out)
     }
@@ -87,7 +112,12 @@ impl Talk {
         Err(Error::Unsupported(HISTORY_OFF.into()))
     }
 
-    pub fn get_previous_messages(&self, _chat: &str, _end_delivered_time: i64, _end_message_id: i64) -> Result<Vec<Value>> {
+    pub fn get_previous_messages(
+        &self,
+        _chat: &str,
+        _end_delivered_time: i64,
+        _end_message_id: i64,
+    ) -> Result<Vec<Value>> {
         Err(Error::Unsupported(HISTORY_OFF.into()))
     }
 
@@ -114,7 +144,10 @@ use, so it is not sent"
     }
 
     pub fn unsend_message(&self, message_id: &str) -> Result<()> {
-        let params = [(1, ThriftValue::I32(self.session.req_seq()? as i32)), (2, s(message_id))];
+        let params = [
+            (1, ThriftValue::I32(self.session.req_seq()? as i32)),
+            (2, s(message_id)),
+        ];
         self.session.call("unsendMessage", &params)?;
         Ok(())
     }
@@ -132,16 +165,26 @@ use, so it is not sent"
 
     pub fn mark_read(&self, chat: &str, message_id: &str) -> Result<()> {
         self.send_chat_checked(chat, message_id)?;
-        self.session.store().messages(self.mid()).clear_unread(chat, Some(message_id))?;
+        self.session
+            .store()
+            .messages(self.mid())
+            .clear_unread(chat, Some(message_id))?;
         Ok(())
     }
 
     pub fn store_sent(&self, chat: &str, message: &Value) {
-        let _ = self.session.store().messages(self.mid()).add_message(chat, message, false, true);
+        let _ = self
+            .session
+            .store()
+            .messages(self.mid())
+            .add_message(chat, message, false, true);
     }
 
     pub(super) fn synced(&self, category: &str) -> Result<bool> {
-        Ok(self.local().get("fullSyncDone", category)?.is_some_and(|v| truthy(&v)))
+        Ok(self
+            .local()
+            .get("fullSyncDone", category)?
+            .is_some_and(|v| truthy(&v)))
     }
 
     pub fn all_chat_mids(&self, include_invited: bool) -> Result<Vec<String>> {
@@ -154,7 +197,9 @@ use, so it is not sent"
             .into_iter()
             .filter(|(_, g)| {
                 g.as_object().is_some_and(|g| {
-                    include_invited || g.get("_membership").is_none_or(|m| m.as_str() == Some("MEMBER"))
+                    include_invited
+                        || g.get("_membership")
+                            .is_none_or(|m| m.as_str() == Some("MEMBER"))
                 })
             })
             .map(|(m, _)| m)
@@ -163,19 +208,30 @@ use, so it is not sent"
 
     pub fn groups(&self, chats: &[&str]) -> Result<Map<String, Value>> {
         let stored = self.local().section("groups")?;
-        let missing = unique(chats.iter().copied()).into_iter().any(|m| !stored.contains_key(m));
+        let missing = unique(chats.iter().copied())
+            .into_iter()
+            .any(|m| !stored.contains_key(m));
         if missing && !self.synced("group")? {
             return Err(LineError::new(GROUPS_OFF).into());
         }
         Ok(chats
             .iter()
-            .filter_map(|&m| stored.get(m).filter(|g| g.is_object()).map(|g| (m.to_string(), g.clone())))
+            .filter_map(|&m| {
+                stored
+                    .get(m)
+                    .filter(|g| g.is_object())
+                    .map(|g| (m.to_string(), g.clone()))
+            })
             .collect())
     }
 
     pub fn read_ranges(&self, chat: &str) -> Result<Value> {
         if let Some(row) = self.local().read_ranges(chat)? {
-            return Ok(if truthy(&row.ranges) { row.ranges } else { json!({}) });
+            return Ok(if truthy(&row.ranges) {
+                row.ranges
+            } else {
+                json!({})
+            });
         }
         if !chat.starts_with(['u', 'U']) && !self.local().section("groups")?.contains_key(chat) {
             if !self.synced("group")? {
@@ -186,7 +242,11 @@ use, so it is not sent"
         let mut ranges = json!({});
         for item in self.get_message_read_range(&[chat])? {
             if item.get("chatId").is_none_or(|c| c.as_str() == Some(chat)) {
-                ranges = item.get("ranges").filter(|r| truthy(r)).cloned().unwrap_or(json!({}));
+                ranges = item
+                    .get("ranges")
+                    .filter(|r| truthy(r))
+                    .cloned()
+                    .unwrap_or(json!({}));
             }
         }
         self.local().save_read_ranges(chat, &ranges)?;

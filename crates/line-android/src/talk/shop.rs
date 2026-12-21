@@ -22,7 +22,10 @@ pub struct OwnedProduct {
 
 impl Talk {
     pub(super) fn region_code(&self) -> Result<String> {
-        let local = self.local().profile()?.and_then(|p| p.get("regionCode").filter(|v| truthy(v)).cloned());
+        let local = self
+            .local()
+            .profile()?
+            .and_then(|p| p.get("regionCode").filter(|v| truthy(v)).cloned());
         Ok(match local {
             Some(v) => py_str(&v),
             None => self.session.profile_region_code().unwrap_or_default(),
@@ -39,13 +42,20 @@ impl Talk {
                 (2, s("stickershop")),
                 (3, ThriftValue::I32(offset)),
                 (4, ThriftValue::I32(PAGE)),
-                (5, st(vec![(1, s(language.as_str())), (2, s(region.as_str()))])),
+                (
+                    5,
+                    st(vec![(1, s(language.as_str())), (2, s(region.as_str()))]),
+                ),
             ];
-            let res = self.session.call_path(SHOP_PATH, "getOwnedProductSummaries", &params)?;
+            let res = self
+                .session
+                .call_path(SHOP_PATH, "getOwnedProductSummaries", &params)?;
             let page = items(field(res.as_ref(), 1));
             for it in page {
                 let it = Some(it);
-                let Some(package_id) = text(field(it, 1)).filter(|id| !id.is_empty()) else { continue };
+                let Some(package_id) = text(field(it, 1)).filter(|id| !id.is_empty()) else {
+                    continue;
+                };
                 let sticker = field(field(it, 93), 1);
                 out.push(OwnedProduct {
                     package_id,

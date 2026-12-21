@@ -170,13 +170,18 @@ impl Media {
                 return Ok(token.clone());
             }
         }
-        let raw = match self.session.call("acquireEncryptedAccessToken", &[(2, ThriftValue::I32(2))])? {
+        let raw = match self
+            .session
+            .call("acquireEncryptedAccessToken", &[(2, ThriftValue::I32(2))])?
+        {
             Some(ThriftValue::String(s)) => s,
             Some(ThriftValue::Binary(b)) => String::from_utf8_lossy(&b).into_owned(),
             _ => "None".to_string(),
         };
         let (ttl, token) = obs::parse_obs_token(&raw)?;
-        let expires = ttl.filter(|&t| t > 0).map(|t| self.clock.now() + obs::token_lifetime(t as i64));
+        let expires = ttl
+            .filter(|&t| t > 0)
+            .map(|t| self.clock.now() + obs::token_lifetime(t as i64));
         *slot = Some((token.clone(), expires));
         Ok(token)
     }
@@ -195,7 +200,8 @@ impl Media {
         if r.status == 401 {
             self.drop_token();
             return Err(MediaError::Denied(
-                "OBS rejected the access token (401); the token was dropped, try again later".into(),
+                "OBS rejected the access token (401); the token was dropped, try again later"
+                    .into(),
             ));
         }
         Ok(r)
@@ -215,7 +221,11 @@ impl Media {
         let mut r = None;
         for _ in 0..2 {
             let token = self.obs_token()?;
-            let id = Identity { token: &token, app: &app, ua: &ua };
+            let id = Identity {
+                token: &token,
+                app: &app,
+                ua: &ua,
+            };
             let headers = obs::upload_headers(params_json, content_type, &lal, &id, meta);
             let resp = self.http.request("POST", &url, &borrowed(&headers), body)?;
             let denied = resp.status == 401;
@@ -227,17 +237,34 @@ impl Media {
         }
         let r = r.expect("at least one attempt");
         if r.status == 401 {
-            return Err(MediaError::Denied("OBS rejected the upload twice (401); the token was dropped".into()));
+            return Err(MediaError::Denied(
+                "OBS rejected the upload twice (401); the token was dropped".into(),
+            ));
         }
         if !obs::UPLOAD_OK.contains(&r.status) {
-            return Err(MediaError::Failed(format!("OBS upload failed: HTTP {}", r.status)));
+            return Err(MediaError::Failed(format!(
+                "OBS upload failed: HTTP {}",
+                r.status
+            )));
         }
         Ok(r)
     }
 
-    pub(super) fn upload_v2(&self, sid: &str, object: &str, name: &str, body: &[u8]) -> Result<Response> {
+    pub(super) fn upload_v2(
+        &self,
+        sid: &str,
+        object: &str,
+        name: &str,
+        body: &[u8],
+    ) -> Result<Response> {
         let params = obs::params_json(&obs::v2_params(name, body.len() as u64))?;
-        self.upload(&obs::v2_upload_path(sid, object), &params, &obs::content_type(name, "FILE"), body, &[])
+        self.upload(
+            &obs::v2_upload_path(sid, object),
+            &params,
+            &obs::content_type(name, "FILE"),
+            body,
+            &[],
+        )
     }
 
     pub(super) fn obs_lookup(
@@ -246,18 +273,29 @@ impl Media {
         body: &[u8],
         sid: &str,
     ) -> Result<(Option<CacheKey>, Option<Row>)> {
-        let Some(sampled) = obs::sampled_hash(body) else { return Ok((None, None)) };
+        let Some(sampled) = obs::sampled_hash(body) else {
+            return Ok((None, None));
+        };
         let key = (sampled, obs::file_hash(body));
         let row = self
             .session
             .config()
             .obs_cache_find(table, &key.0, &key.1)?
-            .filter(|row| table == ObsTable::ObsId || row.get("space_id").and_then(Value::as_str) == Some(sid));
+            .filter(|row| {
+                table == ObsTable::ObsId || row.get("space_id").and_then(Value::as_str) == Some(sid)
+            });
         Ok((Some(key), row))
     }
 
-    pub(super) fn obs_store(&self, table: ObsTable, key: Option<&CacheKey>, row: Row) -> Result<()> {
-        let Some((sampled, file_hash)) = key else { return Ok(()) };
+    pub(super) fn obs_store(
+        &self,
+        table: ObsTable,
+        key: Option<&CacheKey>,
+        row: Row,
+    ) -> Result<()> {
+        let Some((sampled, file_hash)) = key else {
+            return Ok(());
+        };
         let mut full = Map::new();
         full.insert("file_hash".into(), file_hash.clone().into());
         full.insert("sampled_data_hash".into(), sampled.clone().into());
@@ -265,14 +303,32 @@ impl Media {
         Ok(self.session.config().obs_cache_put(table, &full)?)
     }
 
-    fn legy_copy(&self, path: &str, body_json: &str, meta: &[(String, String)]) -> Result<Response> {
-        let body: Vec<u8> = body_json.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect();
+    fn legy_copy(
+        &self,
+        path: &str,
+        body_json: &str,
+        meta: &[(String, String)],
+    ) -> Result<Response> {
+        let body: Vec<u8> = body_json
+            .chars()
+            .map(|c| if c.is_ascii() { c as u8 } else { b'?' })
+            .collect();
         let (app, ua) = self.identity();
         let token = self.obs_token()?;
-        let id = Identity { token: &token, app: &app, ua: &ua };
+        let id = Identity {
+            token: &token,
+            app: &app,
+            ua: &ua,
+        };
         let headers = obs::copy_headers(body.len(), &id, meta);
         let timeout = Duration::from_secs_f64(obs::COPY_TIMEOUT_S);
-        let host = self.session.rpc().config().host.trim_end_matches('/').to_string();
+        let host = self
+            .session
+            .rpc()
+            .config()
+            .host
+            .trim_end_matches('/')
+            .to_string();
         self.session
             .rpc()
             .post_exact(&format!("{host}/oa{path}"), &body, &borrowed(&headers), timeout)
@@ -298,23 +354,46 @@ impl Media {
         Ok(Copy::Fallback("copy.obs answered 401 twice".into()))
     }
 
-    pub(super) fn copy_v2(&self, src_oid: &str, server_message_id: &str, sid: &str) -> Result<Copy<String>> {
+    pub(super) fn copy_v2(
+        &self,
+        src_oid: &str,
+        server_message_id: &str,
+        sid: &str,
+    ) -> Result<Copy<String>> {
         let copied = self.copy(|| {
             let token = self.obs_token()?;
             let dst_oid = obs::v2_reqid(self.uuid());
             let meta = vec![pair("X-Talk-Meta", obs::talk_meta(server_message_id))];
             let mut relay = vec![pair("X-Line-Access", token)];
             relay.extend(meta.iter().cloned());
-            let src = [pair("srcSvcCode", "talk"), pair("srcOid", src_oid), pair("srcSid", sid)];
-            let dst = [pair("dstSvcCode", "talk"), pair("dstOid", dst_oid.as_str()), pair("dstSid", sid)];
+            let src = [
+                pair("srcSvcCode", "talk"),
+                pair("srcOid", src_oid),
+                pair("srcSid", sid),
+            ];
+            let dst = [
+                pair("dstSvcCode", "talk"),
+                pair("dstOid", dst_oid.as_str()),
+                pair("dstSid", sid),
+            ];
             let body = obs::copy_body(
                 "talk",
                 sid,
                 src_oid,
-                &Relay { headers: &relay, params: &src },
-                &Relay { headers: &relay, params: &dst },
+                &Relay {
+                    headers: &relay,
+                    params: &src,
+                },
+                &Relay {
+                    headers: &relay,
+                    params: &dst,
+                },
             );
-            Ok((format!("{}/copy.obs", obs::v2_upload_path(sid, &dst_oid)), body, meta))
+            Ok((
+                format!("{}/copy.obs", obs::v2_upload_path(sid, &dst_oid)),
+                body,
+                meta,
+            ))
         })?;
         Ok(match copied {
             Copy::Done(r) => Copy::Done(r.header("x-obs-oid").unwrap_or_default()),
@@ -322,10 +401,19 @@ impl Media {
         })
     }
 
-    pub(super) fn copy_v1(&self, src: &V1Source<'_>, to: &str, local_id: i64, meta: &[(String, String)]) -> Result<Copy<Response>> {
+    pub(super) fn copy_v1(
+        &self,
+        src: &V1Source<'_>,
+        to: &str,
+        local_id: i64,
+        meta: &[(String, String)],
+    ) -> Result<Copy<Response>> {
         let mid = self.session.mid();
         self.copy(|| {
-            let relay = vec![pair("X-Line-Access", self.obs_token()?), pair("X-Line-Mid", mid)];
+            let relay = vec![
+                pair("X-Line-Access", self.obs_token()?),
+                pair("X-Line-Mid", mid),
+            ];
             let mut dst_headers = relay.clone();
             dst_headers.extend(meta.iter().cloned());
             let mut params = vec![
@@ -340,10 +428,20 @@ impl Media {
                 svc,
                 "m",
                 src.obs_id,
-                &Relay { headers: &relay, params: &[] },
-                &Relay { headers: &dst_headers, params: &params },
+                &Relay {
+                    headers: &relay,
+                    params: &[],
+                },
+                &Relay {
+                    headers: &dst_headers,
+                    params: &params,
+                },
             );
-            Ok((format!("{}/copy.obs", obs::v1_upload_path(to)), body, meta.to_vec()))
+            Ok((
+                format!("{}/copy.obs", obs::v1_upload_path(to)),
+                body,
+                meta.to_vec(),
+            ))
         })
     }
 }
@@ -356,5 +454,8 @@ pub(super) struct V1Source<'a> {
 }
 
 fn borrowed(headers: &[(String, String)]) -> Vec<(&str, &str)> {
-    headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect()
+    headers
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect()
 }

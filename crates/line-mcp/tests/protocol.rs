@@ -14,7 +14,10 @@ const FAKE_PID: u32 = 0x7fff_fff0;
 
 fn normalize(line: &str) -> Value {
     let mut value: Value = serde_json::from_str(&mask_urls(line)).unwrap();
-    if let Some(blocks) = value.pointer_mut("/result/content").and_then(Value::as_array_mut) {
+    if let Some(blocks) = value
+        .pointer_mut("/result/content")
+        .and_then(Value::as_array_mut)
+    {
         for block in blocks.iter_mut().filter(|b| b["mimeType"] == "image/jpeg") {
             let data = STANDARD.decode(block["data"].as_str().unwrap()).unwrap();
             let img = image::load_from_memory(&data).unwrap();
@@ -31,7 +34,9 @@ fn replay(name: &str, steps: &Value, fake: Option<&Value>, kind: Kind) {
     if kind == Kind::Channel {
         let sink = pushed.clone();
         server.set_channel(Some(Arc::new(move |params| {
-            sink.lock().unwrap().push(notification(CHANNEL_METHOD, params));
+            sink.lock()
+                .unwrap()
+                .push(notification(CHANNEL_METHOD, params));
             Ok(())
         })));
     }
@@ -44,12 +49,22 @@ fn replay(name: &str, steps: &Value, fake: Option<&Value>, kind: Kind) {
             None => vec![],
         };
         out.splice(0..0, pushed.lock().unwrap().drain(..));
-        let want: Vec<Value> = step["out"].as_array().unwrap().iter().map(|o| normalize(o.as_str().unwrap())).collect();
+        let want: Vec<Value> = step["out"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| normalize(o.as_str().unwrap()))
+            .collect();
         let got: Vec<Value> = out.iter().map(|o| normalize(o)).collect();
         assert_eq!(got, want, "{name} step {i}: {}", step["in"]);
         let calls = recorder.calls()[before..].to_vec();
         let want_calls = step.get("calls").cloned().unwrap_or(Value::Array(vec![]));
-        assert_eq!(Value::Array(calls), want_calls, "{name} step {i} calls: {}", step["in"]);
+        assert_eq!(
+            Value::Array(calls),
+            want_calls,
+            "{name} step {i} calls: {}",
+            step["in"]
+        );
     }
     server.stop();
 }
@@ -74,7 +89,12 @@ fn modern_era() {
     let _env = isolate();
     let s = stdio();
     replay("modern", &s["modern"], Some(&s["fake"]), Kind::Dual);
-    replay("modern_unknown_first", &s["modern_unknown_first"], None, Kind::Dual);
+    replay(
+        "modern_unknown_first",
+        &s["modern_unknown_first"],
+        None,
+        Kind::Dual,
+    );
     replay("matrix modern", &s["matrix"]["modern"], None, Kind::Dual);
 }
 
@@ -82,7 +102,12 @@ fn modern_era() {
 fn channel_mode() {
     let _env = isolate();
     let s = stdio();
-    replay("matrix channel", &s["matrix"]["channel"], None, Kind::Channel);
+    replay(
+        "matrix channel",
+        &s["matrix"]["channel"],
+        None,
+        Kind::Channel,
+    );
     replay("channel", &s["channel"], None, Kind::Channel);
 }
 

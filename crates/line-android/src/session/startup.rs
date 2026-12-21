@@ -61,20 +61,30 @@ impl Session {
     }
 
     pub fn notify_registration_complete(&self) -> Result<bool> {
-        let sent = self.store.device().android_id().map_err(Into::into).and_then(|id| {
-            let udid_hash = hex::encode(Md5::digest(id.as_bytes()));
-            let app = self.rpc.config().app_name();
-            self.call(
-                "notifyRegistrationComplete",
-                &[(2, ThriftValue::String(udid_hash)), (3, ThriftValue::String(app))],
-            )
-        });
+        let sent = self
+            .store
+            .device()
+            .android_id()
+            .map_err(Into::into)
+            .and_then(|id| {
+                let udid_hash = hex::encode(Md5::digest(id.as_bytes()));
+                let app = self.rpc.config().app_name();
+                self.call(
+                    "notifyRegistrationComplete",
+                    &[
+                        (2, ThriftValue::String(udid_hash)),
+                        (3, ThriftValue::String(app)),
+                    ],
+                )
+            });
         let ok = match sent {
             Ok(_) => true,
             Err(e) if e.is_request_failure() || matches!(e, super::Error::Store(_)) => false,
             Err(e) => return Err(e),
         };
-        self.store.device().set_retry_notify_registration_complete(!ok)?;
+        self.store
+            .device()
+            .set_retry_notify_registration_complete(!ok)?;
         Ok(ok)
     }
 
@@ -92,7 +102,10 @@ impl Session {
         let mut out = PostLogin::default();
         match self.get_profile(SYNC_REASON_INITIALIZATION) {
             Ok(profile) => {
-                *lock(&self.profile_region_code) = profile.get("regionCode").and_then(Value::as_str).map(String::from);
+                *lock(&self.profile_region_code) = profile
+                    .get("regionCode")
+                    .and_then(Value::as_str)
+                    .map(String::from);
                 if profile
                     .get("mid")
                     .and_then(Value::as_str)
@@ -102,7 +115,9 @@ impl Session {
                 }
                 out.step("getProfile", "ok");
             }
-            Err(e) if e.is_request_failure() => out.step("getProfile", format!("failed, ignored like hg5.g: {e}")),
+            Err(e) if e.is_request_failure() => {
+                out.step("getProfile", format!("failed, ignored like hg5.g: {e}"))
+            }
             Err(e) => return Err(e),
         }
         match self.bulk_get_settings() {
@@ -131,7 +146,11 @@ impl Session {
         let ok = self.notify_registration_complete()?;
         out.step(
             "notifyRegistrationComplete",
-            if ok { "ok" } else { "failed (retried at the next start)" },
+            if ok {
+                "ok"
+            } else {
+                "failed (retried at the next start)"
+            },
         );
         Ok(out)
     }

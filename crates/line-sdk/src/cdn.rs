@@ -45,7 +45,10 @@ pub fn user_agent(config: &AndroidConfig) -> String {
 }
 
 fn meta_str(meta: &Map<String, Value>, key: &str) -> String {
-    meta.get(key).filter(|v| crate::format::truthy(Some(v))).map(py_str).unwrap_or_default()
+    meta.get(key)
+        .filter(|v| crate::format::truthy(Some(v)))
+        .map(py_str)
+        .unwrap_or_default()
 }
 
 fn digits(s: &str) -> bool {
@@ -71,11 +74,24 @@ pub fn sticker_url(meta: &Map<String, Value>) -> Result<(String, bool)> {
     let ver: i64 = meta_str(meta, "STKVER").trim().parse().unwrap_or(0);
     let hash = meta_str(meta, "STKHASH");
     if !hash.is_empty() {
-        let name = if animated { "sticker_animation" } else { "sticker" };
-        return Ok((format!("{HOST}/stickershop/v2/sticker/{sid}/{hash}/android/{name}.png?v={ver}"), animated));
+        let name = if animated {
+            "sticker_animation"
+        } else {
+            "sticker"
+        };
+        return Ok((
+            format!("{HOST}/stickershop/v2/sticker/{sid}/{hash}/android/{name}.png?v={ver}"),
+            animated,
+        ));
     }
     let folder = if animated { "animation" } else { "stickers" };
-    Ok((format!("{HOST}/products/{}/{pkg}/android/{folder}/{sid}.png", version_path(ver)), animated))
+    Ok((
+        format!(
+            "{HOST}/products/{}/{pkg}/android/{folder}/{sid}.png",
+            version_path(ver)
+        ),
+        animated,
+    ))
 }
 
 pub fn meta_url(package_id: &str, version: i64, sticker_hash: &str) -> Result<String> {
@@ -85,11 +101,18 @@ pub fn meta_url(package_id: &str, version: i64, sticker_hash: &str) -> Result<St
     if !sticker_hash.is_empty() {
         return Ok(format!("{HOST}/stickershop/v2/product/{package_id}/{sticker_hash}/android/productInfo.meta?v={version}"));
     }
-    Ok(format!("{HOST}/products/{}/{package_id}/android/productInfo.meta", version_path(version)))
+    Ok(format!(
+        "{HOST}/products/{}/{package_id}/android/productInfo.meta",
+        version_path(version)
+    ))
 }
 
 fn request_headers(user_agent: &str) -> [(&'static str, &str); 3] {
-    [("accept", "*/*"), ("accept-encoding", "gzip"), ("user-agent", user_agent)]
+    [
+        ("accept", "*/*"),
+        ("accept-encoding", "gzip"),
+        ("user-agent", user_agent),
+    ]
 }
 
 pub fn fetch_product_info(
@@ -105,7 +128,10 @@ pub fn fetch_product_info(
         .get(&url, &request_headers(&ua))
         .map_err(|_| Error::Lookup("package info not available (HTTPError)".into()))?;
     if !(200..300).contains(&r.status) {
-        return Err(Error::Lookup(format!("package info not available (HTTP {})", r.status)));
+        return Err(Error::Lookup(format!(
+            "package info not available (HTTP {})",
+            r.status
+        )));
     }
     let unreadable = || Error::Lookup("package info not readable".into());
     let doc: Value = serde_json::from_slice(&r.content).map_err(|_| unreadable())?;
@@ -114,27 +140,39 @@ pub fn fetch_product_info(
     match doc.get("stickers") {
         Some(Value::Array(items)) => {
             for x in items {
-                stickers.push(py_str(x.as_object().and_then(|x| x.get("id")).ok_or_else(unreadable)?));
+                stickers.push(py_str(
+                    x.as_object()
+                        .and_then(|x| x.get("id"))
+                        .ok_or_else(unreadable)?,
+                ));
             }
         }
         Some(v) if crate::format::truthy(Some(v)) => return Err(unreadable()),
         _ => {}
     }
     let title = match doc.get("title") {
-        Some(Value::Object(t)) if !t.is_empty() => {
-            t.get(&config.locale).filter(|v| crate::format::truthy(Some(v))).or_else(|| t.values().next()).cloned()
-        }
+        Some(Value::Object(t)) if !t.is_empty() => t
+            .get(&config.locale)
+            .filter(|v| crate::format::truthy(Some(v)))
+            .or_else(|| t.values().next())
+            .cloned(),
         other => other.cloned(),
     };
     Ok(ProductInfo {
         stickers,
-        title: title.and_then(|t| t.as_str().map(String::from)).unwrap_or_default(),
+        title: title
+            .and_then(|t| t.as_str().map(String::from))
+            .unwrap_or_default(),
         has_animation: crate::format::truthy(doc.get("hasAnimation")),
         has_sound: crate::format::truthy(doc.get("hasSound")),
     })
 }
 
-pub fn fetch(http: &dyn Http, config: &AndroidConfig, meta: &Map<String, Value>) -> Result<(Vec<u8>, bool)> {
+pub fn fetch(
+    http: &dyn Http,
+    config: &AndroidConfig,
+    meta: &Map<String, Value>,
+) -> Result<(Vec<u8>, bool)> {
     let (url, animated) = sticker_url(meta)?;
     let ua = user_agent(config);
     let mut last = String::new();
@@ -150,5 +188,7 @@ pub fn fetch(http: &dyn Http, config: &AndroidConfig, meta: &Map<String, Value>)
             Err(_) => last = "HTTPError".into(),
         }
     }
-    Err(Error::Lookup(format!("sticker image not available ({last})")))
+    Err(Error::Lookup(format!(
+        "sticker image not available ({last})"
+    )))
 }

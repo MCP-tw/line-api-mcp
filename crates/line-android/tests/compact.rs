@@ -18,19 +18,30 @@ fn unhex(v: &Value) -> Vec<u8> {
 fn text_and_mid_encoding_match_python() {
     let fx = fixture();
     for c in fx["text_cases"].as_array().unwrap() {
-        assert_eq!(hex::encode(compact::encode_text(c["text"].as_str().unwrap())), c["encoded_hex"]);
+        assert_eq!(
+            hex::encode(compact::encode_text(c["text"].as_str().unwrap())),
+            c["encoded_hex"]
+        );
     }
     for c in fx["to_type_cases"].as_array().unwrap() {
         let to = c["to"].as_str().unwrap();
         assert_eq!(u64::from(compact::to_type(to)), c["to_type"]);
-        assert_eq!(hex::encode(compact::mid_bytes(to).unwrap()), c["mid_bytes_hex"]);
+        assert_eq!(
+            hex::encode(compact::mid_bytes(to).unwrap()),
+            c["mid_bytes_hex"]
+        );
     }
 }
 
 #[test]
 fn classify_matches_python() {
     for c in fixture()["classify_cases"].as_array().unwrap() {
-        assert_eq!(i64::from(compact::classify(&c["msg"]).unwrap()), c["expected"], "{}", c["name"]);
+        assert_eq!(
+            i64::from(compact::classify(&c["msg"]).unwrap()),
+            c["expected"],
+            "{}",
+            c["name"]
+        );
     }
 }
 
@@ -48,7 +59,12 @@ fn bodies_match_python() {
         assert_eq!(hex::encode(body), c["body_hex"]);
     }
     for c in fx["e2ee_cases"].as_array().unwrap() {
-        let chunks: Vec<Vec<u8>> = c["chunks_hex"].as_array().unwrap().iter().map(unhex).collect();
+        let chunks: Vec<Vec<u8>> = c["chunks_hex"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(unhex)
+            .collect();
         let body = compact::e2ee_body(
             c["type_id"].as_u64().unwrap() as u8,
             c["seq"].as_i64().unwrap() as i32,
@@ -72,7 +88,9 @@ fn replies_match_python() {
                 created_time: p["createdTime"].as_i64().unwrap(),
             }
         } else {
-            CompactReply::Err { code: p["code"].as_i64().unwrap() as i32 }
+            CompactReply::Err {
+                code: p["code"].as_i64().unwrap() as i32,
+            }
         };
         assert_eq!(parsed, expected);
     }

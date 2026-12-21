@@ -97,10 +97,16 @@ impl<C: Client> EventsThread<C> {
     pub fn ensure(&self) -> Result<()> {
         let shared = &self.shared;
         let mut st = shared.lock();
-        if shared.stop.load(Ordering::SeqCst) || st.fatal || st.thread.as_ref().is_some_and(|t| !t.is_finished()) {
+        if shared.stop.load(Ordering::SeqCst)
+            || st.fatal
+            || st.thread.as_ref().is_some_and(|t| !t.is_finished())
+        {
             return Ok(());
         }
-        if st.ended_at.is_some_and(|t| (shared.clock)() - t < RESTART_SECONDS) {
+        if st
+            .ended_at
+            .is_some_and(|t| (shared.clock)() - t < RESTART_SECONDS)
+        {
             return Ok(());
         }
         let Some(lease) = shared.store.try_lease(PUSH_LEASE, LEASE_TTL)? else {
@@ -111,7 +117,11 @@ impl<C: Client> EventsThread<C> {
         st.error = None;
         shared.lost.store(false, Ordering::SeqCst);
         let run = Arc::clone(shared);
-        st.thread = Some(thread::Builder::new().name("line-android-push".into()).spawn(move || run.run(lease))?);
+        st.thread = Some(
+            thread::Builder::new()
+                .name("line-android-push".into())
+                .spawn(move || run.run(lease))?,
+        );
         Ok(())
     }
 
@@ -124,11 +134,19 @@ impl<C: Client> EventsThread<C> {
     }
 
     pub fn is_alive(&self) -> bool {
-        self.shared.lock().thread.as_ref().is_some_and(|t| !t.is_finished())
+        self.shared
+            .lock()
+            .thread
+            .as_ref()
+            .is_some_and(|t| !t.is_finished())
     }
 
     fn is_current(&self) -> bool {
-        self.shared.lock().thread.as_ref().is_some_and(|t| t.thread().id() == thread::current().id())
+        self.shared
+            .lock()
+            .thread
+            .as_ref()
+            .is_some_and(|t| t.thread().id() == thread::current().id())
     }
 
     pub fn state(&self) -> &'static str {
@@ -142,7 +160,12 @@ impl<C: Client> EventsThread<C> {
     pub fn first_sync_running(&self) -> Result<bool> {
         let shared = &self.shared;
         if !matches!(self.state(), RUNNING | ELSEWHERE)
-            || shared.store.messages(&shared.mid).sync_state()?.local_revision > 0
+            || shared
+                .store
+                .messages(&shared.mid)
+                .sync_state()?
+                .local_revision
+                > 0
         {
             shared.lock().waiting_since = None;
             return Ok(false);
@@ -160,13 +183,22 @@ impl<C: Client> EventsThread<C> {
             let st = shared.lock();
             (st.state.to_string(), st.error.clone())
         };
-        let mut out = SyncStatus { push, error, full_sync: "not started", remaining: None };
+        let mut out = SyncStatus {
+            push,
+            error,
+            full_sync: "not started",
+            remaining: None,
+        };
         match pending.filter(|p| !p.categories.is_empty() && rev < p.next_local_revision) {
             Some(p) => {
                 let done = shared.store.local(&shared.mid).section("fullSyncDone")?;
                 out.full_sync = "in progress";
-                out.remaining =
-                    Some(p.categories.into_iter().filter(|c| json_int(done.get(c)) < p.requested_at).collect());
+                out.remaining = Some(
+                    p.categories
+                        .into_iter()
+                        .filter(|c| json_int(done.get(c)) < p.requested_at)
+                        .collect(),
+                );
             }
             None if rev > 0 => out.full_sync = "done",
             None => {}
@@ -277,13 +309,19 @@ fn type_name(e: &Error) -> &'static str {
 }
 
 fn translate(e: &Error) -> String {
-    let Some(n) = native(e) else { return e.to_string() };
+    let Some(n) = native(e) else {
+        return e.to_string();
+    };
     let code = n.code.map_or_else(|| "None".into(), |c| c.to_string());
     let expired = matches!(n.code, Some(1 | 8 | 119)) || matches!(n.status, Some(401 | 403));
     if expired {
-        format!("LINE session expired ({}: {code} {})", n.method, n.message).trim().to_string()
+        format!("LINE session expired ({}: {code} {})", n.method, n.message)
+            .trim()
+            .to_string()
     } else {
-        format!("LINE API error {}: {code} {}", n.method, n.message).trim().to_string()
+        format!("LINE API error {}: {code} {}", n.method, n.message)
+            .trim()
+            .to_string()
     }
 }
 
@@ -293,5 +331,13 @@ fn retryable(e: &Error) -> bool {
         other => other,
     };
     matches!(transport_error(cause), Some(transport::Error::Io(_)))
-        || matches!(cause, Error::Stream { io: true, status: None, .. } | Error::GaveUp { .. } | Error::FullSyncFailed(_))
+        || matches!(
+            cause,
+            Error::Stream {
+                io: true,
+                status: None,
+                ..
+            } | Error::GaveUp { .. }
+                | Error::FullSyncFailed(_)
+        )
 }

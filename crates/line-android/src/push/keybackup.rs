@@ -10,20 +10,42 @@ use crate::transport;
 
 pub const LIFETIME_KEY_BACKUP_PATH: &str = "/LKBS4";
 const STORE: &str = "lifetimeE2eeKeyStore";
-const NO_RETRY: [(i64, &str); 3] =
-    [(4, "has_no_backup_error"), (9, "has_master_key_conflict"), (10, "has_key_backup_header_mismatch")];
-const FLAGS: [&str; 3] = ["has_master_key_conflict", "has_key_backup_header_mismatch", "has_no_backup_error"];
+const NO_RETRY: [(i64, &str); 3] = [
+    (4, "has_no_backup_error"),
+    (9, "has_master_key_conflict"),
+    (10, "has_key_backup_header_mismatch"),
+];
+const FLAGS: [&str; 3] = [
+    "has_master_key_conflict",
+    "has_key_backup_header_mismatch",
+    "has_no_backup_error",
+];
 
-pub fn lifetime_key_backup_request<T: Talk>(account: &Account<T>, my_keys: &[i32]) -> Result<Vec<(i16, ThriftValue)>> {
+pub fn lifetime_key_backup_request<T: Talk>(
+    account: &Account<T>,
+    my_keys: &[i32],
+) -> Result<Vec<(i16, ThriftValue)>> {
     let store = account.local().section(STORE)?;
-    if json_truthy(store.get("backup_blob_header_byte_array")) || json_truthy(store.get("initial_backup_key_byte_array")) {
-        return Err(Error::Unsupported("lifetime key backup data present, but no flow of this client writes it".into()));
+    if json_truthy(store.get("backup_blob_header_byte_array"))
+        || json_truthy(store.get("initial_backup_key_byte_array"))
+    {
+        return Err(Error::Unsupported(
+            "lifetime key backup data present, but no flow of this client writes it".into(),
+        ));
     }
-    let timestamp =
-        if json_truthy(store.get("master_key_byte_array")) { json_int(store.get("master_key_timestamp")) } else { -1 };
+    let timestamp = if json_truthy(store.get("master_key_byte_array")) {
+        json_int(store.get("master_key_timestamp"))
+    } else {
+        -1
+    };
     let metadata = my_keys
         .iter()
-        .map(|&k| ThriftValue::Struct(vec![(1, ThriftValue::Struct(vec![(1, ThriftValue::I64(k.into()))]))]))
+        .map(|&k| {
+            ThriftValue::Struct(vec![(
+                1,
+                ThriftValue::Struct(vec![(1, ThriftValue::I64(k.into()))]),
+            )])
+        })
         .collect();
     Ok(vec![(
         2,
@@ -42,7 +64,11 @@ pub fn validate_lifetime_key_backup<T: Talk>(
     let request = lifetime_key_backup_request(account, my_keys)?;
     let mut failure = None;
     for i in 0..4 {
-        match account.call_at(LIFETIME_KEY_BACKUP_PATH, "validateLifetimeKeyBackup", &request) {
+        match account.call_at(
+            LIFETIME_KEY_BACKUP_PATH,
+            "validateLifetimeKeyBackup",
+            &request,
+        ) {
             Ok(_) => {
                 failure = None;
                 break;
@@ -60,7 +86,10 @@ pub fn validate_lifetime_key_backup<T: Talk>(
     }
     let local = account.local();
     if let Some(e) = failure {
-        let flag = NO_RETRY.iter().find(|(c, _)| e.declared && e.code == Some(*c)).map(|(_, f)| *f);
+        let flag = NO_RETRY
+            .iter()
+            .find(|(c, _)| e.declared && e.code == Some(*c))
+            .map(|(_, f)| *f);
         if let Some(flag) = flag {
             local.put(STORE, flag, Some(&Value::Bool(true)))?;
         }
@@ -69,12 +98,18 @@ pub fn validate_lifetime_key_backup<T: Talk>(
     for flag in FLAGS {
         local.put(STORE, flag, Some(&Value::Bool(false)))?;
     }
-    local.put(STORE, "last_master_key_conflict_ignored_timestamp", Some(&Value::from(-1)))?;
+    local.put(
+        STORE,
+        "last_master_key_conflict_ignored_timestamp",
+        Some(&Value::from(-1)),
+    )?;
     if !json_truthy(local.get(STORE, "master_key_byte_array")?.as_ref()) {
         local.put(STORE, "has_master_key_conflict", Some(&Value::Bool(true)))?;
         return Ok("master key is null but reached here unexpectedly.");
     }
-    Err(Error::Unsupported("a stored master key: not reachable for this client".into()))
+    Err(Error::Unsupported(
+        "a stored master key: not reachable for this client".into(),
+    ))
 }
 
 impl<T: Talk> Processor<T> {

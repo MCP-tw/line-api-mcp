@@ -5,7 +5,11 @@ use serde_json::{Map, Value};
 
 pub fn field(v: &ThriftValue, id: i16) -> Option<&ThriftValue> {
     match v {
-        ThriftValue::Struct(fields) => fields.iter().rev().find(|(fid, _)| *fid == id).map(|(_, v)| v),
+        ThriftValue::Struct(fields) => fields
+            .iter()
+            .rev()
+            .find(|(fid, _)| *fid == id)
+            .map(|(_, v)| v),
         _ => None,
     }
 }
@@ -62,17 +66,29 @@ pub fn to_json(v: &ThriftValue) -> Value {
     match v {
         ThriftValue::Bool(b) => Value::Bool(*b),
         ThriftValue::Double(d) => Value::from(*d),
-        ThriftValue::Binary(_) | ThriftValue::String(_) => Value::String(text(v).unwrap_or_default()),
-        ThriftValue::List(_, items) | ThriftValue::Set(_, items) => Value::Array(items.iter().map(to_json).collect()),
+        ThriftValue::Binary(_) | ThriftValue::String(_) => {
+            Value::String(text(v).unwrap_or_default())
+        }
+        ThriftValue::List(_, items) | ThriftValue::Set(_, items) => {
+            Value::Array(items.iter().map(to_json).collect())
+        }
         ThriftValue::Map(_, _, entries) => Value::Object(
             entries
                 .iter()
-                .map(|(k, v)| (text(k).unwrap_or_else(|| int(k).unwrap_or_default().to_string()), to_json(v)))
+                .map(|(k, v)| {
+                    (
+                        text(k).unwrap_or_else(|| int(k).unwrap_or_default().to_string()),
+                        to_json(v),
+                    )
+                })
                 .collect(),
         ),
-        ThriftValue::Struct(fields) => {
-            Value::Object(fields.iter().map(|(id, v)| (id.to_string(), to_json(v))).collect::<Map<_, _>>())
-        }
+        ThriftValue::Struct(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(id, v)| (id.to_string(), to_json(v)))
+                .collect::<Map<_, _>>(),
+        ),
         other => int(other).map_or(Value::Null, Value::from),
     }
 }
@@ -80,14 +96,19 @@ pub fn to_json(v: &ThriftValue) -> Value {
 pub fn strings<S: AsRef<str>>(items: &[S]) -> ThriftValue {
     ThriftValue::List(
         CompactType::Binary,
-        items.iter().map(|s| ThriftValue::String(s.as_ref().to_string())).collect(),
+        items
+            .iter()
+            .map(|s| ThriftValue::String(s.as_ref().to_string()))
+            .collect(),
     )
 }
 
 pub fn mid_structs<S: AsRef<str>>(mids: &[S]) -> ThriftValue {
     ThriftValue::List(
         CompactType::Struct,
-        mids.iter().map(|m| ThriftValue::Struct(vec![(1, ThriftValue::String(m.as_ref().to_string()))])).collect(),
+        mids.iter()
+            .map(|m| ThriftValue::Struct(vec![(1, ThriftValue::String(m.as_ref().to_string()))]))
+            .collect(),
     )
 }
 
@@ -119,7 +140,10 @@ pub fn json_truthy(v: Option<&Value>) -> bool {
 
 pub fn json_int(v: Option<&Value>) -> i64 {
     match v {
-        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .or_else(|| n.as_f64().map(|f| f as i64))
+            .unwrap_or(0),
         Some(Value::String(s)) => py_int(s).unwrap_or(0),
         Some(Value::Bool(b)) => i64::from(*b),
         _ => 0,
@@ -131,5 +155,7 @@ pub fn json_str<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 pub fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }

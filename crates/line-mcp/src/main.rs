@@ -24,7 +24,11 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let prog = std::env::args()
         .next()
-        .and_then(|p| std::path::Path::new(&p).file_name().map(|n| n.to_string_lossy().into_owned()))
+        .and_then(|p| {
+            std::path::Path::new(&p)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+        })
         .unwrap_or_else(|| "line-mcp".into());
     let command = match cli::parse(&prog, &args, &cli::env) {
         Ok(c) => c,
@@ -36,23 +40,51 @@ fn main() {
     match command {
         Command::Help(text) => print!("{text}"),
         Command::Watch { claude_pid } => {
-            exit(monitor::run(&store(), claude_pid, Duration::from_millis(500), &mut io::stdout()));
+            exit(monitor::run(
+                &store(),
+                claude_pid,
+                Duration::from_millis(500),
+                &mut io::stdout(),
+            ));
         }
-        Command::Serve { transport, host, port } if transport != "stdio" => {
-            let token = cli::env("LINE_MCP_TOKEN").unwrap_or_default().trim().to_string();
+        Command::Serve {
+            transport,
+            host,
+            port,
+        } if transport != "stdio" => {
+            let token = cli::env("LINE_MCP_TOKEN")
+                .unwrap_or_default()
+                .trim()
+                .to_string();
             if let Err(message) = Security::new(&host, port, &token) {
                 eprintln!("{message}");
                 exit(1);
             }
-            let kind = if transport == "sse" { Transport::Sse } else { Transport::Http };
+            let kind = if transport == "sse" {
+                Transport::Sse
+            } else {
+                Transport::Http
+            };
             let server = Server::new(Arc::new(Sdk::new(store())), std::process::id());
             let http = start(server, kind, &host, port, &token).unwrap_or_else(|e| {
                 eprintln!("LINE MCP: {e}");
                 exit(1)
             });
-            let shown = if host.contains(':') { format!("[{host}]") } else { host.clone() };
-            let note = if token.is_empty() { "" } else { " (token required)" };
-            eprintln!("LINE MCP server: http://{shown}:{}{}{note}", http.addr.port(), kind.path());
+            let shown = if host.contains(':') {
+                format!("[{host}]")
+            } else {
+                host.clone()
+            };
+            let note = if token.is_empty() {
+                ""
+            } else {
+                " (token required)"
+            };
+            eprintln!(
+                "LINE MCP server: http://{shown}:{}{}{note}",
+                http.addr.port(),
+                kind.path()
+            );
             let _ = http.handle.join();
         }
         Command::Serve { .. } => {

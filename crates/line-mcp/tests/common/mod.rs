@@ -44,7 +44,12 @@ pub struct Recorder {
 impl Recorder {
     pub fn new(table: Option<Value>) -> Arc<Self> {
         let (dir, store) = temp_store();
-        Arc::new(Self { table, calls: Mutex::default(), store, _dir: dir })
+        Arc::new(Self {
+            table,
+            calls: Mutex::default(),
+            store,
+            _dir: dir,
+        })
     }
 
     pub fn calls(&self) -> Vec<Value> {
@@ -69,7 +74,13 @@ impl Backend for FakeBackend {
     }
 
     fn login(&self, events: &mut dyn LoginEvents) -> Result<Option<LoginResult>> {
-        let url = self.0.table.as_ref().and_then(|t| t["_login_url"].as_str()).unwrap_or_default().to_string();
+        let url = self
+            .0
+            .table
+            .as_ref()
+            .and_then(|t| t["_login_url"].as_str())
+            .unwrap_or_default()
+            .to_string();
         events.qr(&url);
         loop {
             thread::park();
@@ -77,8 +88,16 @@ impl Backend for FakeBackend {
     }
 
     fn logout(&self, _account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value {
-        self.0.calls.lock().unwrap().push(json!({"method": "logout", "args": {"forget_certificate": forget_certificate}}));
-        self.0.table.as_ref().map(|t| t["_logout"].clone()).unwrap_or_default()
+        self.0
+            .calls
+            .lock()
+            .unwrap()
+            .push(json!({"method": "logout", "args": {"forget_certificate": forget_certificate}}));
+        self.0
+            .table
+            .as_ref()
+            .map(|t| t["_logout"].clone())
+            .unwrap_or_default()
     }
 
     fn store(&self) -> Store {
@@ -105,10 +124,17 @@ impl Account for FakeAccount {
         self.0.calls.lock().unwrap().push(recorded);
         let entry = &self.0.table.as_ref().unwrap()[&method];
         if let Some(message) = entry["raise"].as_str() {
-            return Err(Error { message: message.into(), need_login: entry["need_login"].as_bool().unwrap_or(false) });
+            return Err(Error {
+                message: message.into(),
+                need_login: entry["need_login"].as_bool().unwrap_or(false),
+            });
         }
         let mut value = entry["return"].clone();
-        let data = value.as_object_mut().unwrap().remove("data_b64").map(|d| STANDARD.decode(d.as_str().unwrap()).unwrap());
+        let data = value
+            .as_object_mut()
+            .unwrap()
+            .remove("data_b64")
+            .map(|d| STANDARD.decode(d.as_str().unwrap()).unwrap());
         Ok(Reply { value, data })
     }
 
@@ -159,7 +185,9 @@ pub fn mask_urls(s: &str) -> String {
         let port = tail.bytes().take_while(u8::is_ascii_digit).count();
         let after = &tail[port..];
         let token = after.strip_prefix('/').map(|t| {
-            t.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-').count()
+            t.bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-')
+                .count()
         });
         match token {
             Some(n) if port > 0 && n > 0 && after[1 + n..].starts_with('/') => {

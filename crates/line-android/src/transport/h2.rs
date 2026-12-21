@@ -392,7 +392,7 @@ impl State {
 
     fn settings(&mut self, payload: &[u8]) {
         let mut values: Vec<(u16, u32)> = Vec::new();
-        for chunk in payload.chunks_exact(6) {
+        for chunk in payload.as_chunks::<6>().0 {
             let id = u16::from_be_bytes([chunk[0], chunk[1]]);
             let value = u32::from_be_bytes([chunk[2], chunk[3], chunk[4], chunk[5]]);
             match values.iter_mut().find(|(k, _)| *k == id) {

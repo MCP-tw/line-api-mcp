@@ -36,11 +36,17 @@ fn prints_events_until_unsubscribed() {
     let pid = std::process::id();
     let mut out = Vec::new();
     assert_eq!(monitor::run(&store, pid, TICK, &mut out), 1);
-    assert_eq!(String::from_utf8(out).unwrap(), "LINE watch: no subscriptions for this Claude Code session\n");
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        "LINE watch: no subscriptions for this Claude Code session\n"
+    );
 
     let watch = store.watch(pid as i64);
     let session = WatchSession {
-        subs: vec![Subscription { chat_id: "u".to_string() + &"a".repeat(32), ..Subscription::default() }],
+        subs: vec![Subscription {
+            chat_id: "u".to_string() + &"a".repeat(32),
+            ..Subscription::default()
+        }],
         ..WatchSession::default()
     };
     watch.save(&session).unwrap();
@@ -53,7 +59,10 @@ fn prints_events_until_unsubscribed() {
     thread::sleep(TICK * 5);
     let mut second = Vec::new();
     assert_eq!(monitor::run(&store, pid, TICK, &mut second), 0);
-    assert_eq!(String::from_utf8(second).unwrap(), "LINE watch: already running, this one is not needed\n");
+    assert_eq!(
+        String::from_utf8(second).unwrap(),
+        "LINE watch: already running, this one is not needed\n"
+    );
     watch.push_event(r#"{"event": "two"}"#).unwrap();
     thread::sleep(TICK * 5);
     watch.forget().unwrap();
@@ -68,8 +77,17 @@ fn prints_events_until_unsubscribed() {
 fn stops_when_channel_takes_over() {
     let (_dir, store) = temp_store();
     let pid = std::process::id();
-    store.watch(pid as i64).save(&WatchSession { channel: true, ..WatchSession::default() }).unwrap();
+    store
+        .watch(pid as i64)
+        .save(&WatchSession {
+            channel: true,
+            ..WatchSession::default()
+        })
+        .unwrap();
     let mut out = Vec::new();
     assert_eq!(monitor::run(&store, pid, TICK, &mut out), 0);
-    assert_eq!(String::from_utf8(out).unwrap(), "LINE watch: ended, events now arrive through the channel\n");
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        "LINE watch: ended, events now arrive through the channel\n"
+    );
 }

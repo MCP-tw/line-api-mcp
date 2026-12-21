@@ -40,7 +40,6 @@ pub fn text(v: Option<&ThriftValue>) -> Option<String> {
     }
 }
 
-
 pub fn int(v: Option<&ThriftValue>) -> Option<i64> {
     match v? {
         ThriftValue::Byte(n) => Some(i64::from(*n)),
@@ -79,7 +78,9 @@ pub fn truthy(v: &Value) -> bool {
     }
 }
 
-pub fn first_truthy<'a>(candidates: impl IntoIterator<Item = Option<&'a Value>>) -> Option<&'a Value> {
+pub fn first_truthy<'a>(
+    candidates: impl IntoIterator<Item = Option<&'a Value>>,
+) -> Option<&'a Value> {
     candidates.into_iter().flatten().find(|v| truthy(v))
 }
 
@@ -99,7 +100,9 @@ pub fn str_or_empty(v: Option<&Value>) -> String {
 
 pub fn py_int(v: Option<&Value>) -> i64 {
     match v {
-        Some(Value::Number(n)) => n.as_i64().unwrap_or_else(|| n.as_f64().map_or(0, |f| f as i64)),
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .unwrap_or_else(|| n.as_f64().map_or(0, |f| f as i64)),
         Some(Value::Bool(b)) => i64::from(*b),
         Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
         _ => 0,
@@ -116,5 +119,6 @@ pub fn py_repr(s: &str) -> String {
 
 pub fn object(v: Option<&Value>) -> &serde_json::Map<String, Value> {
     static EMPTY: std::sync::OnceLock<serde_json::Map<String, Value>> = std::sync::OnceLock::new();
-    v.and_then(Value::as_object).unwrap_or_else(|| EMPTY.get_or_init(serde_json::Map::new))
+    v.and_then(Value::as_object)
+        .unwrap_or_else(|| EMPTY.get_or_init(serde_json::Map::new))
 }

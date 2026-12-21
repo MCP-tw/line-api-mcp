@@ -24,9 +24,11 @@ const CLOCK_SLACK_MS: i64 = 60_000;
 const POLL_MAX_SECONDS: i64 = 55;
 const POLL_TICK_SECONDS: f64 = 1.0;
 const TEXT_STICKER_TYPES: [i64; 2] = [7, 8];
-const CHANNEL_NOTE: &str = "a channel test event was sent. When it arrives, call line_confirm_channel with its \
+const CHANNEL_NOTE: &str =
+    "a channel test event was sent. When it arrives, call line_confirm_channel with its \
 code: delivery then moves to the channel and the monitor ends by itself";
-const MONITOR_NOTE: &str = "Run this with the Monitor tool now, unless it is already running; run it again each \
+const MONITOR_NOTE: &str =
+    "Run this with the Monitor tool now, unless it is already running; run it again each \
 time it expires (nothing is lost in between) while there are subscriptions.";
 const POLL_NOTE: &str = "This client has no channel or Monitor tool, so events are fetched by polling: call \
 line_wait_events(wait_seconds) again and again while the user wants to watch. Each call costs tokens. It works \
@@ -37,7 +39,8 @@ const AUTO_REPLY_ACTION: &str = "answer once with line_auto_reply, following the
 occasionally add one already-described frequent sticker (pick with line_list_frequent_stickers) — do not add one \
 every time, and never reply with only a sticker without answering the question";
 const NO_AUTO_REPLY: &str = "the user has not turned on auto-reply for this chat";
-const NOTHING_TO_ANSWER: &str = "no new message to answer: at most one auto-reply per incoming event";
+const NOTHING_TO_ANSWER: &str =
+    "no new message to answer: at most one auto-reply per incoming event";
 
 #[derive(Debug)]
 pub enum WatchError {
@@ -165,13 +168,19 @@ pub fn is_claude_code(client_name: Option<&str>) -> bool {
 }
 
 pub fn delivery_mode(client_name: Option<&str>) -> Result<Mode> {
-    let raw = std::env::var("LINE_WATCH_DELIVERY").unwrap_or_default().trim().to_lowercase();
+    let raw = std::env::var("LINE_WATCH_DELIVERY")
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
     match if raw.is_empty() { "auto" } else { raw.as_str() } {
         "monitor" => Ok(Mode::Monitor),
         "poll" => Ok(Mode::Poll),
         "auto" if is_claude_code(client_name) => Ok(Mode::Monitor),
         "auto" => Ok(Mode::Poll),
-        _ => refuse(format!("LINE_WATCH_DELIVERY must be auto, monitor or poll (is {})", pyjson::repr_str(&raw))),
+        _ => refuse(format!(
+            "LINE_WATCH_DELIVERY must be auto, monitor or poll (is {})",
+            pyjson::repr_str(&raw)
+        )),
     }
 }
 
@@ -194,7 +203,9 @@ pub fn channel_requested(args: &[String], name: &str) -> bool {
 }
 
 pub fn monitor_command(claude_pid: u32) -> String {
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
+    let exe = std::env::current_exe()
+        .map(|p| p.display().to_string())
+        .unwrap_or_default();
     let q = if cfg!(windows) { '"' } else { '\'' };
     format!("{q}{exe}{q} --watch {claude_pid}")
 }
@@ -213,11 +224,15 @@ pub fn poll_hint() -> Value {
 }
 
 fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }
 
 fn now_secs() -> f64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
 }
 
 fn truthy(v: Option<&Value>) -> bool {
@@ -309,10 +324,18 @@ fn guard<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Watcher {
-    pub fn new(open: Opener, window: Arc<Mutex<()>>, store: Store, claude_pid: u32, name: &str, options: Options) -> Arc<Self> {
+    pub fn new(
+        open: Opener,
+        window: Arc<Mutex<()>>,
+        store: Store,
+        claude_pid: u32,
+        name: &str,
+        options: Options,
+    ) -> Arc<Self> {
         let claude_start = process::start_time(claude_pid);
-        let channel_possible =
-            options.channel_possible.unwrap_or_else(|| channel_requested(&process::args(claude_pid), name));
+        let channel_possible = options
+            .channel_possible
+            .unwrap_or_else(|| channel_requested(&process::args(claude_pid), name));
         let mut state = State {
             subs: Vec::new(),
             cursor: 0,
@@ -361,7 +384,11 @@ impl Watcher {
     }
 
     pub fn subscriptions(&self) -> Vec<String> {
-        guard(&self.state).subs.iter().map(|s| s.chat_id.clone()).collect()
+        guard(&self.state)
+            .subs
+            .iter()
+            .map(|s| s.chat_id.clone())
+            .collect()
     }
 
     pub fn set_channel(&self, sender: Option<ChannelSender>) {
@@ -390,7 +417,11 @@ impl Watcher {
             pending: state
                 .pending
                 .iter()
-                .map(|p| Pending { chat_id: p.chat_id.clone(), name: p.name.clone(), messages: p.messages.clone() })
+                .map(|p| Pending {
+                    chat_id: p.chat_id.clone(),
+                    name: p.name.clone(),
+                    messages: p.messages.clone(),
+                })
                 .collect(),
         };
         if let Err(e) = self.watch().save(&session) {
@@ -399,7 +430,11 @@ impl Watcher {
     }
 
     fn owner(&self) -> bool {
-        self.watch().session().ok().flatten().is_some_and(|s| s.owner == std::process::id() as i64)
+        self.watch()
+            .session()
+            .ok()
+            .flatten()
+            .is_some_and(|s| s.owner == std::process::id() as i64)
     }
 
     fn open_window(&self) -> MutexGuard<'_, ()> {
@@ -418,7 +453,10 @@ impl Watcher {
             return out;
         }
         out.insert("delivery".into(), "monitor".into());
-        out.insert("monitor".into(), monitor_hint(monitor_command(self.claude_pid)));
+        out.insert(
+            "monitor".into(),
+            monitor_hint(monitor_command(self.claude_pid)),
+        );
         let channel = if self.channel_possible && state.send_channel.is_some() {
             CHANNEL_NOTE
         } else {
@@ -451,7 +489,14 @@ impl Watcher {
         }
         if s.auto_reply {
             let limit = replies_per_hour()?;
-            out.insert("replies_per_hour".into(), if limit == 0 { json!("no limit") } else { json!(limit) });
+            out.insert(
+                "replies_per_hour".into(),
+                if limit == 0 {
+                    json!("no limit")
+                } else {
+                    json!(limit)
+                },
+            );
         }
         Ok(Value::Object(out))
     }
@@ -463,8 +508,12 @@ impl Watcher {
                 ids.push(c.clone());
             }
         }
-        let keywords: Vec<String> =
-            request.keywords.iter().map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect();
+        let keywords: Vec<String> = request
+            .keywords
+            .iter()
+            .map(|k| k.trim().to_string())
+            .filter(|k| !k.is_empty())
+            .collect();
         if ids.is_empty() {
             return refuse("no chat given");
         }
@@ -487,7 +536,9 @@ impl Watcher {
         if request.auto_reply {
             replies_per_hour()?;
         }
-        if (!request.from_mids.is_empty() || request.only_mentions) && ids.iter().any(|c| is_user(c)) {
+        if (!request.from_mids.is_empty() || request.only_mentions)
+            && ids.iter().any(|c| is_user(c))
+        {
             return refuse("from_mids and only_mentions are for groups");
         }
         let (names, last) = {
@@ -498,15 +549,21 @@ impl Watcher {
             } else {
                 account.names(&ids)?
             };
-            let unknown: Vec<&str> =
-                ids.iter().filter(|c| names.get(*c).is_none_or(|n| n.is_empty())).map(String::as_str).collect();
+            let unknown: Vec<&str> = ids
+                .iter()
+                .filter(|c| names.get(*c).is_none_or(|n| n.is_empty()))
+                .map(String::as_str)
+                .collect();
             if !unknown.is_empty() {
                 return refuse(format!(
                     "unknown chat {}: find it with line_search_contacts / line_search_groups first. Nothing was subscribed",
                     unknown.join(", ")
                 ));
             }
-            (names, account.store().messages(&account.mid()).last_rowid()?)
+            (
+                names,
+                account.store().messages(&account.mid()).last_rowid()?,
+            )
         };
         let mut state = guard(&self.state);
         if state.subs.is_empty() {
@@ -538,7 +595,10 @@ impl Watcher {
         if mode != Mode::Poll {
             self.probe(&mut state);
         }
-        let subscribed = ids.iter().map(|c| self.view(&state, c)).collect::<Result<Vec<_>>>()?;
+        let subscribed = ids
+            .iter()
+            .map(|c| self.view(&state, c))
+            .collect::<Result<Vec<_>>>()?;
         let mut out = Map::new();
         out.insert("subscribed".into(), Value::Array(subscribed));
         out.extend(self.delivery_info(&state, Some(mode)));
@@ -555,9 +615,16 @@ impl Watcher {
         } else {
             vec![chat_id.to_string()]
         };
-        let gone = ids.iter().map(|c| self.view(&state, c)).collect::<Result<Vec<_>>>()?;
+        let gone = ids
+            .iter()
+            .map(|c| self.view(&state, c))
+            .collect::<Result<Vec<_>>>()?;
         state.subs.retain(|s| !ids.contains(&s.chat_id));
-        let keep: Vec<bool> = state.pending.iter().map(|p| state.sub_for(&p.chat_id).is_some()).collect();
+        let keep: Vec<bool> = state
+            .pending
+            .iter()
+            .map(|p| state.sub_for(&p.chat_id).is_some())
+            .collect();
         let mut keep = keep.into_iter();
         state.pending.retain(|_| keep.next().unwrap_or(false));
         if !state.subs.is_empty() {
@@ -571,7 +638,10 @@ impl Watcher {
     pub fn list(&self, mode: Mode) -> Result<Value> {
         let mut state = guard(&self.state);
         let ids: Vec<String> = state.subs.iter().map(|s| s.chat_id.clone()).collect();
-        let subs = ids.iter().map(|c| self.view(&state, c)).collect::<Result<Vec<_>>>()?;
+        let subs = ids
+            .iter()
+            .map(|c| self.view(&state, c))
+            .collect::<Result<Vec<_>>>()?;
         let mut out = Map::new();
         out.insert("subscriptions".into(), Value::Array(subs));
         if !state.subs.is_empty() {
@@ -601,7 +671,9 @@ impl Watcher {
             }
             let left = deadline - clock.poll_now();
             if left <= 0.0 {
-                return Ok(json!({"events": [], "note": "no new events; call again only if the user still wants to watch"}));
+                return Ok(
+                    json!({"events": [], "note": "no new events; call again only if the user still wants to watch"}),
+                );
             }
             clock.poll_sleep(left.min(POLL_TICK_SECONDS));
         }
@@ -609,10 +681,15 @@ impl Watcher {
 
     pub fn confirm_channel(&self, code: &str, client_name: Option<&str>) -> Result<Value> {
         if client_name.is_some() && !is_claude_code(client_name) {
-            return refuse("channels are only available in Claude Code (claude-code); use poll mode");
+            return refuse(
+                "channels are only available in Claude Code (claude-code); use poll mode",
+            );
         }
         let mut state = guard(&self.state);
-        let matches = state.code.as_deref().is_some_and(|c| constant_eq(code.trim().as_bytes(), c.as_bytes()));
+        let matches = state
+            .code
+            .as_deref()
+            .is_some_and(|c| constant_eq(code.trim().as_bytes(), c.as_bytes()));
         if !matches {
             return refuse("wrong or old channel code: delivery stays on the monitor");
         }
@@ -633,14 +710,26 @@ impl Watcher {
         }
         sub.replies.retain(|t| now - t < 3600.0);
         if limit > 0 && limit <= sub.replies.len() {
-            return refuse(format!("limit reached (LINE_AUTO_REPLY_PER_HOUR={limit}): tell the user"));
+            return refuse(format!(
+                "limit reached (LINE_AUTO_REPLY_PER_HOUR={limit}): tell the user"
+            ));
         }
         Ok(())
     }
 
     pub fn auto_reply(&self, reply: &AutoReply) -> Result<Value> {
-        let package = reply.sticker_package_id.as_deref().unwrap_or_default().trim().to_string();
-        let sticker = reply.sticker_id.as_deref().unwrap_or_default().trim().to_string();
+        let package = reply
+            .sticker_package_id
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let sticker = reply
+            .sticker_id
+            .as_deref()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
         if package.is_empty() != sticker.is_empty() {
             return refuse("pass both sticker_package_id and sticker_id, or neither");
         }
@@ -656,7 +745,11 @@ impl Watcher {
         let limit = replies_per_hour()?;
         self.check_reply(&mut guard(&self.state), &reply.chat_id, now, limit)?;
         let stickers = self.store.stickers();
-        if has_sticker && !stickers.descriptions()?.contains_key(&(package.clone(), sticker.clone())) {
+        if has_sticker
+            && !stickers
+                .descriptions()?
+                .contains_key(&(package.clone(), sticker.clone()))
+        {
             return refuse(format!(
                 "sticker {package}/{sticker} has no saved description; only already-described stickers can be sent in auto-replies"
             ));
@@ -664,16 +757,32 @@ impl Watcher {
         let _window = self.open_window();
         let account = (self.open)()?;
         if has_sticker {
-            let owned = account.owned_package(&package).map_err(|e| WatchError::Refused(e.message))?;
-            if owned.resource_type.is_some_and(|t| TEXT_STICKER_TYPES.contains(&t)) {
+            let owned = account
+                .owned_package(&package)
+                .map_err(|e| WatchError::Refused(e.message))?;
+            if owned
+                .resource_type
+                .is_some_and(|t| TEXT_STICKER_TYPES.contains(&t))
+            {
                 return refuse("text stickers (STKOPT T / CT) are not allowed in auto-replies");
             }
-            if !stickers.package_stickers(&owned.package_id)?.contains(&sticker) {
-                if let Err(e) = account.call(&Call::ListPackageStickers { package_id: owned.package_id.clone() }) {
+            if !stickers
+                .package_stickers(&owned.package_id)?
+                .contains(&sticker)
+            {
+                if let Err(e) = account.call(&Call::ListPackageStickers {
+                    package_id: owned.package_id.clone(),
+                }) {
                     return refuse(format!("could not verify sticker {package}/{sticker}: {e}"));
                 }
-                if !stickers.package_stickers(&owned.package_id)?.contains(&sticker) {
-                    return refuse(format!("sticker {sticker} is not in owned package {}", owned.package_id));
+                if !stickers
+                    .package_stickers(&owned.package_id)?
+                    .contains(&sticker)
+                {
+                    return refuse(format!(
+                        "sticker {sticker} is not in owned package {}",
+                        owned.package_id
+                    ));
                 }
             }
         }
@@ -693,9 +802,17 @@ impl Watcher {
             mark_as_read: true,
             refresh: true,
         })?;
-        let receipt = read.value.get("read_receipt_sent").cloned().unwrap_or(Value::Null);
+        let receipt = read
+            .value
+            .get("read_receipt_sent")
+            .cloned()
+            .unwrap_or(Value::Null);
         let send_text = |reply_to: Option<String>| {
-            account.call(&Call::SendMessage { chat_id: reply.chat_id.clone(), text: reply.text.clone(), reply_to_message_id: reply_to })
+            account.call(&Call::SendMessage {
+                chat_id: reply.chat_id.clone(),
+                text: reply.text.clone(),
+                reply_to_message_id: reply_to,
+            })
         };
         let send_sticker = |reply_to: Option<String>| {
             account.call(&Call::SendSticker {
@@ -719,7 +836,9 @@ impl Watcher {
     }
 
     fn start(self: &Arc<Self>, state: &mut State) {
-        let Some(every) = self.options.tick else { return };
+        let Some(every) = self.options.tick else {
+            return;
+        };
         if state.running {
             return;
         }
@@ -729,7 +848,9 @@ impl Watcher {
             .name("line-watch".into())
             .spawn(move || loop {
                 thread::sleep(every);
-                let Some(watcher) = weak.upgrade() else { return };
+                let Some(watcher) = weak.upgrade() else {
+                    return;
+                };
                 {
                     let mut state = guard(&watcher.state);
                     if state.subs.is_empty() || !watcher.owner() {
@@ -755,14 +876,22 @@ impl Watcher {
         }
         let (last, formatted, names, official) = {
             let _window = self.open_window();
-            let Some(account) = self.keep_stream() else { return Ok(()) };
+            let Some(account) = self.keep_stream() else {
+                return Ok(());
+            };
             let (chats, cursor) = {
                 let state = guard(&self.state);
-                let chats: Option<Vec<String>> =
-                    if state.sub(ALL).is_some() { None } else { Some(state.subs.iter().map(|s| s.chat_id.clone()).collect()) };
+                let chats: Option<Vec<String>> = if state.sub(ALL).is_some() {
+                    None
+                } else {
+                    Some(state.subs.iter().map(|s| s.chat_id.clone()).collect())
+                };
                 (chats, state.cursor)
             };
-            let (last, rows) = account.store().messages(&account.mid()).new_messages(cursor, chats.as_deref())?;
+            let (last, rows) = account
+                .store()
+                .messages(&account.mid())
+                .new_messages(cursor, chats.as_deref())?;
             let mut batches: Vec<(String, Vec<Value>)> = Vec::new();
             for (chat_id, m) in rows {
                 if !(is_user(&chat_id) || is_group(&chat_id)) {
@@ -775,12 +904,18 @@ impl Watcher {
             }
             let ids: Vec<String> = batches.iter().map(|(c, _)| c.clone()).collect();
             let names = account.names(&ids)?;
-            let official = if chats.is_none() && !batches.is_empty() { account.official_chats(&ids)? } else { Default::default() };
+            let official = if chats.is_none() && !batches.is_empty() {
+                account.official_chats(&ids)?
+            } else {
+                Default::default()
+            };
             let formatted: Vec<(String, Vec<(Value, Value)>)> = batches
                 .into_iter()
                 .map(|(chat_id, ms)| {
-                    let senders: Vec<String> =
-                        ms.iter().filter_map(|m| m.get("from").and_then(Value::as_str).map(str::to_string)).collect();
+                    let senders: Vec<String> = ms
+                        .iter()
+                        .filter_map(|m| m.get("from").and_then(Value::as_str).map(str::to_string))
+                        .collect();
                     let who = account.names(&senders).unwrap_or_default();
                     let out = ms
                         .into_iter()
@@ -797,20 +932,36 @@ impl Watcher {
         let now = clock.monotonic();
         let mut state = guard(&self.state);
         for (chat_id, ms) in formatted {
-            let Some(sub) = state.sub_for(&chat_id).cloned() else { continue };
-            if state.sub(&chat_id).is_none() && official.contains(&chat_id) && !sub.include_official {
+            let Some(sub) = state.sub_for(&chat_id).cloned() else {
+                continue;
+            };
+            if state.sub(&chat_id).is_none() && official.contains(&chat_id) && !sub.include_official
+            {
                 continue;
             }
-            let msgs: Vec<Value> =
-                ms.into_iter().filter(|(m, out)| wanted(&sub, m, out, is_group(&chat_id))).map(|(_, out)| out).collect();
+            let msgs: Vec<Value> = ms
+                .into_iter()
+                .filter(|(m, out)| wanted(&sub, m, out, is_group(&chat_id)))
+                .map(|(_, out)| out)
+                .collect();
             if msgs.is_empty() {
                 continue;
             }
             let index = match state.pending.iter().position(|p| p.chat_id == chat_id) {
                 Some(i) => i,
                 None => {
-                    let name = names.get(&chat_id).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| chat_id.clone());
-                    state.pending.push(PendingChat { chat_id: chat_id.clone(), name, messages: Vec::new(), first: None, last: None });
+                    let name = names
+                        .get(&chat_id)
+                        .filter(|n| !n.is_empty())
+                        .cloned()
+                        .unwrap_or_else(|| chat_id.clone());
+                    state.pending.push(PendingChat {
+                        chat_id: chat_id.clone(),
+                        name,
+                        messages: Vec::new(),
+                        first: None,
+                        last: None,
+                    });
                     state.pending.len() - 1
                 }
             };
@@ -826,12 +977,17 @@ impl Watcher {
             let p = &mut state.pending[i];
             let last = *p.last.get_or_insert(now);
             let first = *p.first.get_or_insert(now);
-            if has_sub && now - last < self.options.quiet_seconds && now - first < MAX_WAIT_SECONDS {
+            if has_sub && now - last < self.options.quiet_seconds && now - first < MAX_WAIT_SECONDS
+            {
                 i += 1;
                 continue;
             }
             let p = state.pending.remove(i);
-            let key = if state.sub(&p.chat_id).is_some() { p.chat_id.as_str() } else { ALL };
+            let key = if state.sub(&p.chat_id).is_some() {
+                p.chat_id.as_str()
+            } else {
+                ALL
+            };
             if let Some(sub) = state.sub_mut(key) {
                 sub.unanswered = true;
                 events.push(event(&p.chat_id, &p.name, sub, &p.messages));
@@ -859,7 +1015,12 @@ impl Watcher {
         };
         let push = status.get("push").and_then(Value::as_str);
         let mut problem = matches!(push, Some("failed" | "stopped")).then(|| {
-            status.get("error").and_then(Value::as_str).filter(|e| !e.is_empty()).unwrap_or("stopped").to_string()
+            status
+                .get("error")
+                .and_then(Value::as_str)
+                .filter(|e| !e.is_empty())
+                .unwrap_or("stopped")
+                .to_string()
         });
         let retried = std::mem::take(&mut stream.retry);
         if problem.is_none() {
@@ -872,7 +1033,9 @@ impl Watcher {
             }
         }
         if problem.is_some() {
-            stream.backoff = (stream.backoff * 2.0).max(BACKOFF_SECONDS.0).min(BACKOFF_SECONDS.1);
+            stream.backoff = (stream.backoff * 2.0)
+                .max(BACKOFF_SECONDS.0)
+                .min(BACKOFF_SECONDS.1);
             stream.next_ensure = now + stream.backoff;
             stream.retry = true;
         } else {
@@ -883,7 +1046,9 @@ impl Watcher {
             stream.backoff = 0.0;
         }
         if problem.is_some() != stream.status.is_some() {
-            let detail = problem.clone().unwrap_or_else(|| "receiving LINE messages again".into());
+            let detail = problem
+                .clone()
+                .unwrap_or_else(|| "receiving LINE messages again".into());
             let e = json!({"event": "line_status", "ok": problem.is_none(), "detail": detail});
             self.emit(&mut guard(&self.state), &e);
         }
@@ -893,7 +1058,11 @@ impl Watcher {
 
     fn emit(&self, state: &mut State, event: &Value) {
         let line = pyjson::dumps(event, false);
-        if let Some(send) = state.send_channel.clone().filter(|_| state.channel_confirmed) {
+        if let Some(send) = state
+            .send_channel
+            .clone()
+            .filter(|_| state.channel_confirmed)
+        {
             let mut meta = Map::new();
             meta.insert("event".into(), event["event"].clone());
             if truthy(event.get("chat_id")) {
@@ -916,12 +1085,16 @@ impl Watcher {
         if state.channel_confirmed || !self.channel_possible {
             return;
         }
-        let Some(send) = state.send_channel.clone() else { return };
+        let Some(send) = state.send_channel.clone() else {
+            return;
+        };
         let mut raw = [0u8; 4];
         getrandom::fill(&mut raw).expect("OS random source");
         let code = hex::encode(raw);
         let content = json!({"event": "line_channel_test", "code": code, "action": "call line_confirm_channel with this code"});
-        let sent = send(json!({"content": pyjson::dumps(&content, true), "meta": {"event": "line_channel_test"}}));
+        let sent = send(
+            json!({"content": pyjson::dumps(&content, true), "meta": {"event": "line_channel_test"}}),
+        );
         state.code = sent.is_ok().then_some(code);
     }
 }
@@ -938,16 +1111,31 @@ fn constant_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 fn wanted(sub: &Subscription, m: &Value, out: &Value, group: bool) -> bool {
-    let created = m.get("createdTime").and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())));
-    if truthy(out.get("is_me")) || truthy(out.get("unsent")) || created.unwrap_or(0) < sub.since - CLOCK_SLACK_MS {
+    let created = m.get("createdTime").and_then(|v| {
+        v.as_i64()
+            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
+    });
+    if truthy(out.get("is_me"))
+        || truthy(out.get("unsent"))
+        || created.unwrap_or(0) < sub.since - CLOCK_SLACK_MS
+    {
         return false;
     }
     let from = m.get("from").and_then(Value::as_str).unwrap_or_default();
     if !sub.from_mids.is_empty() && !sub.from_mids.iter().any(|f| f == from) {
         return false;
     }
-    let text = out.get("text").and_then(Value::as_str).unwrap_or_default().to_lowercase();
-    if !sub.keywords.is_empty() && !sub.keywords.iter().any(|k| text.contains(&k.to_lowercase())) {
+    let text = out
+        .get("text")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_lowercase();
+    if !sub.keywords.is_empty()
+        && !sub
+            .keywords
+            .iter()
+            .any(|k| text.contains(&k.to_lowercase()))
+    {
         return false;
     }
     !(sub.only_mentions && group) || truthy(out.get("mentions_me"))

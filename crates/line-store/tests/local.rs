@@ -8,13 +8,26 @@ fn sections_per_mid() {
     let (_dir, store) = temp_store();
     let local = store.local(ME);
     local
-        .put("contacts", PEER, Some(&json!({"mid": PEER, "displayName": "ubbb"})))
+        .put(
+            "contacts",
+            PEER,
+            Some(&json!({"mid": PEER, "displayName": "ubbb"})),
+        )
         .unwrap();
     local
-        .put_many("groups", [(GROUP, &json!({"chatMid": GROUP, "chatName": "G"}))])
+        .put_many(
+            "groups",
+            [(GROUP, &json!({"chatMid": GROUP, "chatName": "G"}))],
+        )
         .unwrap();
-    assert_eq!(local.section("contacts").unwrap()[PEER]["displayName"], "ubbb");
-    assert_eq!(local.get("groups", GROUP).unwrap().unwrap()["chatName"], "G");
+    assert_eq!(
+        local.section("contacts").unwrap()[PEER]["displayName"],
+        "ubbb"
+    );
+    assert_eq!(
+        local.get("groups", GROUP).unwrap().unwrap()["chatName"],
+        "G"
+    );
     assert!(store.local(PEER).section("contacts").unwrap().is_empty());
     local.put("contacts", PEER, None).unwrap();
     local.put("contacts", "missing", None).unwrap();
@@ -46,7 +59,11 @@ fn read_ranges_once_synced() {
     assert!(r.synced_at > 0);
     assert_eq!(r.ranges, ranges);
     local
-        .put("readRanges", GROUP, Some(&json!({"syncedAt": 0, "ranges": {}})))
+        .put(
+            "readRanges",
+            GROUP,
+            Some(&json!({"syncedAt": 0, "ranges": {}})),
+        )
         .unwrap();
     assert!(local.read_ranges(GROUP).unwrap().is_none());
 }

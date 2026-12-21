@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use common::{fixture, isolate, temp_store};
 use line_mcp::backend::{self, Account, Call, Reply};
 use line_mcp::watch::{
-    self, channel_requested, delivery_mode, monitor_command, monitor_hint, poll_hint, AutoReply, ChannelSender, Clock,
-    Mode, Options, Subscribe, WatchError, Watcher,
+    self, channel_requested, delivery_mode, monitor_command, monitor_hint, poll_hint, AutoReply,
+    ChannelSender, Clock, Mode, Options, Subscribe, WatchError, Watcher,
 };
 use line_store::{Package, Store};
 use serde_json::{json, Map, Value};
@@ -82,15 +82,35 @@ impl Account for WatchAccount {
                 json!(["list_package_stickers", package_id]),
                 json!({"package_id": package_id, "stickers": []}),
             ),
-            Call::SendMessage { chat_id, text, reply_to_message_id } => (
+            Call::SendMessage {
+                chat_id,
+                text,
+                reply_to_message_id,
+            } => (
                 json!(["send_message", chat_id, text, reply_to_message_id]),
                 json!({"sent": true, "message_id": "900"}),
             ),
-            Call::SendSticker { chat_id, package_id, sticker_id, reply_to_message_id } => (
-                json!(["send_sticker", chat_id, package_id, sticker_id, reply_to_message_id]),
+            Call::SendSticker {
+                chat_id,
+                package_id,
+                sticker_id,
+                reply_to_message_id,
+            } => (
+                json!([
+                    "send_sticker",
+                    chat_id,
+                    package_id,
+                    sticker_id,
+                    reply_to_message_id
+                ]),
                 json!({"sent": true, "package_id": package_id, "sticker_id": sticker_id}),
             ),
-            Call::GetMessages { chat_id, mark_as_read, refresh, .. } => (
+            Call::GetMessages {
+                chat_id,
+                mark_as_read,
+                refresh,
+                ..
+            } => (
                 json!(["get_messages", chat_id, mark_as_read, refresh]),
                 json!({"read_receipt_sent": true}),
             ),
@@ -101,7 +121,10 @@ impl Account for WatchAccount {
     }
 
     fn names(&self, ids: &[String]) -> backend::Result<HashMap<String, String>> {
-        Ok(ids.iter().map(|m| (m.clone(), self.names.get(m).cloned().unwrap_or_default())).collect())
+        Ok(ids
+            .iter()
+            .map(|m| (m.clone(), self.names.get(m).cloned().unwrap_or_default()))
+            .collect())
     }
 
     fn official_chats(&self, ids: &[String]) -> backend::Result<HashSet<String>> {
@@ -156,7 +179,10 @@ struct Scenario {
 }
 
 fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64
 }
 
 fn attempt(r: watch::Result<Value>) -> Value {
@@ -168,7 +194,11 @@ fn attempt(r: watch::Result<Value>) -> Value {
 }
 
 fn strings(v: &Value) -> Vec<String> {
-    v.as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect()
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str().map(str::to_string))
+        .collect()
 }
 
 fn opt(v: &Value) -> Option<String> {
@@ -183,10 +213,17 @@ fn collector(out: &Arc<Mutex<Vec<Value>>>) -> ChannelSender {
     })
 }
 
-fn add_message(store: &Store, id: &str, chat: &str, from: &str, text: &str, kind: i64, age: i64, meta: &Value) {
-    let m = json!({"id": id, "from": from, "to": chat, "contentType": kind, "text": text,
-                   "createdTime": now_ms() - age, "contentMetadata": meta});
-    store.messages(ME).add_message(chat, &m, false, true).unwrap();
+fn add_message(store: &Store, op: &Value) {
+    let chat = op["chat"].as_str().unwrap();
+    let m = json!({
+        "id": op["id"], "from": op["from"], "to": chat, "contentType": op["type"].as_i64().unwrap_or(0),
+        "text": op["text"], "createdTime": now_ms() - op["age"].as_i64().unwrap_or(0),
+        "contentMetadata": op.get("meta").cloned().unwrap_or(json!({})),
+    });
+    store
+        .messages(ME)
+        .add_message(chat, &m, false, true)
+        .unwrap();
 }
 
 impl Scenario {
@@ -213,10 +250,21 @@ impl Scenario {
             clock: self.clock.clone(),
             tick: None,
             quiet_seconds: self.quiet,
-            probe_delay: if probe_now { 0.0 } else { Options::default().probe_delay },
+            probe_delay: if probe_now {
+                0.0
+            } else {
+                Options::default().probe_delay
+            },
             channel_possible: Some(channel),
         };
-        let w = Watcher::new(opener, Arc::default(), self.store(), self.pid, "line", options);
+        let w = Watcher::new(
+            opener,
+            Arc::default(),
+            self.store(),
+            self.pid,
+            "line",
+            options,
+        );
         w.set_channel(Some(collector(&self.out)));
         w
     }
@@ -259,7 +307,11 @@ impl Scenario {
         match self.store().watch(self.pid as i64).session().unwrap() {
             None => json!({"exists": false, "channel": null, "subs": [], "replies": {}}),
             Some(s) => {
-                let replies: Map<String, Value> = s.subs.iter().map(|x| (x.chat_id.clone(), x.replies.len().into())).collect();
+                let replies: Map<String, Value> = s
+                    .subs
+                    .iter()
+                    .map(|x| (x.chat_id.clone(), x.replies.len().into()))
+                    .collect();
                 json!({"exists": true, "channel": s.channel,
                        "subs": s.subs.iter().map(|x| x.chat_id.clone()).collect::<Vec<_>>(), "replies": replies})
             }
@@ -286,17 +338,14 @@ impl Scenario {
         let kind = op["op"].as_str().unwrap();
         let got = match kind {
             "make" => {
-                self.make(op["channel"].as_bool().unwrap_or(false), op["quiet"].as_f64().unwrap_or(0.0));
+                self.make(
+                    op["channel"].as_bool().unwrap_or(false),
+                    op["quiet"].as_f64().unwrap_or(0.0),
+                );
                 None
             }
             "msg" => {
-                let store = self.store();
-                let text = op["text"].as_str().unwrap();
-                let meta = op.get("meta").cloned().unwrap_or(json!({}));
-                let age = op["age"].as_i64().unwrap_or(0);
-                let kind = op["type"].as_i64().unwrap_or(0);
-                let chat = op["chat"].as_str().unwrap();
-                add_message(&store, op["id"].as_str().unwrap(), chat, op["from"].as_str().unwrap(), text, kind, age, &meta);
+                add_message(&self.store(), op);
                 None
             }
             "tick" => {
@@ -311,7 +360,10 @@ impl Scenario {
                 None
             }
             "subscribe" => Some(self.subscribe(&op["args"])),
-            "unsubscribe" => Some(attempt(self.watcher().unsubscribe(op["chat_id"].as_str().unwrap_or_default()))),
+            "unsubscribe" => Some(attempt(
+                self.watcher()
+                    .unsubscribe(op["chat_id"].as_str().unwrap_or_default()),
+            )),
             "list" => Some(attempt(self.watcher().list(mode(&op["mode"])))),
             "auto_reply" => {
                 let a = &op["args"];
@@ -325,7 +377,12 @@ impl Scenario {
                 };
                 let result = attempt(self.watcher().auto_reply(&reply));
                 let log = self.account().log.lock().unwrap()[before..].to_vec();
-                assert_eq!(Value::Array(log), op["log"], "{name}: auto_reply log {}", op["args"]);
+                assert_eq!(
+                    Value::Array(log),
+                    op["log"],
+                    "{name}: auto_reply log {}",
+                    op["args"]
+                );
                 Some(result)
             }
             "wait" => {
@@ -335,11 +392,17 @@ impl Scenario {
                     let id = late["id"].as_str().unwrap().to_string();
                     let (store, watcher) = (self.store(), self.watcher().clone());
                     *self.clock.late.lock().unwrap() = Some(Box::new(move || {
-                        add_message(&store, &id, A, A, "late", 0, 0, &json!({}));
+                        add_message(
+                            &store,
+                            &json!({"id": id, "chat": A, "from": A, "text": "late"}),
+                        );
                         watcher.tick().unwrap();
                     }));
                 }
-                let result = attempt(self.watcher().wait_events(op["key"].as_str().unwrap(), op["wait"].as_i64().unwrap()));
+                let result = attempt(
+                    self.watcher()
+                        .wait_events(op["key"].as_str().unwrap(), op["wait"].as_i64().unwrap()),
+                );
                 *self.clock.late.lock().unwrap() = None;
                 let slept = self.clock.slept.lock().unwrap().clone();
                 assert_eq!(json!(slept), op["slept"], "{name}: slept");
@@ -350,19 +413,35 @@ impl Scenario {
                     Some(c) => c.to_string(),
                     None => {
                         let out = self.out.lock().unwrap();
-                        let last: Value = serde_json::from_str(out.last().unwrap()["content"].as_str().unwrap()).unwrap();
+                        let last: Value =
+                            serde_json::from_str(out.last().unwrap()["content"].as_str().unwrap())
+                                .unwrap();
                         last["code"].as_str().unwrap().to_string()
                     }
                 };
-                Some(attempt(self.watcher().confirm_channel(&code, op["client"].as_str())))
+                Some(attempt(
+                    self.watcher().confirm_channel(&code, op["client"].as_str()),
+                ))
             }
             "events" => {
-                let events = self.store().watch(self.pid as i64).events_after("test").unwrap();
-                Some(events.iter().map(|(_, e)| serde_json::from_str::<Value>(e).unwrap()).collect())
+                let events = self
+                    .store()
+                    .watch(self.pid as i64)
+                    .events_after("test")
+                    .unwrap();
+                Some(
+                    events
+                        .iter()
+                        .map(|(_, e)| serde_json::from_str::<Value>(e).unwrap())
+                        .collect(),
+                )
             }
             "channel" => Some(self.channel()),
             "reconnect" => {
-                let w = self.open(op["channel"].as_bool().unwrap_or(false), op["probe_now"].as_bool().unwrap_or(false));
+                let w = self.open(
+                    op["channel"].as_bool().unwrap_or(false),
+                    op["probe_now"].as_bool().unwrap_or(false),
+                );
                 self.opens.store(0, Ordering::SeqCst);
                 let subs = json!(w.subscriptions());
                 self.watcher = Some(w);
@@ -405,10 +484,18 @@ impl Scenario {
                 let store = self.store();
                 let stickers = store.stickers();
                 for (pkg, ids) in op["packages"].as_object().into_iter().flatten() {
-                    stickers.save_package_stickers(pkg, &strings(ids), None).unwrap();
+                    stickers
+                        .save_package_stickers(pkg, &strings(ids), None)
+                        .unwrap();
                 }
                 for d in op["describe"].as_array().into_iter().flatten() {
-                    stickers.describe(d[0].as_str().unwrap(), d[1].as_str().unwrap(), d[2].as_str().unwrap()).unwrap();
+                    stickers
+                        .describe(
+                            d[0].as_str().unwrap(),
+                            d[1].as_str().unwrap(),
+                            d[2].as_str().unwrap(),
+                        )
+                        .unwrap();
                 }
                 None
             }
@@ -416,9 +503,17 @@ impl Scenario {
         };
         if let Some(got) = got {
             let command = monitor_command(self.pid);
-            let got: Value =
-                serde_json::from_str(&got.to_string().replace(&json_inner(&command), "'<exe>' --watch <pid>")).unwrap();
-            assert!(got == op["expect"], "{name}: {}\n got: {got}\nwant: {}", op["op"], op["expect"]);
+            let got: Value = serde_json::from_str(
+                &got.to_string()
+                    .replace(&json_inner(&command), "'<exe>' --watch <pid>"),
+            )
+            .unwrap();
+            assert!(
+                got == op["expect"],
+                "{name}: {}\n got: {got}\nwant: {}",
+                op["op"],
+                op["expect"]
+            );
         }
     }
 }
@@ -437,7 +532,16 @@ fn mode(v: &Value) -> Mode {
 }
 
 fn names() -> HashMap<String, String> {
-    [(A, "Amy"), (B, "Bob"), (G, "Group"), (ME, "me"), (OA, "Shop")].into_iter().map(|(k, v)| (k.into(), v.into())).collect()
+    [
+        (A, "Amy"),
+        (B, "Bob"),
+        (G, "Group"),
+        (ME, "me"),
+        (OA, "Shop"),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.into(), v.into()))
+    .collect()
 }
 
 fn formatted(ops: &Value) -> HashMap<String, Value> {
@@ -447,7 +551,10 @@ fn formatted(ops: &Value) -> HashMap<String, Value> {
             out.insert(op["id"].as_str().unwrap().to_string(), f.clone());
         }
         if let Some(late) = op.get("late_msg") {
-            out.insert(late["id"].as_str().unwrap().to_string(), late["formatted"].clone());
+            out.insert(
+                late["id"].as_str().unwrap().to_string(),
+                late["formatted"].clone(),
+            );
         }
     }
     out
@@ -456,7 +563,10 @@ fn formatted(ops: &Value) -> HashMap<String, Value> {
 #[test]
 fn scenarios() {
     let _env = isolate();
-    let clock = Arc::new(TestClock { poll: Mutex::new(100.0), ..TestClock::default() });
+    let clock = Arc::new(TestClock {
+        poll: Mutex::new(100.0),
+        ..TestClock::default()
+    });
     for (name, ops) in fixture("mcp_watch.json")["scenarios"].as_object().unwrap() {
         *clock.mono.lock().unwrap() = 1000.0;
         let mut scenario = Scenario {
@@ -483,7 +593,12 @@ fn delivery() {
     let _env = isolate();
     let misc = fixture("mcp_watch.json");
     for case in misc["channel_requested"].as_array().unwrap() {
-        let args: Vec<String> = case[0].as_str().unwrap().split_whitespace().map(str::to_string).collect();
+        let args: Vec<String> = case[0]
+            .as_str()
+            .unwrap()
+            .split_whitespace()
+            .map(str::to_string)
+            .collect();
         assert_eq!(channel_requested(&args, "line"), case[1], "{}", case[0]);
     }
     for case in misc["delivery_mode"].as_array().unwrap() {
@@ -500,8 +615,15 @@ fn delivery() {
     }
     std::env::remove_var("LINE_WATCH_DELIVERY");
     assert_eq!(poll_hint(), misc["poll_hint"]);
-    let exe = std::env::current_exe().unwrap().to_string_lossy().into_owned();
+    let exe = std::env::current_exe()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
     let mut hint = monitor_hint(monitor_command(4242));
-    hint["command"] = hint["command"].as_str().unwrap().replace(&exe, "<exe>").into();
+    hint["command"] = hint["command"]
+        .as_str()
+        .unwrap()
+        .replace(&exe, "<exe>")
+        .into();
     assert_eq!(hint, misc["monitor_hint"]);
 }

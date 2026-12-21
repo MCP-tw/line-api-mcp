@@ -12,7 +12,10 @@ const LEASE_TTL: Duration = Duration::from_secs(2);
 pub fn run(store: &Store, claude_pid: u32, tick: Duration, out: &mut dyn Write) -> i32 {
     let watch = store.watch(claude_pid as i64);
     if !matches!(watch.session(), Ok(Some(_))) {
-        let _ = writeln!(out, "LINE watch: no subscriptions for this Claude Code session");
+        let _ = writeln!(
+            out,
+            "LINE watch: no subscriptions for this Claude Code session"
+        );
         return 1;
     }
     let lease = match store.lease(&format!("watch_monitor:{claude_pid}"), LEASE_TTL, LEASE_TTL) {
@@ -37,7 +40,10 @@ pub fn run(store: &Store, claude_pid: u32, tick: Duration, out: &mut dyn Write) 
             return 0;
         };
         if state.channel {
-            let _ = writeln!(out, "LINE watch: ended, events now arrive through the channel");
+            let _ = writeln!(
+                out,
+                "LINE watch: ended, events now arrive through the channel"
+            );
             return 0;
         }
         if !process::alive(claude_pid) {

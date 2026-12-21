@@ -27,7 +27,10 @@ impl Cache {
     fn take(&mut self, key: &(String, Option<String>)) -> Option<Downloaded> {
         let pos = self.0.iter().position(|(k, _)| k == key)?;
         let entry = self.0.remove(pos)?;
-        let hit = Downloaded { cached: true, ..entry.1.clone() };
+        let hit = Downloaded {
+            cached: true,
+            ..entry.1.clone()
+        };
         self.0.push_back(entry);
         Some(hit)
     }
@@ -35,14 +38,18 @@ impl Cache {
     fn remember(&mut self, key: (String, Option<String>), out: &Downloaded) {
         self.0.retain(|(k, _)| *k != key);
         self.0.push_back((key, out.clone()));
-        while self.0.iter().map(|(_, v)| v.data.len()).sum::<usize>() > CACHE_BYTES && self.0.len() > 1 {
+        while self.0.iter().map(|(_, v)| v.data.len()).sum::<usize>() > CACHE_BYTES
+            && self.0.len() > 1
+        {
             self.0.pop_front();
         }
     }
 }
 
 fn truthy_str<'a>(meta: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
-    meta.get(key).and_then(Value::as_str).filter(|s| !s.is_empty())
+    meta.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
 }
 
 fn py_value(v: Option<&Value>) -> String {
@@ -57,19 +64,36 @@ fn py_value(v: Option<&Value>) -> String {
 impl Media {
     pub fn download(&self, message: &Value, preview: bool, max_bytes: usize) -> Result<Downloaded> {
         let empty = Map::new();
-        let meta = message.get("contentMetadata").and_then(Value::as_object).unwrap_or(&empty);
+        let meta = message
+            .get("contentMetadata")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty);
         let ct = message.get("contentType");
-        let content_type = ct.and_then(Value::as_i64).filter(|c| [IMAGE, VIDEO, AUDIO, FILE].contains(&(*c as i32)));
+        let content_type = ct
+            .and_then(Value::as_i64)
+            .filter(|c| [IMAGE, VIDEO, AUDIO, FILE].contains(&(*c as i32)));
         let Some(content_type) = content_type.map(|c| c as i32) else {
-            return Err(MediaError::Invalid(format!("not a media message (contentType {})", py_value(ct))));
+            return Err(MediaError::Invalid(format!(
+                "not a media message (contentType {})",
+                py_value(ct)
+            )));
         };
-        if let Some(url) = truthy_str(meta, if preview { "PREVIEW_URL" } else { "DOWNLOAD_URL" }) {
+        if let Some(url) = truthy_str(
+            meta,
+            if preview {
+                "PREVIEW_URL"
+            } else {
+                "DOWNLOAD_URL"
+            },
+        ) {
             return self.download_url(url);
         }
         let km = truthy_str(meta, "ENC_KM").map(String::from);
         let still_encrypted = truthy(message.get("chunks")) || truthy(message.get("_e2eeError"));
         if truthy(meta.get("e2eeVersion")) && km.is_none() && still_encrypted {
-            return Err(MediaError::Invalid("message is still encrypted; decrypt it first".into()));
+            return Err(MediaError::Invalid(
+                "message is still encrypted; decrypt it first".into(),
+            ));
         }
         let id = match message.get("id") {
             Some(Value::String(s)) => s.clone(),
@@ -81,25 +105,40 @@ impl Media {
             return Ok(hit);
         }
         let (app, ua) = self.identity();
-        let mut headers = vec![pair("user-agent", ua), pair("x-line-application", app), pair("x-line-access", self.obs_token()?)];
+        let mut headers = vec![
+            pair("user-agent", ua),
+            pair("x-line-application", app),
+            pair("x-line-access", self.obs_token()?),
+        ];
         if km.is_some() {
             headers.push(pair("x-talk-meta", obs::talk_meta(&id)));
         }
         let url = format!("{OBS_BASE}{path}");
         let r = self.get(&url, &headers)?;
         if r.status == 404 {
-            return Err(MediaError::NotFound("media no longer available on the server (expired or deleted)".into()));
+            return Err(MediaError::NotFound(
+                "media no longer available on the server (expired or deleted)".into(),
+            ));
         }
         raise_for_status(&r, &url)?;
         if r.content.len() > max_bytes {
-            return Err(MediaError::Invalid(format!("media too large ({} bytes)", r.content.len())));
+            return Err(MediaError::Invalid(format!(
+                "media too large ({} bytes)",
+                r.content.len()
+            )));
         }
         let data = match &km {
             Some(km) => decrypt_media(&r.content, km, content_type == VIDEO && !preview)
                 .map_err(|e| MediaError::Invalid(e.to_string()))?,
             None => r.content.clone(),
         };
-        let out = Downloaded { data, mime: r.header("content-type"), encrypted: km.is_some(), path, cached: false };
+        let out = Downloaded {
+            data,
+            mime: r.header("content-type"),
+            encrypted: km.is_some(),
+            path,
+            cached: false,
+        };
         lock(&self.cache).remember(key, &out);
         Ok(out)
     }
@@ -108,7 +147,11 @@ impl Media {
         let (app, ua) = self.identity();
         let host = split_url(url).map(|u| u.host).unwrap_or_default();
         let headers = if host == OBS_HOST {
-            vec![pair("user-agent", ua), pair("x-line-application", app), pair("x-line-access", self.obs_token()?)]
+            vec![
+                pair("user-agent", ua),
+                pair("x-line-application", app),
+                pair("x-line-access", self.obs_token()?),
+            ]
         } else {
             vec![pair("user-agent", ua)]
         };
@@ -135,7 +178,9 @@ fn raise_for_status(r: &Response, url: &str) -> Result<()> {
         _ => "Invalid status code",
     };
     let redirect = match r.header("location") {
-        Some(location) if matches!(status, 301 | 302 | 303 | 307 | 308) => format!("Redirect location: '{location}'\n"),
+        Some(location) if matches!(status, 301 | 302 | 303 | 307 | 308) => {
+            format!("Redirect location: '{location}'\n")
+        }
         _ => String::new(),
     };
     Err(MediaError::Failed(format!(

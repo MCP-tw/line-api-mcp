@@ -37,34 +37,68 @@ impl Session {
 
 impl KeyServer for Session {
     fn negotiate_e2ee_public_key(&self, mid: &str) -> Result<Negotiation> {
-        decode(self.key_call("negotiateE2EEPublicKey", &[(2, s(mid))])?.as_ref(), "E2EENegotiationResult")
+        decode(
+            self.key_call("negotiateE2EEPublicKey", &[(2, s(mid))])?
+                .as_ref(),
+            "E2EENegotiationResult",
+        )
     }
 
     fn get_e2ee_public_key(&self, mid: &str, key_version: i32, key_id: i32) -> Result<PublicKey> {
-        let params = [(2, s(mid)), (3, ThriftValue::I32(key_version)), (4, ThriftValue::I32(key_id))];
-        decode(self.key_call("getE2EEPublicKey", &params)?.as_ref(), "E2EEPublicKey")
+        let params = [
+            (2, s(mid)),
+            (3, ThriftValue::I32(key_version)),
+            (4, ThriftValue::I32(key_id)),
+        ];
+        decode(
+            self.key_call("getE2EEPublicKey", &params)?.as_ref(),
+            "E2EEPublicKey",
+        )
     }
 
     fn get_last_e2ee_public_keys(&self, chat_mid: &str) -> Result<Vec<(String, PublicKey)>> {
-        let Some(ThriftValue::Map(_, _, entries)) = self.key_call("getLastE2EEPublicKeys", &[(2, s(chat_mid))])? else {
+        let Some(ThriftValue::Map(_, _, entries)) =
+            self.key_call("getLastE2EEPublicKeys", &[(2, s(chat_mid))])?
+        else {
             return Ok(Vec::new());
         };
         entries
             .iter()
-            .map(|(k, v)| Ok((text(Some(k)).unwrap_or_default(), decode(Some(v), "E2EEPublicKey")?)))
+            .map(|(k, v)| {
+                Ok((
+                    text(Some(k)).unwrap_or_default(),
+                    decode(Some(v), "E2EEPublicKey")?,
+                ))
+            })
             .collect()
     }
 
-    fn get_last_e2ee_group_shared_key(&self, key_version: i32, chat_mid: &str) -> Result<Option<GroupSharedKey>> {
+    fn get_last_e2ee_group_shared_key(
+        &self,
+        key_version: i32,
+        chat_mid: &str,
+    ) -> Result<Option<GroupSharedKey>> {
         let params = [(2, ThriftValue::I32(key_version)), (3, s(chat_mid))];
         self.key_call("getLastE2EEGroupSharedKey", &params)?
             .map(|v| decode(Some(&v), "E2EEGroupSharedKey"))
             .transpose()
     }
 
-    fn get_e2ee_group_shared_key(&self, key_version: i32, chat_mid: &str, group_key_id: i32) -> Result<GroupSharedKey> {
-        let params = [(2, ThriftValue::I32(key_version)), (3, s(chat_mid)), (4, ThriftValue::I32(group_key_id))];
-        decode(self.key_call("getE2EEGroupSharedKey", &params)?.as_ref(), "E2EEGroupSharedKey")
+    fn get_e2ee_group_shared_key(
+        &self,
+        key_version: i32,
+        chat_mid: &str,
+        group_key_id: i32,
+    ) -> Result<GroupSharedKey> {
+        let params = [
+            (2, ThriftValue::I32(key_version)),
+            (3, s(chat_mid)),
+            (4, ThriftValue::I32(group_key_id)),
+        ];
+        decode(
+            self.key_call("getE2EEGroupSharedKey", &params)?.as_ref(),
+            "E2EEGroupSharedKey",
+        )
     }
 
     fn register_e2ee_group_key(
@@ -78,10 +112,31 @@ impl KeyServer for Session {
         let params = [
             (2, ThriftValue::I32(key_version)),
             (3, s(chat_mid)),
-            (4, ThriftValue::List(CompactType::Binary, members.iter().map(|m| s(m.as_str())).collect())),
-            (5, ThriftValue::List(CompactType::I32, key_ids.iter().map(|&k| ThriftValue::I32(k)).collect())),
-            (6, ThriftValue::List(CompactType::Binary, wrapped.iter().cloned().map(ThriftValue::Binary).collect())),
+            (
+                4,
+                ThriftValue::List(
+                    CompactType::Binary,
+                    members.iter().map(|m| s(m.as_str())).collect(),
+                ),
+            ),
+            (
+                5,
+                ThriftValue::List(
+                    CompactType::I32,
+                    key_ids.iter().map(|&k| ThriftValue::I32(k)).collect(),
+                ),
+            ),
+            (
+                6,
+                ThriftValue::List(
+                    CompactType::Binary,
+                    wrapped.iter().cloned().map(ThriftValue::Binary).collect(),
+                ),
+            ),
         ];
-        decode(self.key_call("registerE2EEGroupKey", &params)?.as_ref(), "E2EEGroupSharedKey")
+        decode(
+            self.key_call("registerE2EEGroupKey", &params)?.as_ref(),
+            "E2EEGroupSharedKey",
+        )
     }
 }

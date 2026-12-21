@@ -53,8 +53,15 @@ pub fn unknown_label(locale: &str) -> &'static str {
     if lang == "id" {
         lang = "in".into();
     }
-    let find = |key: &str| UNKNOWN_LABELS.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
-    find(&format!("{lang}_{country}")).or_else(|| find(&lang)).unwrap_or("Unknown")
+    let find = |key: &str| {
+        UNKNOWN_LABELS
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| *v)
+    };
+    find(&format!("{lang}_{country}"))
+        .or_else(|| find(&lang))
+        .unwrap_or("Unknown")
 }
 
 pub fn contact_status(entry: &ThriftValue) -> &'static str {
@@ -68,7 +75,11 @@ pub fn contact_status(entry: &ThriftValue) -> &'static str {
         if truthy(&raw(field(Some(blocked), 3))) {
             return "DELETED_BLOCKED";
         }
-        return if is_friend { "BLOCKED" } else { "BLOCKED_RECOMMENDED" };
+        return if is_friend {
+            "BLOCKED"
+        } else {
+            "BLOCKED_RECOMMENDED"
+        };
     }
     if is_friend {
         "FRIEND"
@@ -87,7 +98,10 @@ pub fn contact_from_v3(entry: &ThriftValue) -> Map<String, Value> {
         v => text(v),
     };
     let friend = field(e, 4);
-    let detail = [field(friend, 1), field(friend, 2)].into_iter().find(|d| non_empty_struct(*d)).flatten();
+    let detail = [field(friend, 1), field(friend, 2)]
+        .into_iter()
+        .find(|d| non_empty_struct(*d))
+        .flatten();
     let block = field(e, 5);
     let user_type = raw(field(e, 2));
     let capable = user_type.as_i64() == Some(USER_TYPE_BOT);
@@ -95,14 +109,26 @@ pub fn contact_from_v3(entry: &ThriftValue) -> Map<String, Value> {
     [
         ("mid", str_or_null(text(field(e, 1)))),
         ("displayName", str_or_null(text(field(profile, 2)))),
-        ("displayNameOverridden", str_or_null(text(field(detail, 3)).filter(|t| !t.is_empty()))),
-        ("statusMessage", str_or_null(status.filter(|t| !t.is_empty()))),
+        (
+            "displayNameOverridden",
+            str_or_null(text(field(detail, 3)).filter(|t| !t.is_empty())),
+        ),
+        (
+            "statusMessage",
+            str_or_null(status.filter(|t| !t.is_empty())),
+        ),
         ("picturePath", str_or_null(text(field(profile, 3)))),
         ("pictureStatus", str_or_null(text(field(profile, 9)))),
         ("userType", user_type),
         ("capableBuddy", Value::Bool(capable)),
-        ("isFriend", Value::Bool(non_empty_struct(friend) && !has(friend, 3))),
-        ("isBlocked", Value::Bool(non_empty_struct(block) && !has(block, 3))),
+        (
+            "isFriend",
+            Value::Bool(non_empty_struct(friend) && !has(friend, 3)),
+        ),
+        (
+            "isBlocked",
+            Value::Bool(non_empty_struct(block) && !has(block, 3)),
+        ),
         ("favoriteTime", raw(field(detail, 4))),
         ("hidden", raw(field(detail, 6))),
         ("contactStatus", contact_status(entry).into()),
@@ -114,8 +140,14 @@ pub fn contact_from_v3(entry: &ThriftValue) -> Map<String, Value> {
 }
 
 impl Talk {
-    fn relation(&self, method: &str, request: Vec<(i16, ThriftValue)>) -> Result<Option<ThriftValue>> {
-        Ok(self.session.call_path(RELATION_PATH, method, &[(1, st(request))])?)
+    fn relation(
+        &self,
+        method: &str,
+        request: Vec<(i16, ThriftValue)>,
+    ) -> Result<Option<ThriftValue>> {
+        Ok(self
+            .session
+            .call_path(RELATION_PATH, method, &[(1, st(request))])?)
     }
 
     pub fn get_user_friend_ids(&self, full_sync: bool) -> Result<Vec<String>> {
@@ -127,20 +159,35 @@ impl Talk {
         for _ in 0..MAX_FRIEND_PAGES {
             let request = token.take().map(|t| vec![(1, s(t))]).unwrap_or_default();
             let res = self.relation("getUserFriendIds", request)?;
-            mids.extend(items(field(res.as_ref(), 1)).iter().filter_map(|m| text(Some(m))));
+            mids.extend(
+                items(field(res.as_ref(), 1))
+                    .iter()
+                    .filter_map(|m| text(Some(m))),
+            );
             token = text(field(res.as_ref(), 2)).filter(|t| !t.is_empty());
             if token.is_none() {
                 break;
             }
         }
-        Ok(unique(mids.iter().map(String::as_str)).into_iter().map(String::from).collect())
+        Ok(unique(mids.iter().map(String::as_str))
+            .into_iter()
+            .map(String::from)
+            .collect())
     }
 
     pub fn get_all_contact_ids(&self) -> Result<Vec<String>> {
-        Err(no_full_sync("getUserFriendIds (it has no getAllContactIds)", "", "listing all friends"))
+        Err(no_full_sync(
+            "getUserFriendIds (it has no getAllContactIds)",
+            "",
+            "listing all friends",
+        ))
     }
 
-    pub fn get_contacts_v3(&self, mids: &[&str], sync_reason: i32) -> Result<Vec<(String, ThriftValue)>> {
+    pub fn get_contacts_v3(
+        &self,
+        mids: &[&str],
+        sync_reason: i32,
+    ) -> Result<Vec<(String, ThriftValue)>> {
         let mut out: Vec<(String, ThriftValue)> = Vec::new();
         for chunk in unique(mids.iter().copied()).chunks(CONTACTS_BULK) {
             let entries = chunk.iter().map(|m| st(vec![(1, s(*m))])).collect();
@@ -151,7 +198,9 @@ impl Talk {
             ];
             let res = self.relation("getContactsV3", request)?;
             for entry in items(field(res.as_ref(), 1)) {
-                let Some(mid) = text(field(Some(entry), 1)).filter(|m| !m.is_empty()) else { continue };
+                let Some(mid) = text(field(Some(entry), 1)).filter(|m| !m.is_empty()) else {
+                    continue;
+                };
                 match out.iter_mut().find(|(m, _)| *m == mid) {
                     Some(slot) => slot.1 = entry.clone(),
                     None => out.push((mid, entry.clone())),
@@ -161,7 +210,11 @@ impl Talk {
         Ok(out)
     }
 
-    pub fn get_contacts(&self, mids: &[&str], sync_reason: Option<i32>) -> Result<Map<String, Value>> {
+    pub fn get_contacts(
+        &self,
+        mids: &[&str],
+        sync_reason: Option<i32>,
+    ) -> Result<Map<String, Value>> {
         let reason = sync_reason.unwrap_or(SYNC_REASON_USER_INITIATED);
         Ok(self
             .get_contacts_v3(mids, reason)?
@@ -178,26 +231,41 @@ impl Talk {
         let stored = self.local().section("contacts")?;
         Ok(unique(mids.iter().copied())
             .into_iter()
-            .filter_map(|m| stored.get(m).filter(|c| truthy(c)).map(|c| (m.to_string(), c.clone())))
+            .filter_map(|m| {
+                stored
+                    .get(m)
+                    .filter(|c| truthy(c))
+                    .map(|c| (m.to_string(), c.clone()))
+            })
             .collect())
     }
 
     pub fn group_member_contacts(&self, mids: &[&str]) -> Result<Map<String, Value>> {
         let mut stored = self.local().section("contacts")?;
         let mids = unique(mids.iter().copied());
-        let need: Vec<&str> = mids.iter().copied().filter(|m| !stored.contains_key(*m)).collect();
+        let need: Vec<&str> = mids
+            .iter()
+            .copied()
+            .filter(|m| !stored.contains_key(*m))
+            .collect();
         if !need.is_empty() {
             let mut got = Map::new();
             for chunk in need.chunks(CONTACTS_BULK) {
                 got.extend(self.get_contacts(chunk, Some(SYNC_REASON_UNKNOWN))?);
             }
             got.retain(|_, c| truthy(c));
-            self.local().put_many("contacts", got.iter().map(|(k, v)| (k.as_str(), v)))?;
+            self.local()
+                .put_many("contacts", got.iter().map(|(k, v)| (k.as_str(), v)))?;
             stored.extend(got);
         }
         Ok(mids
             .into_iter()
-            .filter_map(|m| stored.get(m).filter(|c| truthy(c)).map(|c| (m.to_string(), c.clone())))
+            .filter_map(|m| {
+                stored
+                    .get(m)
+                    .filter(|c| truthy(c))
+                    .map(|c| (m.to_string(), c.clone()))
+            })
             .collect())
     }
 
@@ -220,7 +288,11 @@ impl Talk {
         let unknown = unknown_label(&self.session.rpc().config().locale);
         let name_of = |mid: &str| -> String {
             if mid == self.mid() {
-                return me.get("displayName").and_then(Value::as_str).unwrap_or_default().to_string();
+                return me
+                    .get("displayName")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string();
             }
             match stored.get(mid).filter(|c| truthy(c)) {
                 Some(c) => ["displayName", "displayNameOverridden"]
@@ -259,11 +331,16 @@ impl Talk {
             }
         }
         if mentionees.len() > MAX_MENTIONS {
-            return Err(Error::Invalid(format!("at most {MAX_MENTIONS} mentions per message")));
+            return Err(Error::Invalid(format!(
+                "at most {MAX_MENTIONS} mentions per message"
+            )));
         }
         let mut meta = Map::new();
         if !mentionees.is_empty() {
-            meta.insert("MENTION".into(), json!({"MENTIONEES": mentionees}).to_string().into());
+            meta.insert(
+                "MENTION".into(),
+                json!({"MENTIONEES": mentionees}).to_string().into(),
+            );
         }
         Ok((text, meta))
     }

@@ -26,7 +26,9 @@ pub use events::{Client, EventsThread, SyncStatus};
 pub use failed::failed_copy_created_ms;
 pub use fullsync::{CategoryResult, FullSync, Outcome};
 pub use inflight::{Decision, SendEntry, SendRegistry, INFLIGHT_SENDS};
-pub use keybackup::{lifetime_key_backup_request, validate_lifetime_key_backup, LIFETIME_KEY_BACKUP_PATH};
+pub use keybackup::{
+    lifetime_key_backup_request, validate_lifetime_key_backup, LIFETIME_KEY_BACKUP_PATH,
+};
 pub use message::counts_as_unread;
 pub use ops::{background_worker, Job, Processor, Runner, Sleep};
 pub use reaction::{org_json, org_json_opt_int};
@@ -60,11 +62,18 @@ pub enum Error {
     #[error("REGISTER_E2EE_PUBLICKEY on a secondary device: the app wipes its data")]
     ForcedLogout,
     #[error("{message}")]
-    Stream { message: String, io: bool, status: Option<u16> },
+    Stream {
+        message: String,
+        io: bool,
+        status: Option<u16>,
+    },
     #[error("full sync failed: {}", fullsync::py_results(.0))]
     FullSyncFailed(Vec<(String, CategoryResult)>),
     #[error("push stream: gave up after {reconnects} reconnects ({})", .cause.as_ref().map_or_else(|| "None".into(), ToString::to_string))]
-    GaveUp { reconnects: u32, cause: Option<Box<Error>> },
+    GaveUp {
+        reconnects: u32,
+        cause: Option<Box<Error>>,
+    },
     #[error("stopped")]
     Stopped,
 }

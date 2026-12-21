@@ -43,7 +43,9 @@ fn reader(path: &Path) -> Result<IMFSourceReader, MediaError> {
         let mut attrs = None;
         MFCreateAttributes(&mut attrs, 1).map_err(mf)?;
         let attrs = attrs.ok_or_else(|| failed("no attributes"))?;
-        attrs.SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1).map_err(mf)?;
+        attrs
+            .SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1)
+            .map_err(mf)?;
         MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), &attrs).map_err(mf)
     }
 }
@@ -70,7 +72,12 @@ fn has_stream(reader: &IMFSourceReader, stream: u32) -> bool {
 }
 
 fn rotation(reader: &IMFSourceReader) -> u32 {
-    let ccw = unsafe { reader.GetNativeMediaType(VIDEO, 0).and_then(|t| t.GetUINT32(&MF_MT_VIDEO_ROTATION)) }.unwrap_or(0);
+    let ccw = unsafe {
+        reader
+            .GetNativeMediaType(VIDEO, 0)
+            .and_then(|t| t.GetUINT32(&MF_MT_VIDEO_ROTATION))
+    }
+    .unwrap_or(0);
     (360 - ccw % 360) % 360
 }
 
@@ -90,7 +97,8 @@ enum Read {
 fn read(reader: &IMFSourceReader, stream: u32) -> Result<Read, MediaError> {
     let mut flags = 0u32;
     let mut sample = None;
-    unsafe { reader.ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample)) }.map_err(mf)?;
+    unsafe { reader.ReadSample(stream, 0, None, Some(&mut flags), None, Some(&mut sample)) }
+        .map_err(mf)?;
     if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
         return Ok(Read::End);
     }
@@ -130,11 +138,22 @@ fn rotate_plane(src: &[u8], w: usize, h: usize, unit: usize, degrees: u32) -> Ve
 fn rotate_nv12(src: &[u8], w: usize, h: usize, degrees: u32) -> Vec<u8> {
     let luma = w * h;
     let mut out = rotate_plane(&src[..luma], w, h, 1, degrees);
-    out.extend(rotate_plane(&src[luma..luma + luma / 2], w / 2, h / 2, 2, degrees));
+    out.extend(rotate_plane(
+        &src[luma..luma + luma / 2],
+        w / 2,
+        h / 2,
+        2,
+        degrees,
+    ));
     out
 }
 
-fn rotated_sample(sample: &IMFSample, w: u32, h: u32, degrees: u32) -> Result<IMFSample, MediaError> {
+fn rotated_sample(
+    sample: &IMFSample,
+    w: u32,
+    h: u32,
+    degrees: u32,
+) -> Result<IMFSample, MediaError> {
     let data = rotate_nv12(&sample_bytes(sample)?, w as usize, h as usize, degrees);
     unsafe {
         let buffer = MFCreateMemoryBuffer(data.len() as u32).map_err(mf)?;
@@ -145,19 +164,28 @@ fn rotated_sample(sample: &IMFSample, w: u32, h: u32, degrees: u32) -> Result<IM
         buffer.SetCurrentLength(data.len() as u32).map_err(mf)?;
         let out = MFCreateSample().map_err(mf)?;
         out.AddBuffer(&buffer).map_err(mf)?;
-        out.SetSampleTime(sample.GetSampleTime().map_err(mf)?).map_err(mf)?;
-        out.SetSampleDuration(sample.GetSampleDuration().unwrap_or(0)).map_err(mf)?;
+        out.SetSampleTime(sample.GetSampleTime().map_err(mf)?)
+            .map_err(mf)?;
+        out.SetSampleDuration(sample.GetSampleDuration().unwrap_or(0))
+            .map_err(mf)?;
         Ok(out)
     }
 }
 
 fn nearest(values: &[u32], wanted: u32) -> u32 {
-    *values.iter().min_by_key(|v| v.abs_diff(wanted)).expect("non-empty")
+    *values
+        .iter()
+        .min_by_key(|v| v.abs_diff(wanted))
+        .expect("non-empty")
 }
 
-fn audio_types(reader: &IMFSourceReader, spec: &AudioSpec) -> Result<(IMFMediaType, IMFMediaType), MediaError> {
+fn audio_types(
+    reader: &IMFSourceReader,
+    spec: &AudioSpec,
+) -> Result<(IMFMediaType, IMFMediaType), MediaError> {
     let native = unsafe { reader.GetNativeMediaType(AUDIO, 0) }.map_err(mf)?;
-    let source_rate = unsafe { native.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND) }.unwrap_or(48_000);
+    let source_rate =
+        unsafe { native.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND) }.unwrap_or(48_000);
     let source_channels = unsafe { native.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS) }.unwrap_or(2);
     let rate = nearest(&AAC_SAMPLE_RATES, spec.sample_rate.unwrap_or(source_rate));
     let channels = spec.channels.unwrap_or(source_channels).clamp(1, 2);
@@ -172,7 +200,11 @@ fn audio_types(reader: &IMFSourceReader, spec: &AudioSpec) -> Result<(IMFMediaTy
     set(&aac, &MF_MT_AUDIO_BITS_PER_SAMPLE, 16)?;
     set(&aac, &MF_MT_AUDIO_SAMPLES_PER_SECOND, rate)?;
     set(&aac, &MF_MT_AUDIO_NUM_CHANNELS, channels)?;
-    set(&aac, &MF_MT_AUDIO_AVG_BYTES_PER_SECOND, nearest(&AAC_BYTE_RATES, (spec.bitrate / 8) as u32))?;
+    set(
+        &aac,
+        &MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
+        nearest(&AAC_BYTE_RATES, (spec.bitrate / 8) as u32),
+    )?;
     Ok((pcm, aac))
 }
 
@@ -183,25 +215,44 @@ struct Writer {
 
 impl Writer {
     fn new(dst: &Path) -> Result<Self, MediaError> {
-        let sink = unsafe { MFCreateSinkWriterFromURL(&HSTRING::from(dst.as_os_str()), None, None) }.map_err(mf)?;
-        Ok(Self { sink, lanes: Vec::new() })
+        let sink =
+            unsafe { MFCreateSinkWriterFromURL(&HSTRING::from(dst.as_os_str()), None, None) }
+                .map_err(mf)?;
+        Ok(Self {
+            sink,
+            lanes: Vec::new(),
+        })
     }
 
-    fn add(&mut self, source_stream: u32, output: &IMFMediaType, input: &IMFMediaType) -> Result<(), MediaError> {
+    fn add(
+        &mut self,
+        source_stream: u32,
+        output: &IMFMediaType,
+        input: &IMFMediaType,
+    ) -> Result<(), MediaError> {
         unsafe {
             let index = self.sink.AddStream(output).map_err(mf)?;
-            self.sink.SetInputMediaType(index, input, None).map_err(mf)?;
+            self.sink
+                .SetInputMediaType(index, input, None)
+                .map_err(mf)?;
             self.lanes.push((source_stream, index));
         }
         Ok(())
     }
 
-    fn run(self, reader: &IMFSourceReader, mut map: impl FnMut(u32, IMFSample) -> Result<IMFSample, MediaError>) -> Result<(), MediaError> {
+    fn run(
+        self,
+        reader: &IMFSourceReader,
+        mut map: impl FnMut(u32, IMFSample) -> Result<IMFSample, MediaError>,
+    ) -> Result<(), MediaError> {
         unsafe { self.sink.BeginWriting() }.map_err(mf)?;
         for &(stream, index) in &self.lanes {
             loop {
                 match read(reader, stream)? {
-                    Read::Sample(sample) => unsafe { self.sink.WriteSample(index, &map(stream, sample)?) }.map_err(mf)?,
+                    Read::Sample(sample) => {
+                        unsafe { self.sink.WriteSample(index, &map(stream, sample)?) }
+                            .map_err(mf)?
+                    }
                     Read::Gap => {}
                     Read::End => break,
                 }
@@ -224,13 +275,18 @@ impl MediaBackend for System {
             .filter(|(_, d)| *d > 0)
             .map(|(n, d)| (f64::from(n) / f64::from(d)).round() as u32);
         let dur_us = duration_us(&reader);
-        let audio = unsafe { reader.GetNativeMediaType(AUDIO, 0) }.ok().map(|t| unsafe {
-            AudioTrack {
-                bitrate: t.GetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND).ok().map(|b| u64::from(b) * 8),
-                sample_rate: t.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).ok(),
-                channels: t.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).ok(),
-            }
-        });
+        let audio = unsafe { reader.GetNativeMediaType(AUDIO, 0) }
+            .ok()
+            .map(|t| unsafe {
+                AudioTrack {
+                    bitrate: t
+                        .GetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND)
+                        .ok()
+                        .map(|b| u64::from(b) * 8),
+                    sample_rate: t.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).ok(),
+                    channels: t.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).ok(),
+                }
+            });
         Ok(VideoInfo {
             width,
             height,
@@ -248,9 +304,15 @@ impl MediaBackend for System {
         let reader = reader(&scratch.file("source.mp4", data)?)?;
         let dst = scratch.path("out.mp4");
         let quarter = matches!(spec.rotation, 90 | 270);
-        let (dw, dh) = if quarter { (spec.height, spec.width) } else { (spec.width, spec.height) };
+        let (dw, dh) = if quarter {
+            (spec.height, spec.width)
+        } else {
+            (spec.width, spec.height)
+        };
         let native = unsafe { reader.GetNativeMediaType(VIDEO, 0) }.map_err(mf)?;
-        let source_rate = unsafe { native.GetUINT64(&MF_MT_FRAME_RATE) }.map(unpack).unwrap_or((30, 1));
+        let source_rate = unsafe { native.GetUINT64(&MF_MT_FRAME_RATE) }
+            .map(unpack)
+            .unwrap_or((30, 1));
         let rate = spec.fps.map_or(source_rate, |f| (f, 1));
         let decoded = media_type(&MFMediaType_Video, &MFVideoFormat_NV12)?;
         set64(&decoded, &MF_MT_FRAME_SIZE, pack(dw, dh))?;
@@ -260,14 +322,26 @@ impl MediaBackend for System {
         set64(&input, &MF_MT_FRAME_SIZE, pack(spec.width, spec.height))?;
         set64(&input, &MF_MT_FRAME_RATE, pack(rate.0, rate.1))?;
         set64(&input, &MF_MT_PIXEL_ASPECT_RATIO, pack(1, 1))?;
-        set(&input, &MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
+        set(
+            &input,
+            &MF_MT_INTERLACE_MODE,
+            MFVideoInterlace_Progressive.0 as u32,
+        )?;
         let h264 = media_type(&MFMediaType_Video, &MFVideoFormat_H264)?;
         set64(&h264, &MF_MT_FRAME_SIZE, pack(spec.width, spec.height))?;
         set64(&h264, &MF_MT_FRAME_RATE, pack(rate.0, rate.1))?;
         set64(&h264, &MF_MT_PIXEL_ASPECT_RATIO, pack(1, 1))?;
-        set(&h264, &MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;
+        set(
+            &h264,
+            &MF_MT_INTERLACE_MODE,
+            MFVideoInterlace_Progressive.0 as u32,
+        )?;
         set(&h264, &MF_MT_AVG_BITRATE, spec.bitrate as u32)?;
-        set(&h264, &MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_Base.0 as u32)?;
+        set(
+            &h264,
+            &MF_MT_MPEG2_PROFILE,
+            eAVEncH264VProfile_Base.0 as u32,
+        )?;
         set(&h264, &MF_MT_MPEG2_LEVEL, eAVEncH264VLevel3_1.0 as u32)?;
         set(&h264, &MF_MT_MAX_KEYFRAME_SPACING, spec.gop)?;
         let mut writer = Writer::new(&dst)?;
@@ -316,13 +390,19 @@ impl MediaBackend for System {
         let bgra = sample_bytes(&sample)?;
         let stride = bgra.len() / h as usize;
         let upright = rotate_plane(
-            &(0..h as usize).flat_map(|y| bgra[y * stride..y * stride + w as usize * 4].to_vec()).collect::<Vec<u8>>(),
+            &(0..h as usize)
+                .flat_map(|y| bgra[y * stride..y * stride + w as usize * 4].to_vec())
+                .collect::<Vec<u8>>(),
             w as usize,
             h as usize,
             4,
             degrees,
         );
-        let (ow, oh) = if matches!(degrees, 90 | 270) { (h, w) } else { (w, h) };
+        let (ow, oh) = if matches!(degrees, 90 | 270) {
+            (h, w)
+        } else {
+            (w, h)
+        };
         let image = RgbaImage::from_fn(ow, oh, |x, y| {
             let p = (y * ow + x) as usize * 4;
             image::Rgba([upright[p + 2], upright[p + 1], upright[p], 255])
