@@ -424,6 +424,9 @@ def scenarios():
         {"op": "local_put", "section": "fullSyncProgress", "key": "message", "value": "s0"},
         {"op": "answers", "value": {"getMessageBoxes": ok(12, [[15, 1, [12, []]]])}},
         {"op": "category", "name": "message"},
+        {"op": "answers", "value": {"getMessageBoxes": [ok(12, [[15, 1, [12, [[[8, 2, 3]]]]], [2, 2, True]]),
+                                                        ok(12, [[15, 1, [12, []]]])]}},
+        {"op": "category", "name": "message"},
     ], ordered=False))
     chats = [f"u{i:032d}" for i in range(12)]
     S.append(run("read_count_category", [
