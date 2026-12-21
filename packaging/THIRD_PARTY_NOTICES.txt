@@ -1,7 +1,8 @@
 THIRD-PARTY SOFTWARE NOTICES
 
-line-mcp statically links the components below. The Rust crates it is built from are
-licensed under MIT and/or Apache-2.0.
+line-mcp statically links the components below. Most Rust crates it is built from are
+licensed under MIT and/or Apache-2.0; the others are listed here with their licences.
+The full list of crates and versions is in Cargo.lock at https://github.com/MCP-tw/line-api-mcp.
 
 ================================================================================
 SQLCipher
@@ -51,3 +52,50 @@ OpenSSL (Windows only)
 ================================================================================
 https://www.openssl.org/
 Apache-2.0: https://www.openssl.org/source/license.html
+
+================================================================================
+Opus (via unsafe-libopus)
+================================================================================
+https://opus-codec.org/  https://github.com/DCNick3/unsafe-libopus
+BSD-3-Clause. Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin,
+Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo,
+and other contributors: https://opus-codec.org/license/
+
+================================================================================
+Symphonia
+================================================================================
+https://github.com/pdeljanov/Symphonia
+Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/
+Source code of the exact versions used is available from crates.io
+(symphonia, symphonia-core, symphonia-bundle-flac, symphonia-bundle-mp3,
+symphonia-codec-aac, symphonia-codec-pcm, symphonia-codec-vorbis,
+symphonia-format-isomp4, symphonia-format-ogg, symphonia-format-riff,
+symphonia-metadata, symphonia-utils-xiph).
+
+================================================================================
+curve25519-dalek, x25519-dalek, subtle
+================================================================================
+https://github.com/dalek-cryptography/curve25519-dalek
+BSD-3-Clause. Copyright (c) 2016-2021 isis agora lovecruft, Henry de Valence,
+and dalek-cryptography contributors.
+
+================================================================================
+rustls, rustls-webpki, ring, untrusted
+================================================================================
+https://github.com/rustls/rustls  https://github.com/briansmith/ring
+Apache-2.0 / ISC / MIT, see each project's LICENSE file.
+
+================================================================================
+webpki-roots
+================================================================================
+https://github.com/rustls/webpki-roots
+Community Data License Agreement Permissive 2.0 (Mozilla CA root store data).
+
+================================================================================
+Other permissive licences
+================================================================================
+BSD-3-Clause: alloc-no-stdlib, alloc-stdlib, encoding_rs (data), moxcms, pxfm
+BSD-2-Clause: arrayref
+Zlib: foldhash, zlib-rs, and dual-licensed crates used under Zlib/MIT/Apache-2.0
+ISC: rustls-webpki, untrusted
+Unicode-3.0: unicode-ident (data)

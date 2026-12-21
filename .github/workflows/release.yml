@@ -134,7 +134,7 @@ jobs:
             stage=stage/$platform
             mkdir -p "$stage/server"
             install -m 755 "$dir/$exe" "$stage/server/$exe"
-            cp packaging/THIRD_PARTY_NOTICES.txt "$stage/"
+            cp packaging/THIRD_PARTY_NOTICES.txt LICENSE DISCLAIMER.md "$stage/"
             jq --arg version "$LINE_MCP_VERSION" --arg entry "server/$exe" --arg os "$os" '
               .version = $version
               | .server.entry_point = $entry

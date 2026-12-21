@@ -5,8 +5,15 @@
   "version": "0.0.0",
   "description": "Read and send LINE messages, stickers, media, group notes, and announcements from Claude Desktop.",
   "author": {
-    "name": "line-api"
+    "name": "CH-Chang",
+    "url": "https://github.com/MCP-tw/line-api-mcp"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MCP-tw/line-api-mcp"
+  },
+  "homepage": "https://github.com/MCP-tw/line-api-mcp",
+  "license": "MIT",
   "server": {
     "type": "binary",
     "entry_point": "server/line-mcp",
@@ -37,6 +44,9 @@
   },
   "compatibility": {
     "claude_desktop": ">=0.10.0",
-    "platforms": ["darwin", "win32"]
+    "platforms": [
+      "darwin",
+      "win32"
+    ]
   }
 }
