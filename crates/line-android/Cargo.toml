@@ -23,11 +23,15 @@ hmac.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp", "webp"] }
 indexmap = "2"
 md-5 = "0.10"
+p256 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdh", "std"] }
 rustls = "0.23"
 serde.workspace = true
 serde_json.workspace = true
+sha1 = "0.10"
 sha2.workspace = true
+symphonia = { version = "0.5", default-features = false, features = ["aac", "isomp4", "mp3", "ogg", "vorbis", "wav", "pcm", "flac"] }
 thiserror.workspace = true
+unsafe-libopus = "0.2"
 uuid = { version = "1", features = ["v4"] }
 webpki-roots = "1"
 x25519-dalek = { version = "2.0.1", features = ["static_secrets"] }

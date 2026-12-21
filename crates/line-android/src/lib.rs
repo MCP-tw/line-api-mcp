@@ -1,3 +1,4 @@
+pub mod call;
 pub mod compact;
 pub mod config;
 pub mod e2ee;
