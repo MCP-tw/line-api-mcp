@@ -113,6 +113,14 @@ pub enum Event {
         code: i64,
         resend: bool,
     },
+    IncomingCall {
+        call_id: String,
+        caller: String,
+    },
+    CallCancelled {
+        call_id: String,
+        caller: String,
+    },
 }
 
 impl Event {

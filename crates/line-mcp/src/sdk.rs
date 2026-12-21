@@ -244,6 +244,31 @@ impl Account for line_sdk::Account {
                 post_id,
                 text,
             } => self.comment_note(chat_id, post_id, text),
+            Call::CallStart {
+                chat_id,
+                audio_file,
+                record_to,
+                max_seconds,
+            } => self.call_start(
+                chat_id,
+                audio_file.as_deref(),
+                record_to.as_deref(),
+                max_seconds.map(|m| m.max(0) as u64),
+            ),
+            Call::CallAnswer {
+                call_id,
+                audio_file,
+                record_to,
+                max_seconds,
+            } => self.call_answer(
+                call_id,
+                audio_file.as_deref(),
+                record_to.as_deref(),
+                max_seconds.map(|m| m.max(0) as u64),
+            ),
+            Call::CallDecline { call_id } => self.call_decline(call_id),
+            Call::CallHangup => self.call_hangup(),
+            Call::CallStatus => self.call_status(),
         };
         value.map(Reply::from).map_err(error)
     }

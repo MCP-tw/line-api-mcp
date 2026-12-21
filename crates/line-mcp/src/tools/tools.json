@@ -1163,5 +1163,176 @@
    "title": "line_comment_noteArguments"
   },
   "name": "line_comment_note"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true,
+   "readOnlyHint": false
+  },
+  "description": "Start a 1:1 voice call to a user (U...) from the user's account (Android login) and play a\n    local audio file (wav, m4a/aac, mp3, ogg/vorbis or flac; resampled to 48 kHz mono Opus) once the\n    callee answers. record_to saves what the other side says (.wav, or .ogg/.opus for Ogg Opus). The\n    call ends when the audio is done (after a 1 s hold, unless recording), when either side hangs up,\n    or after max_seconds (default 60). Returns as soon as the phone is ringing; follow it with\n    line_call_status. This rings the other person's phone for real: ALWAYS confirm the person and the\n    audio file with the user first. Not idempotent: never retry blindly.",
+  "inputSchema": {
+   "properties": {
+    "chat_id": {
+     "title": "Chat Id",
+     "type": "string"
+    },
+    "audio_file": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Audio File"
+    },
+    "record_to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Record To"
+    },
+    "max_seconds": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 60,
+     "title": "Max Seconds"
+    }
+   },
+   "required": [
+    "chat_id"
+   ],
+   "type": "object",
+   "title": "line_call_startArguments"
+  },
+  "name": "line_call_start"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true,
+   "readOnlyHint": false
+  },
+  "description": "Answer a ringing 1:1 voice call (Android login). call_id comes from line_call_status \"ringing\"\n    or an incoming_call event. Optionally play audio_file and record the caller to record_to (.wav,\n    or .ogg/.opus); ends on hang-up, when the audio is done without recording, or after max_seconds\n    (default 60). This picks up a real call on the user's account: ALWAYS confirm with the user first.",
+  "inputSchema": {
+   "properties": {
+    "call_id": {
+     "title": "Call Id",
+     "type": "string"
+    },
+    "audio_file": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Audio File"
+    },
+    "record_to": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Record To"
+    },
+    "max_seconds": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 60,
+     "title": "Max Seconds"
+    }
+   },
+   "required": [
+    "call_id"
+   ],
+   "type": "object",
+   "title": "line_call_answerArguments"
+  },
+  "name": "line_call_answer"
+ },
+ {
+  "annotations": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true,
+   "readOnlyHint": false
+  },
+  "description": "Decline a ringing 1:1 voice call (Android login); the caller sees it rejected. call_id comes\n    from line_call_status \"ringing\". Confirm with the user first.",
+  "inputSchema": {
+   "properties": {
+    "call_id": {
+     "title": "Call Id",
+     "type": "string"
+    }
+   },
+   "required": [
+    "call_id"
+   ],
+   "type": "object",
+   "title": "line_call_declineArguments"
+  },
+  "name": "line_call_decline"
+ },
+ {
+  "annotations": {
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": true,
+   "readOnlyHint": false
+  },
+  "description": "Hang up the current voice call (Android login) and return its final status. Confirm with the\n    user first unless they asked to end the call.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object",
+   "title": "line_call_hangupArguments"
+  },
+  "name": "line_call_hangup"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true,
+   "readOnlyHint": true
+  },
+  "description": "The current voice call (state ringing / active / ended, frames sent and received, why it ended)\n    and the incoming calls still ringing (call_id, caller) on the Android login. Read-only.",
+  "inputSchema": {
+   "properties": {},
+   "type": "object",
+   "title": "line_call_statusArguments"
+  },
+  "name": "line_call_status"
  }
 ]

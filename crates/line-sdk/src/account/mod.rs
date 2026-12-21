@@ -1,3 +1,4 @@
+mod call;
 mod chats;
 mod groups;
 mod media;

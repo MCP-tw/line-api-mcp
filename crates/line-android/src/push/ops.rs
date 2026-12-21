@@ -9,6 +9,7 @@ use serde_json::{json, Map, Value};
 use super::contact::ContactRetry;
 use super::raw::{json_int, now_ms, py_int, strings};
 use super::{Account, Error, Event, Result, Talk, SYNC_REASON_OPERATION};
+use crate::call::{IncomingCall, INCOMING_CALLS};
 use crate::e2ee::E2ee;
 use crate::structs::convert_struct;
 
@@ -178,8 +179,28 @@ impl<T: Talk> Processor<T> {
             155 | 156 => self.message_request_box(op),
             158 => self.edit_message(op),
             159 => self.notified_edit_message(op),
+            50 => Ok(self.received_call(op)),
+            51 => Ok(self.cancelled_call(op)),
             _ => Ok(None),
         }
+    }
+
+    fn received_call(&self, op: &Value) -> Option<Event> {
+        let call = IncomingCall::parse(op, &self.account.mid)?;
+        let event = Event::IncomingCall {
+            call_id: call.call_id.clone(),
+            caller: call.caller.clone(),
+        };
+        INCOMING_CALLS.offer(call);
+        Some(event)
+    }
+
+    fn cancelled_call(&self, op: &Value) -> Option<Event> {
+        let call = INCOMING_CALLS.cancel(op).pop()?;
+        Some(Event::CallCancelled {
+            call_id: call.call_id,
+            caller: call.caller,
+        })
     }
 
     fn flush_read_counts(&mut self) -> Result<()> {
