@@ -1,5 +1,6 @@
 use std::io::{self, Read};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use flate2::read::{DeflateDecoder, GzDecoder, ZlibDecoder};
 
@@ -8,8 +9,18 @@ use super::{split_url, Response};
 
 pub type Connector = Box<dyn Fn(&str, &str, u16) -> io::Result<Box<dyn Wire>> + Send + Sync>;
 
+const KEEPALIVE_EXPIRY: Duration = Duration::from_secs(5);
+const MAX_KEEPALIVE: usize = 20;
+
+struct Idle {
+    origin: (String, String, u16),
+    wire: Box<dyn Wire>,
+    since: Instant,
+}
+
 pub struct Http1Client {
     connect: Connector,
+    idle: Mutex<Vec<Idle>>,
 }
 
 impl Http1Client {
@@ -20,7 +31,10 @@ impl Http1Client {
     }
 
     pub fn with_connector(connect: Connector) -> Self {
-        Self { connect }
+        Self {
+            connect,
+            idle: Mutex::new(Vec::new()),
+        }
     }
 
     pub fn request(
@@ -33,7 +47,6 @@ impl Http1Client {
         let u = split_url(url)?;
         let default_port = if u.scheme == "https" { 443 } else { 80 };
         let port = u.port.unwrap_or(default_port);
-        let wire = (self.connect)(&u.scheme, &u.host, port)?;
         let request = build_request(
             method,
             &u.host,
@@ -42,15 +55,93 @@ impl Http1Client {
             headers,
             body,
         );
-        wire.send(&request)?;
-        let mut reader = LineReader {
-            wire: wire.as_ref(),
-            buf: Vec::new(),
-        };
-        let response = read_response(&mut reader, method);
-        wire.close();
-        response
+        let close = headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("connection") && has_close(v));
+        let origin = (u.scheme, u.host, port);
+        if let Some(wire) = self.take_idle(&origin) {
+            match exchange(wire.as_ref(), &request, method) {
+                Err((e, false)) if dropped(&e) => wire.close(),
+                result => return self.finish(origin, wire, result, close),
+            }
+        }
+        let wire = (self.connect)(&origin.0, &origin.1, origin.2)?;
+        let result = exchange(wire.as_ref(), &request, method);
+        self.finish(origin, wire, result, close)
     }
+
+    fn take_idle(&self, origin: &(String, String, u16)) -> Option<Box<dyn Wire>> {
+        let mut idle = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+        idle.retain(|c| {
+            let fresh = c.since.elapsed() < KEEPALIVE_EXPIRY;
+            if !fresh {
+                c.wire.close();
+            }
+            fresh
+        });
+        let i = idle.iter().rposition(|c| &c.origin == origin)?;
+        Some(idle.remove(i).wire)
+    }
+
+    fn finish(
+        &self,
+        origin: (String, String, u16),
+        wire: Box<dyn Wire>,
+        result: Result<(Response, bool), (io::Error, bool)>,
+        close: bool,
+    ) -> io::Result<Response> {
+        match result {
+            Ok((response, true)) if !close => {
+                let mut idle = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+                if idle.len() >= MAX_KEEPALIVE {
+                    idle.remove(0).wire.close();
+                }
+                idle.push(Idle {
+                    origin,
+                    wire,
+                    since: Instant::now(),
+                });
+                Ok(response)
+            }
+            Ok((response, _)) => {
+                wire.close();
+                Ok(response)
+            }
+            Err((e, _)) => {
+                wire.close();
+                Err(e)
+            }
+        }
+    }
+}
+
+fn exchange(
+    wire: &dyn Wire,
+    request: &[u8],
+    method: &str,
+) -> Result<(Response, bool), (io::Error, bool)> {
+    let mut reader = LineReader {
+        wire,
+        buf: Vec::new(),
+        received: false,
+    };
+    wire.send(request)
+        .and_then(|()| read_response(&mut reader, method))
+        .map_err(|e| (e, reader.received))
+}
+
+fn dropped(e: &io::Error) -> bool {
+    use io::ErrorKind::*;
+    matches!(
+        e.kind(),
+        UnexpectedEof | ConnectionReset | ConnectionAborted | BrokenPipe
+    )
+}
+
+fn has_close(value: &str) -> bool {
+    value
+        .split(',')
+        .any(|t| t.trim().eq_ignore_ascii_case("close"))
 }
 
 fn connect(scheme: &str, host: &str, port: u16, timeout: Duration) -> io::Result<Box<dyn Wire>> {
@@ -115,12 +206,14 @@ fn build_request(
 struct LineReader<'a> {
     wire: &'a dyn Wire,
     buf: Vec<u8>,
+    received: bool,
 }
 
 impl LineReader<'_> {
     fn fill(&mut self) -> io::Result<bool> {
         let mut chunk = [0u8; 16384];
         let n = self.wire.recv(&mut chunk)?;
+        self.received |= n > 0;
         self.buf.extend_from_slice(&chunk[..n]);
         Ok(n > 0)
     }
@@ -159,8 +252,8 @@ impl LineReader<'_> {
     }
 }
 
-fn read_response(r: &mut LineReader, method: &str) -> io::Result<Response> {
-    let (status, headers) = loop {
+fn read_response(r: &mut LineReader, method: &str) -> io::Result<(Response, bool)> {
+    let (version, status, headers) = loop {
         let line = r.line()?;
         let status: u16 = line
             .split_whitespace()
@@ -183,7 +276,7 @@ fn read_response(r: &mut LineReader, method: &str) -> io::Result<Response> {
             }
         }
         if !(100..200).contains(&status) {
-            break (status, headers);
+            break (line, status, headers);
         }
     };
     let response = Response {
@@ -195,6 +288,8 @@ fn read_response(r: &mut LineReader, method: &str) -> io::Result<Response> {
     let chunked = response
         .header("transfer-encoding")
         .is_some_and(|v| v.to_ascii_lowercase().contains("chunked"));
+    let mut reusable = version.starts_with("HTTP/1.1")
+        && !response.header("connection").is_some_and(|v| has_close(&v));
     let raw = if no_body {
         Vec::new()
     } else if chunked {
@@ -209,13 +304,18 @@ fn read_response(r: &mut LineReader, method: &str) -> io::Result<Response> {
             .map_err(io::Error::other)?;
         r.exact(len)?
     } else {
+        reusable = false;
         r.rest()?
     };
+    reusable &= r.buf.is_empty();
     let content = decode_content(raw, response.header("content-encoding").as_deref())?;
-    Ok(Response {
-        content,
-        ..response
-    })
+    Ok((
+        Response {
+            content,
+            ..response
+        },
+        reusable,
+    ))
 }
 
 fn read_chunked(r: &mut LineReader) -> io::Result<Vec<u8>> {

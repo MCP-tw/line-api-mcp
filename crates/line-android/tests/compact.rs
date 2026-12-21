@@ -95,3 +95,12 @@ fn replies_match_python() {
         assert_eq!(parsed, expected);
     }
 }
+
+#[test]
+fn malformed_chat_ids_are_errors_like_python() {
+    for c in fixture()["mid_bytes_cases"].as_array().unwrap() {
+        let to = c["to"].as_str().unwrap();
+        let got = compact::mid_bytes(to).ok().map(hex::encode);
+        assert_eq!(got.as_deref(), c["mid_bytes_hex"].as_str(), "{to:?}");
+    }
+}

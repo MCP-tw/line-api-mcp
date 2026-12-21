@@ -115,11 +115,14 @@ pub fn control_retry_after(payload: &[u8]) -> Option<i64> {
     let text = std::str::from_utf8(payload).ok()?;
     let val: serde_json::Value = serde_json::from_str(text).ok()?;
     let obj = val.as_object()?;
-    let rv = obj.get("retry-after")?;
-    if rv.is_boolean() {
-        return None;
-    }
-    let n = rv.as_i64().or_else(|| rv.as_f64().map(|f| f as i64))?;
+    let n = match obj.get("retry-after")? {
+        serde_json::Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64))?,
+        serde_json::Value::String(s) => {
+            let f: f64 = s.trim().parse().ok()?;
+            f.is_finite().then_some(f as i64)?
+        }
+        _ => return None,
+    };
     (n >= 0).then_some(n)
 }
 
@@ -346,12 +349,11 @@ impl SessionState {
                 if !self.services.contains(&service) {
                     return (out, events);
                 }
-                if service == SERVICE_CONTROL {
-                    if let Some(secs) = control_retry_after(&payload) {
-                        events.push(SessionEvent::RetryAfter(secs));
-                    }
-                }
+                let retry_after = (service == SERVICE_CONTROL)
+                    .then(|| control_retry_after(&payload))
+                    .flatten();
                 events.push(SessionEvent::Push(service, payload));
+                events.extend(retry_after.map(SessionEvent::RetryAfter));
                 if push_type == ACK_REQUIRED {
                     out.push(push_ack(service, id));
                 }

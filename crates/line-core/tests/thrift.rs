@@ -231,3 +231,35 @@ fn binary_fields_match_talk_meta_message() {
         );
     }
 }
+
+#[test]
+fn compact_bools_in_collections_take_one_byte() {
+    let bools = |b: &[bool]| b.iter().map(|&b| ThriftValue::Bool(b)).collect::<Vec<_>>();
+    let fields: Fields = vec![
+        (
+            1,
+            ThriftValue::List(CompactType::BoolTrue, bools(&[false, true])),
+        ),
+        (
+            2,
+            ThriftValue::Set(CompactType::BoolTrue, bools(&[false, true])),
+        ),
+        (
+            3,
+            ThriftValue::Map(
+                CompactType::BoolTrue,
+                CompactType::BoolTrue,
+                vec![
+                    (ThriftValue::Bool(false), ThriftValue::Bool(true)),
+                    (ThriftValue::Bool(true), ThriftValue::Bool(false)),
+                ],
+            ),
+        ),
+        (4, ThriftValue::I32(7)),
+    ];
+    let mut w = CompactWriter::new();
+    w.write_value(&ThriftValue::Struct(fields.clone()));
+    let bytes = w.into_bytes();
+    assert_eq!(hex::encode(&bytes), "192100011a2100011b021100010100150e00");
+    assert_eq!(CompactReader::new(&bytes).read_struct().unwrap(), fields);
+}

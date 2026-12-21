@@ -1241,6 +1241,33 @@
             }
           ],
           "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "message",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c3115c801121500269a0100150800",
+              "reply": "82410101720c00191c250600110000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c3115c801121500269a0100150800",
+              "reply": "82410101720c00190c0000"
+            }
+          ],
+          "clock": 1000.0
         }
       ],
       "sleeps": [],

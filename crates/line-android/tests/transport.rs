@@ -379,3 +379,14 @@ fn declared_exception() {
     assert!(e.message.contains("invalid") && e.declared && e.result_field == Some(1));
     assert_eq!(unwrap_result("void", vec![]).unwrap(), None);
 }
+
+#[test]
+fn invalid_settings_fail_the_connection() {
+    let settings = "000006040000000000000500000064";
+    let (sock, server) = replay(&json!([{"after": 1, "send": settings}]));
+    let c = client_over(sock, Vec::new());
+    let got = resp(c.post(&format!("{URL}/S4"), b"x", &[], T));
+    assert_eq!(got, json!({"error": "invalid SETTINGS value"}));
+    c.close();
+    server.join().unwrap();
+}

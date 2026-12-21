@@ -390,38 +390,39 @@ impl<'a> CompactReader<'a> {
             CompactType::Binary => Ok(ThriftValue::Binary(self.read_binary()?)),
             CompactType::List => {
                 let (et, len) = self.read_list_begin()?;
-                let mut items = Vec::with_capacity(len);
-                for _ in 0..len {
-                    let v = match et {
-                        CompactType::BoolTrue | CompactType::BoolFalse => {
-                            ThriftValue::Bool(self.read_ubyte()? == 1)
-                        }
-                        _ => self.read_value(et)?,
-                    };
-                    items.push(v);
-                }
+                let items = (0..len)
+                    .map(|_| self.read_element(et))
+                    .collect::<Result<_, _>>()?;
                 Ok(ThriftValue::List(et, items))
             }
             CompactType::Set => {
                 let (et, len) = self.read_list_begin()?;
-                let mut items = Vec::with_capacity(len);
-                for _ in 0..len {
-                    items.push(self.read_value(et)?);
-                }
+                let items = (0..len)
+                    .map(|_| self.read_element(et))
+                    .collect::<Result<_, _>>()?;
                 Ok(ThriftValue::Set(et, items))
             }
             CompactType::Map => {
                 let (kt, vt, len) = self.read_map_begin()?;
                 let mut entries = Vec::with_capacity(len);
                 for _ in 0..len {
-                    let k = self.read_value(kt)?;
-                    let v = self.read_value(vt)?;
+                    let k = self.read_element(kt)?;
+                    let v = self.read_element(vt)?;
                     entries.push((k, v));
                 }
                 Ok(ThriftValue::Map(kt, vt, entries))
             }
             CompactType::Struct => Ok(ThriftValue::Struct(self.read_struct()?)),
             CompactType::Stop => Err(ThriftError::InvalidType(0)),
+        }
+    }
+
+    fn read_element(&mut self, ct: CompactType) -> Result<ThriftValue, ThriftError> {
+        match ct {
+            CompactType::BoolTrue | CompactType::BoolFalse => {
+                Ok(ThriftValue::Bool(self.read_ubyte()? == 1))
+            }
+            _ => self.read_value(ct),
         }
     }
 

@@ -318,7 +318,7 @@ impl<T: Link> Listener<T> {
         let payload = self.sync_payload()?;
         let (mut rid, frame) = state
             .request(SERVICE_TALK, &payload)
-            .map_err(Error::Invalid)?;
+            .map_err(io::Error::other)?;
         conn.send(&frame)?;
         let mut reader = FrameReader::new();
         loop {
@@ -347,7 +347,7 @@ impl<T: Link> Listener<T> {
                                     let payload = self.sync_payload()?;
                                     let (id, frame) = state
                                         .request(SERVICE_TALK, &payload)
-                                        .map_err(Error::Invalid)?;
+                                        .map_err(io::Error::other)?;
                                     rid = id;
                                     conn.send(&frame)?;
                                 }
@@ -362,7 +362,7 @@ impl<T: Link> Listener<T> {
                 return Err(stream_error("no ping ACK within 15 s", true, None));
             }
             if ping_sent_at.is_none() && now - last_activity > f64::from(self.ping_cycle) + 15.0 {
-                let (_, frame) = state.client_ping().map_err(Error::Invalid)?;
+                let (_, frame) = state.client_ping().map_err(io::Error::other)?;
                 conn.send(&frame)?;
                 ping_sent_at = Some(now);
                 last_activity = now;

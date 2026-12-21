@@ -41,6 +41,42 @@
     {
       "payload": "not-json",
       "expected": null
+    },
+    {
+      "payload": "{\"retry-after\": \"30\"}",
+      "expected": 30
+    },
+    {
+      "payload": "{\"retry-after\": \" 12.9 \"}",
+      "expected": 12
+    },
+    {
+      "payload": "{\"retry-after\": \"abc\"}",
+      "expected": null
+    },
+    {
+      "payload": "{\"retry-after\": \"-3\"}",
+      "expected": null
+    },
+    {
+      "payload": "{\"retry-after\": 7.8}",
+      "expected": 7
+    },
+    {
+      "payload": "{\"retry-after\": null}",
+      "expected": null
+    },
+    {
+      "payload": "{\"retry-after\": \"nan\"}",
+      "expected": null
+    },
+    {
+      "payload": "[1]",
+      "expected": null
+    },
+    {
+      "payload": "{}",
+      "expected": null
     }
   ]
 }
