@@ -1,6 +1,10 @@
 use serde_json::{json, Value};
 
 pub const SERVER_NAME: &str = "line";
+const VERSION: &str = match option_env!("LINE_MCP_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 const DEFAULT_PROTOCOL_VERSION: &str = "2025-06-18";
 
 pub fn handle_line(line: &str) -> Option<String> {
@@ -25,7 +29,7 @@ pub fn handle(request: &Value) -> Option<Value> {
                 json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}},
-                    "serverInfo": {"name": SERVER_NAME, "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": SERVER_NAME, "version": VERSION},
                 }),
             )
         }

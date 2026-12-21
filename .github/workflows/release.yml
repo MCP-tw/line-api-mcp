@@ -30,6 +30,7 @@ env:
   CARGO_PROFILE_RELEASE_LTO: thin
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
   CARGO_PROFILE_RELEASE_STRIP: true
+  LINE_MCP_VERSION: ${{ inputs.version }}
   MCPB_PKG: "@anthropic-ai/mcpb@2.1.2"
 
 jobs:
@@ -49,23 +50,29 @@ jobs:
           shared-key: release-macos
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Build universal binary
+      - name: Build
         run: |
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             cargo build --release --locked -p line-mcp --target "$target"
+            codesign --force --sign - "target/$target/release/line-mcp"
           done
-          lipo -create -output line-mcp target/{aarch64,x86_64}-apple-darwin/release/line-mcp
-          codesign --force --sign - line-mcp
 
       - name: Smoke test
         run: |
-          python3 packaging/smoke.py ./line-mcp
+          arch -x86_64 /usr/bin/true 2> /dev/null || softwareupdate --install-rosetta --agree-to-license
+          python3 packaging/smoke.py target/aarch64-apple-darwin/release/line-mcp
           python3 packaging/smoke.py target/x86_64-apple-darwin/release/line-mcp
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: line-mcp-darwin
-          path: line-mcp
+          name: line-mcp-macos-arm64
+          path: target/aarch64-apple-darwin/release/line-mcp
+          retention-days: 1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: line-mcp-macos-x86_64
+          path: target/x86_64-apple-darwin/release/line-mcp
           retention-days: 1
 
   windows:
@@ -94,7 +101,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: line-mcp-win32
+          name: line-mcp-windows-x64
           path: target/release/line-mcp.exe
           retention-days: 1
 
@@ -105,8 +112,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,24 +124,25 @@ jobs:
 
       - name: Pack .mcpb bundles
         run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || { echo "invalid version: $VERSION"; exit 1; }
+          [[ "$LINE_MCP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || { echo "invalid version: $LINE_MCP_VERSION"; exit 1; }
           mkdir dist
           for dir in bin/line-mcp-*; do
             platform=${dir#bin/line-mcp-}
+            os=darwin
             exe=line-mcp
-            [ "$platform" = win32 ] && exe=line-mcp.exe
+            [ "$platform" = windows-x64 ] && os=win32 exe=line-mcp.exe
             stage=stage/$platform
             mkdir -p "$stage/server"
             install -m 755 "$dir/$exe" "$stage/server/$exe"
             cp packaging/THIRD_PARTY_NOTICES.txt "$stage/"
-            jq --arg version "$VERSION" --arg entry "server/$exe" --arg platform "$platform" '
+            jq --arg version "$LINE_MCP_VERSION" --arg entry "server/$exe" --arg os "$os" '
               .version = $version
               | .server.entry_point = $entry
               | .server.mcp_config.command = "${__dirname}/" + $entry
-              | .compatibility.platforms = [$platform]
+              | .compatibility.platforms = [$os]
             ' packaging/manifest.json > "$stage/manifest.json"
             npx --yes "$MCPB_PKG" validate "$stage/manifest.json"
-            npx --yes "$MCPB_PKG" pack "$stage" "dist/line-mcp-$VERSION-$platform.mcpb"
+            npx --yes "$MCPB_PKG" pack "$stage" "dist/line-mcp-$LINE_MCP_VERSION-$platform.mcpb"
           done
           ls -l dist
 
@@ -151,8 +157,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            gh release upload "v$VERSION" dist/*.mcpb --clobber
+          if gh release view "v$LINE_MCP_VERSION" > /dev/null 2>&1; then
+            gh release upload "v$LINE_MCP_VERSION" dist/*.mcpb --clobber
           else
-            gh release create "v$VERSION" dist/*.mcpb --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+            gh release create "v$LINE_MCP_VERSION" dist/*.mcpb --target "$GITHUB_SHA" --title "v$LINE_MCP_VERSION" --generate-notes
           fi
