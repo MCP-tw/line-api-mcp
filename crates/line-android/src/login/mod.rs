@@ -3,15 +3,12 @@ mod logout;
 mod qr;
 mod status;
 
-use std::time::Duration;
-
 use line_core::thrift::ThriftValue;
 use line_store::{Store, Tokens};
 use serde_json::{json, Value};
 use thiserror::Error;
 
-use crate::config::AndroidTabletDevice;
-use crate::transport::{self, Transport};
+use crate::transport;
 
 pub use keychain::{channel_key_iv, key_chain_hash, unwrap_key_chain, CurveKey, KeyChainError};
 pub use logout::{logout, LogoutResult};
@@ -40,36 +37,6 @@ pub enum Error {
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
-
-pub trait Rpc {
-    fn device(&self) -> &AndroidTabletDevice;
-
-    fn call(
-        &self,
-        path: &str,
-        method: &str,
-        params: &[(i16, ThriftValue)],
-        headers: &[(&str, &str)],
-        timeout: Option<Duration>,
-    ) -> transport::Result<Option<ThriftValue>>;
-}
-
-impl Rpc for Transport {
-    fn device(&self) -> &AndroidTabletDevice {
-        &self.device
-    }
-
-    fn call(
-        &self,
-        path: &str,
-        method: &str,
-        params: &[(i16, ThriftValue)],
-        headers: &[(&str, &str)],
-        timeout: Option<Duration>,
-    ) -> transport::Result<Option<ThriftValue>> {
-        Transport::call(self, path, method, params, headers, timeout)
-    }
-}
 
 pub fn has_saved_login(store: &Store) -> Result<bool> {
     Ok(store.tokens()?.is_some())

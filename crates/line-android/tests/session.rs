@@ -119,6 +119,7 @@ impl Rpc for Replay {
         method: &str,
         params: &Params,
         headers: &[(&str, &str)],
+        _timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
         let reply = self.record(
             path,
@@ -675,6 +676,25 @@ fn shared_login_between_processes() {
     let c = session(open(), Arc::new(Replay::default()));
     c.maybe_force_logout(&NativeError::new("x", Some(8), ""));
     assert!(other.tokens().unwrap().is_none());
+}
+
+#[test]
+fn expired_lease_of_dead_holder_is_taken_over() {
+    let h = Harness::new(&json!([]));
+    h.save_login(v3(json!({})));
+    let dead = h
+        .store
+        .try_lease(REFRESH_LEASE, Duration::from_millis(50))
+        .unwrap()
+        .unwrap();
+    std::mem::forget(dead);
+    h.replay.push(ok_refresh());
+    let s = h.session(h.store.tokens().unwrap().unwrap());
+    let started = std::time::Instant::now();
+    s.renew_token(Duration::from_secs(5)).unwrap();
+    assert!(started.elapsed() < Duration::from_secs(2));
+    assert_eq!(s.access_token(), "TOKEN2");
+    assert!(!h.store.lease_held(REFRESH_LEASE).unwrap());
 }
 
 #[test]

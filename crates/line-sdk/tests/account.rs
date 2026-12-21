@@ -104,6 +104,7 @@ impl Rpc for Replay {
         method: &str,
         params: &Params,
         headers: &[(&str, &str)],
+        _timeout: Option<Duration>,
     ) -> transport::Result<Option<ThriftValue>> {
         let body = self.post(
             path,

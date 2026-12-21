@@ -3,7 +3,8 @@ use std::time::Duration;
 use line_store::{Store, Tokens};
 use serde::Serialize;
 
-use super::{Result, Rpc, NO_MID};
+use super::{Result, NO_MID};
+use crate::session::Rpc;
 use crate::config::AUTH_PATH;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
