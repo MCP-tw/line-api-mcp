@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as home:
     proc = subprocess.run(
         [sys.argv[1]],
         input="".join(json.dumps(r) + "\n" for r in requests),
-        capture_output=True, text=True, env=env, timeout=60, check=True,
+        capture_output=True, text=True, encoding="utf-8", env=env, timeout=60, check=True,
     )
 
 replies = {r["id"]: r for r in map(json.loads, proc.stdout.splitlines())}
