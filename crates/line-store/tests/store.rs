@@ -128,10 +128,10 @@ fn wipe_account_removes_only_that_account() {
             "login_certificate",
             "local_state",
             "configurations",
-            "counters",
             "local_db"
         ]
     );
+    assert_eq!(store.counters(ME).chat_history_id().unwrap(), 2);
     assert!(store.tokens().unwrap().is_none());
     assert!(store.local(ME).section("contacts").unwrap().is_empty());
     assert_eq!(store.local(other).section("contacts").unwrap().len(), 1);

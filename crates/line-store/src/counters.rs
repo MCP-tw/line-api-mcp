@@ -73,17 +73,6 @@ impl<'a> Counters<'a> {
         memory.insert(self.mid.to_string(), a);
         Ok(a)
     }
-
-    pub fn forget(&self) -> Result<bool> {
-        self.store
-            .0
-            .req_seq
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .remove(self.mid);
-        self.store
-            .write(|tx| Ok(tx.execute("DELETE FROM counter WHERE mid = ?", [self.mid])? > 0))
-    }
 }
 
 fn get(c: &Connection, mid: &str, name: &str) -> Result<Option<i64>> {
