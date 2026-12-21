@@ -92,7 +92,7 @@ impl<T: Talk> Processor<T> {
         e2ee.decrypt_messages(&*self.account.talk, std::slice::from_ref(message)).remove(0)
     }
 
-    fn background_negotiation(&self, message: &Value) -> Result<()> {
+    pub(super) fn background_negotiation(&self, message: &Value) -> Result<()> {
         let me = self.account.mid.as_str();
         let meta = metadata(message);
         let Some(e2ee) = self.e2ee.clone() else { return Ok(()) };
