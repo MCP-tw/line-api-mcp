@@ -25,6 +25,7 @@ const ADDED_TOOLS: &[&str] = &[
     "line_delete_album",
     "line_add_album_photos",
     "line_send_location",
+    "line_login_email",
 ];
 
 fn normalize(line: &str) -> Value {
@@ -314,4 +315,36 @@ fn location_tool() {
         }}])
     );
     assert_eq!(out[1]["result"]["isError"], false);
+}
+
+#[test]
+fn email_login_tool_hides_the_password() {
+    let _env = isolate();
+    let password = "Hunter2!pass";
+    let (out, calls) = run_tools(
+        json!({}),
+        &[
+            ("line_login_email", json!({"password": password})),
+            (
+                "line_login_email",
+                json!({"email": "a@example.com", "password": 12345678}),
+            ),
+            (
+                "line_login_email",
+                json!({"email": "a@example.com", "password": password}),
+            ),
+        ],
+    );
+    let text = serde_json::to_string(&out).unwrap();
+    assert!(!text.contains(password));
+    assert!(!text.contains("12345678"));
+    assert!(out[1]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("email\n  Field required"));
+    assert_eq!(out[3]["result"]["isError"], false);
+    assert!(!Value::Array(calls).to_string().contains(password));
+    let started: Value =
+        serde_json::from_str(out[3]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert!(started["instructions"].as_str().unwrap().contains("PIN"));
 }

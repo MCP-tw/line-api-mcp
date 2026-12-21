@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::{json, Map, Value};
 
 use crate::backend::{Account, Backend, Call, Error, Result};
-use crate::login_web::LoginSession;
+use crate::login_web::{LoginSession, OnSuccess, LINGER};
 use crate::watch::{self, ChannelSender, Options, WatchError, Watcher};
 use crate::{image, pyjson};
 
@@ -40,6 +40,9 @@ const WEB_INSTRUCTIONS: &str =
 const TERMINAL_INSTRUCTIONS: &str =
     "Show qr_text to the user exactly as is, inside a code block. They scan it \
 with the LINE app; then poll line_login_status(include_qr=true).";
+const EMAIL_INSTRUCTIONS: &str =
+    "Poll line_login_status every few seconds. When a PIN appears, tell the user right away to \
+enter it in the LINE app on their phone; state \"done\" means logged in.";
 const STICKER_NEXT: &str = "line_describe_sticker with a few words on what it shows";
 
 pub enum Output {
@@ -219,6 +222,7 @@ impl Server {
         let json_call = |call| Output::Json(self.call(call).0);
         match name {
             "line_login" => Output::Json(self.login(&s("mode"), &s("theme"), flag("open_browser"))),
+            "line_login_email" => Output::Json(self.login_email(s("email"), s("password"))),
             "line_logout" => match self.logout(flag("forget_certificate")) {
                 Ok(v) => Output::Json(v),
                 Err(e) => Output::Failed(format!("Error executing tool line_logout: {e}")),
@@ -525,16 +529,9 @@ impl Server {
             }
             return Value::Object(out);
         }
-        let server = Arc::downgrade(self);
-        let on_success = move || {
-            if let Some(server) = server.upgrade() {
-                let _window = lock(&server.window);
-                server.reset(&mut lock(&server.state));
-            }
-        };
         let login = match LoginSession::start(
             self.backend.clone(),
-            Box::new(on_success),
+            self.on_login(),
             open_browser && mode != "terminal",
         ) {
             Ok(l) => l,
@@ -560,6 +557,40 @@ impl Server {
         out.extend(object(login.status()));
         out.insert("qr_text".into(), json!(login.qr_text(theme)));
         out.insert("instructions".into(), TERMINAL_INSTRUCTIONS.into());
+        Value::Object(out)
+    }
+
+    fn on_login(self: &Arc<Self>) -> OnSuccess {
+        let server = Arc::downgrade(self);
+        Box::new(move || {
+            if let Some(server) = server.upgrade() {
+                let _window = lock(&server.window);
+                server.reset(&mut lock(&server.state));
+            }
+        })
+    }
+
+    fn login_email(self: &Arc<Self>, email: String, password: String) -> Value {
+        let _window = lock(&self.window);
+        if let Some(login) = lock(&self.state).login.clone().filter(|l| l.active()) {
+            let mut out = object(login.status());
+            out.insert("note".into(), "login already in progress".into());
+            return Value::Object(out);
+        }
+        let backend = self.backend.clone();
+        let flow = Box::new(move |events: &mut dyn line_android::login::LoginEvents| {
+            backend.login_email(&email, &password, events)
+        });
+        let login = match LoginSession::with_flow(flow, self.on_login(), false, LINGER) {
+            Ok(l) => l,
+            Err(e) => {
+                lock(&self.state).login = Some(LoginSession::unstarted());
+                return json!({"error": e.to_string()});
+            }
+        };
+        lock(&self.state).login = Some(login.clone());
+        let mut out = object(login.status());
+        out.insert("instructions".into(), EMAIL_INSTRUCTIONS.into());
         Value::Object(out)
     }
 

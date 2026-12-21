@@ -269,6 +269,12 @@ pub trait Backend: Send + Sync {
     fn open(&self) -> Result<Arc<dyn Account>>;
     fn has_saved_login(&self) -> bool;
     fn login(&self, events: &mut dyn LoginEvents) -> Result<Option<LoginResult>>;
+    fn login_email(
+        &self,
+        email: &str,
+        password: &str,
+        events: &mut dyn LoginEvents,
+    ) -> Result<Option<LoginResult>>;
     fn logout(&self, account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value;
     fn store(&self) -> Store;
 }

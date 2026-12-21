@@ -112,6 +112,9 @@ pub fn validate(
     if issues.is_empty() {
         return Ok(out);
     }
+    for issue in issues.iter_mut() {
+        hide_secret(issue);
+    }
     let mut text = format!(
         "Error executing tool {tool}: {} validation error{} for {tool}Arguments",
         issues.len(),
@@ -129,6 +132,18 @@ pub fn validate(
         ));
     }
     Err(text)
+}
+
+fn hide_secret(issue: &mut Issue) {
+    const SECRET: &str = "password";
+    const HIDDEN: &str = "********";
+    if issue.loc == SECRET || issue.loc.starts_with("password.") {
+        issue.input = HIDDEN.into();
+    } else if let Value::Object(args) = &mut issue.input {
+        if let Some(v) = args.get_mut(SECRET) {
+            *v = HIDDEN.into();
+        }
+    }
 }
 
 fn truncate(s: &str) -> String {

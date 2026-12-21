@@ -1,3 +1,4 @@
+mod email;
 mod keychain;
 mod logout;
 mod qr;
@@ -10,6 +11,7 @@ use thiserror::Error;
 
 use crate::transport;
 
+pub use email::{valid_email, valid_password, EmailLogin, EMAIL_PIN};
 pub use keychain::{channel_key_iv, key_chain_hash, unwrap_key_chain, CurveKey, KeyChainError};
 pub use logout::{logout, LogoutResult};
 pub use qr::{

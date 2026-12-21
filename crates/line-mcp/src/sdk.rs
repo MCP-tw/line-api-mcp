@@ -66,6 +66,17 @@ impl Backend for Sdk {
             .map_err(error)
     }
 
+    fn login_email(
+        &self,
+        email: &str,
+        password: &str,
+        events: &mut dyn LoginEvents,
+    ) -> backend::Result<Option<LoginResult>> {
+        line_sdk::login::login_email(&self.store, email, password, &mut Forward(events))
+            .map(Some)
+            .map_err(error)
+    }
+
     fn logout(&self, account: Option<Arc<dyn Account>>, forget_certificate: bool) -> Value {
         let account = account
             .as_deref()

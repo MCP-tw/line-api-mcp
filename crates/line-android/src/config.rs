@@ -11,6 +11,9 @@ pub const AUTH_PATH: &str = "/RS4";
 pub const TOKEN_REFRESH_PATH: &str = "/EXT/auth/tokenrefresh/v1";
 pub const SQR_PATH: &str = "/acct/lgn/sq/v1";
 pub const SQR_LP_PATH: &str = "/acct/lp/lgn/sq/v1";
+pub const TALK_SERVICE_PATH: &str = "/api/v3/TalkService.do";
+pub const REGISTRATION_PATH: &str = "/api/v4p/rs";
+pub const E2EE_LOGIN_PATH: &str = "/LF1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LegyService {

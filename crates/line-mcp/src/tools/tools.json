@@ -1652,5 +1652,33 @@
       "title": "line_send_locationArguments"
     },
     "name": "line_send_location"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Log in to LINE with the account's email and password (LINE for Android tablet login), as an\n    alternative to the QR code of line_login.\n\n    The password is sent only to LINE, encrypted with LINE's login RSA key, and is never shown,\n    logged or saved; pass it exactly as the user typed it and do not repeat it back. Only ask the\n    user for it when they chose email login. A PIN then appears in line_login_status: tell the\n    user immediately to enter it in the LINE app on their phone. Poll line_login_status until\n    state is \"done\" or \"failed\". Calling this during a login returns that login.\n    ",
+    "inputSchema": {
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "password": {
+          "title": "Password",
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "password"
+      ],
+      "type": "object",
+      "title": "line_login_emailArguments"
+    },
+    "name": "line_login_email"
   }
 ]

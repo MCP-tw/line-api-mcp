@@ -219,20 +219,6 @@ impl<'a, R: Rpc> QrLogin<'a, R> {
             Some(ThriftValue::Struct(t)) => token_v3_to_json(t),
             _ => Map::new(),
         };
-        let access = token_v3
-            .get("accessToken")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-            .map(String::from)
-            .or_else(|| text(res, 2))
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| {
-                Error::Transport(
-                    NativeError::new("qrCodeLoginV2", None, "no access token in the login result")
-                        .into(),
-                )
-            })?;
-        let mid = text(res, 4).unwrap_or_default();
         let certificate = text(res, 1)
             .map(|c| c.trim().to_string())
             .filter(|c| !c.is_empty());
@@ -242,60 +228,104 @@ impl<'a, R: Rpc> QrLogin<'a, R> {
         {
             self.store.device().set_certificate(Some(cert))?;
         }
-
-        let saved = if token_v3.is_empty() {
-            Map::from_iter([("accessToken".to_string(), json!(access))])
-        } else {
-            token_v3.clone()
-        };
-        let tokens = self
-            .store
-            .save_token_v3(&saved, (!mid.is_empty()).then_some(mid.as_str()))?;
-        self.store.save_tokens(&Tokens {
-            device_type: Some(DEVICE_TYPE.into()),
-            app: Some(self.rpc.config().app_name()),
-            login_at: Some(now_secs()),
-            ..tokens
-        })?;
-
-        let mut result = LoginResult {
-            refresh_token: token_v3
-                .get("refreshToken")
-                .and_then(Value::as_str)
-                .map(String::from),
-            mid,
-            access_token: access,
+        let meta = last(res, 10).map(meta_map).filter(|m| !m.is_empty());
+        let done = Completion {
+            method: "qrCodeLoginV2",
             token_v3,
+            fallback_access: text(res, 2),
+            mid: text(res, 4).unwrap_or_default(),
             certificate,
-            e2ee_key_ids: Vec::new(),
-            e2ee_error: None,
-            post_login: None,
+            key_chain: meta.ok_or_else(|| "login result had no metaData".to_string()),
         };
-        match last(res, 10).map(meta_map).filter(|m| !m.is_empty()) {
-            Some(meta) => match unwrap_key_chain(&self.curve, &meta) {
-                Ok(keys) => {
-                    self.store.e2ee_keys(&result.mid).save(&keys)?;
-                    result.e2ee_key_ids = keys.iter().map(|k| k.key_id).collect();
-                    let ids: Vec<String> = result.e2ee_key_ids.iter().map(i64::to_string).collect();
-                    events.status(&format!("E2EE keys saved (keyIds [{}])", ids.join(", ")));
-                }
-                Err(e) => {
-                    events.status(&format!("E2EE key chain not saved: {e}"));
-                    result.e2ee_error = Some(e.0);
-                }
-            },
-            None => result.e2ee_error = Some("login result had no metaData".into()),
-        }
-
-        if result.mid.is_empty() {
-            return Err(Error::NoMid);
-        }
-        let summary = post_login(&result);
-        events.status(&post_login_status(&summary));
-        result.post_login = Some(summary);
-        events.status(&format!("Logged in as {}", result.mid));
-        Ok(result)
+        complete(self.rpc, self.store, &self.curve, done, events, post_login)
     }
+}
+
+pub(super) struct Completion {
+    pub(super) method: &'static str,
+    pub(super) token_v3: Map<String, Value>,
+    pub(super) fallback_access: Option<String>,
+    pub(super) mid: String,
+    pub(super) certificate: Option<String>,
+    pub(super) key_chain: std::result::Result<BTreeMap<String, String>, String>,
+}
+
+pub(super) fn complete<R: Rpc>(
+    rpc: &R,
+    store: &Store,
+    curve: &CurveKey,
+    done: Completion,
+    events: &mut impl LoginEvents,
+    post_login: impl FnOnce(&LoginResult) -> Value,
+) -> Result<LoginResult> {
+    let Completion {
+        method,
+        token_v3,
+        fallback_access,
+        mid,
+        certificate,
+        key_chain,
+    } = done;
+    let access = token_v3
+        .get("accessToken")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .or(fallback_access)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            Error::Transport(
+                NativeError::new(method, None, "no access token in the login result").into(),
+            )
+        })?;
+    let saved = if token_v3.is_empty() {
+        Map::from_iter([("accessToken".to_string(), json!(access))])
+    } else {
+        token_v3.clone()
+    };
+    let tokens = store.save_token_v3(&saved, (!mid.is_empty()).then_some(mid.as_str()))?;
+    store.save_tokens(&Tokens {
+        device_type: Some(DEVICE_TYPE.into()),
+        app: Some(rpc.config().app_name()),
+        login_at: Some(now_secs()),
+        ..tokens
+    })?;
+
+    let mut result = LoginResult {
+        refresh_token: token_v3
+            .get("refreshToken")
+            .and_then(Value::as_str)
+            .map(String::from),
+        mid,
+        access_token: access,
+        token_v3,
+        certificate,
+        e2ee_key_ids: Vec::new(),
+        e2ee_error: None,
+        post_login: None,
+    };
+    match key_chain.map(|meta| unwrap_key_chain(curve, &meta)) {
+        Ok(Ok(keys)) => {
+            store.e2ee_keys(&result.mid).save(&keys)?;
+            result.e2ee_key_ids = keys.iter().map(|k| k.key_id).collect();
+            let ids: Vec<String> = result.e2ee_key_ids.iter().map(i64::to_string).collect();
+            events.status(&format!("E2EE keys saved (keyIds [{}])", ids.join(", ")));
+        }
+        Ok(Err(e)) => {
+            events.status(&format!("E2EE key chain not saved: {e}"));
+            result.e2ee_error = Some(e.0);
+        }
+        Err(e) => result.e2ee_error = Some(e),
+    }
+
+    if result.mid.is_empty() {
+        return Err(Error::NoMid);
+    }
+    let summary = post_login(&result);
+    events.status(&post_login_status(&summary));
+    result.post_login = Some(summary);
+    events.status(&format!("Logged in as {}", result.mid));
+    Ok(result)
 }
 
 fn post_login_status(summary: &Value) -> String {
