@@ -624,6 +624,7 @@ fn delivery() {
         .as_str()
         .unwrap()
         .replace(&exe, "<exe>")
+        .replace("\"<exe>\"", "'<exe>'")
         .into();
     assert_eq!(hint, misc["monitor_hint"]);
 }

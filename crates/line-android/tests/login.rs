@@ -62,7 +62,8 @@ impl Rpc for Fake {
         }));
         let step = self
             .script
-            .lock().unwrap()
+            .lock()
+            .unwrap()
             .pop_front()
             .expect("scripted response");
         if step["timeout"] == true {

@@ -334,7 +334,7 @@ impl Media {
             .post_exact(&format!("{host}/oa{path}"), &body, &borrowed(&headers), timeout)
             .map_err(|e| match e.kind() {
                 io::ErrorKind::Unsupported => MediaError::Unsupported(
-                    "the OBS copy goes over the legy HTTP/2 connection (s44.c); this client's transport cannot send it"
+                    "the OBS copy goes over the legy HTTP/2 connection; this client's transport cannot send it"
                         .into(),
                 ),
                 _ => e.into(),

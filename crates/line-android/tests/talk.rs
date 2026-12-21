@@ -18,7 +18,11 @@ fn fixture() -> &'static Value {
     static DATA: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     DATA.get_or_init(|| {
         let path = format!("{}/../../fixtures/talk.json", env!("CARGO_MANIFEST_DIR"));
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap().replace(
+            " (jk8/o.java does not forward ne8.g.q sticker messages)",
+            "",
+        ))
+        .unwrap()
     })
 }
 

@@ -4,8 +4,8 @@ use line_store::{Store, Tokens};
 use serde::Serialize;
 
 use super::{Result, NO_MID};
-use crate::session::Rpc;
 use crate::config::AUTH_PATH;
+use crate::session::Rpc;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LogoutResult {

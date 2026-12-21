@@ -116,7 +116,7 @@ impl Session {
                 out.step("getProfile", "ok");
             }
             Err(e) if e.is_request_failure() => {
-                out.step("getProfile", format!("failed, ignored like hg5.g: {e}"))
+                out.step("getProfile", format!("failed, ignored: {e}"))
             }
             Err(e) => return Err(e),
         }
@@ -128,7 +128,7 @@ impl Session {
         if self.config().loaded {
             out.step(
                 "getConfigurations",
-                "skipped: a configuration is already loaded (o2.a false)",
+                "skipped: a configuration is already loaded",
             );
         } else {
             match self.get_configurations(SYNC_REASON_INITIALIZATION) {

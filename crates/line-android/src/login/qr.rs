@@ -7,8 +7,8 @@ use serde_json::{json, Map, Value};
 
 use super::keychain::{unwrap_key_chain, CurveKey};
 use super::{int, json_value, last, text, value_text, Error, Result};
-use crate::session::Rpc;
 use crate::config::{AndroidTabletDevice, DEVICE_TYPE, SQR_LP_PATH, SQR_PATH};
+use crate::session::Rpc;
 use crate::transport::NativeError;
 
 pub const DEFAULT_POLL_INTERVAL: i64 = 120;

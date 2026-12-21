@@ -630,8 +630,7 @@ function.e2ee == \"Y\" are both needed"
                 Ok(Value::Object(res))
             }
             7 => Err(LineError::new(
-                "forwarding sticker messages is not supported on LINE for Android \
-(jk8/o.java does not forward ne8.g.q sticker messages)",
+                "forwarding sticker messages is not supported on LINE for Android",
             )
             .into()),
             1 | 2 | 14 => match &self.media_forward {
