@@ -301,7 +301,7 @@ impl State {
                 Ok(())
             }
             SETTINGS if flags & ACK == 0 => {
-                self.settings(&payload);
+                self.settings(&payload)?;
                 self.out.extend(frame(SETTINGS, ACK, 0, &[]));
                 Ok(())
             }
@@ -390,7 +390,7 @@ impl State {
         Ok(())
     }
 
-    fn settings(&mut self, payload: &[u8]) {
+    fn settings(&mut self, payload: &[u8]) -> io::Result<()> {
         let mut values: Vec<(u16, u32)> = Vec::new();
         for chunk in payload.as_chunks::<6>().0 {
             let id = u16::from_be_bytes([chunk[0], chunk[1]]);
@@ -401,6 +401,14 @@ impl State {
             }
         }
         let get = |id: u16| values.iter().find(|(k, _)| *k == id).map(|(_, v)| *v);
+        if get(SETTINGS_INITIAL_WINDOW_SIZE).is_some_and(|w| w > 0x7fff_ffff)
+            || get(SETTINGS_MAX_FRAME_SIZE).is_some_and(|f| !(0x4000..=0xff_ffff).contains(&f))
+        {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "invalid SETTINGS value",
+            ));
+        }
         if let Some(window) = get(SETTINGS_INITIAL_WINDOW_SIZE) {
             let delta = window as i64 - self.remote_window;
             self.remote_window = window as i64;
@@ -414,6 +422,7 @@ impl State {
         if let Some(size) = get(SETTINGS_MAX_FRAME_SIZE) {
             self.max_frame = size as usize;
         }
+        Ok(())
     }
 
     fn drop_if_closed(&mut self, sid: u32) {

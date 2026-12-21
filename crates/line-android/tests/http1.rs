@@ -1,5 +1,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
@@ -109,4 +111,47 @@ fn requests_and_responses_match_httpx() {
         assert_eq!(String::from_utf8_lossy(got), String::from_utf8_lossy(want));
     }
     assert_eq!(requests.len(), expected.len());
+}
+
+#[test]
+fn keep_alive_connections_are_reused_per_origin() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = thread::spawn(move || {
+        let answers: [&[&[u8]]; 2] = [
+            &[
+                b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\na",
+                b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 1\r\n\r\nb",
+            ],
+            &[b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nc"],
+        ];
+        for replies in answers {
+            let (mut sock, _) = listener.accept().unwrap();
+            sock.set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            for reply in replies {
+                read_request(&mut sock);
+                sock.write_all(reply).unwrap();
+            }
+        }
+    });
+    let connects = Arc::new(AtomicUsize::new(0));
+    let counter = connects.clone();
+    let client = Http1Client::with_connector(Box::new(move |_, _, _| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        let tcp = TcpStream::connect(addr)?;
+        tcp.set_read_timeout(Some(Duration::from_secs(10)))?;
+        Ok(Box::new(tcp) as Box<dyn Wire>)
+    }));
+    let bodies: Vec<Vec<u8>> = (0..3)
+        .map(|_| {
+            client
+                .request("POST", "https://obs.line-apps.com/r/x", &[], b"x")
+                .unwrap()
+                .content
+        })
+        .collect();
+    assert_eq!(bodies, [b"a", b"b", b"c"]);
+    assert_eq!(connects.load(Ordering::SeqCst), 2);
+    server.join().unwrap();
 }
