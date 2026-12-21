@@ -121,6 +121,31 @@ pub fn emoticon_version(meta: Option<&BTreeMap<String, String>>) -> i16 {
     1
 }
 
+pub fn text_emoticon_version(text: &str) -> Option<i16> {
+    let has = |lo: u32, hi: u32| text.chars().any(|c| (lo..=hi).contains(&(c as u32)));
+    if sticon_sequence(text, |c| matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')) {
+        Some(4)
+    } else if has(0x10008C, 0x1000FF) {
+        Some(3)
+    } else if has(0x100078, 0x10008B) {
+        Some(2)
+    } else if has(0x100000, 0x100077) {
+        Some(1)
+    } else {
+        None
+    }
+}
+
+pub fn sticon_sequence(text: &str, stop: fn(char) -> bool) -> bool {
+    let sticon = |c: char| (0x100100..=0x10FFFE).contains(&(c as u32));
+    let chars: Vec<char> = text.chars().collect();
+    chars.windows(2).enumerate().any(|(i, w)| {
+        sticon(w[0])
+            && sticon(w[1])
+            && chars[i + 2..].iter().take_while(|&&c| !stop(c)).any(|&c| c == '\u{10FFFF}')
+    })
+}
+
 pub fn e2ee_version(meta: Option<&BTreeMap<String, String>>) -> Option<u8> {
     let v = meta?.get("e2eeVersion")?;
     if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) {
@@ -153,11 +178,11 @@ fn has_mention(meta: &BTreeMap<String, String>) -> Result<bool, CompactError> {
         return Ok(false);
     }
     let parsed: serde_json::Value = serde_json::from_str(v).map_err(|_| {
-        CompactError::Invalid("MENTION metadata is not {\"MENTIONEES\": [...]}".to_string())
+        CompactError::Invalid("MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown".to_string())
     })?;
     let Some(obj) = parsed.as_object() else {
         return Err(CompactError::Invalid(
-            "MENTION metadata is not {\"MENTIONEES\": [...]}".to_string(),
+            "MENTION metadata is not {\"MENTIONEES\": [...]}; how the app routes it is unknown".to_string(),
         ));
     };
     let Some(entries) = obj.get("MENTIONEES").and_then(|e| e.as_array()) else {
@@ -188,13 +213,13 @@ fn has_sticon_ownership(meta: &BTreeMap<String, String>) -> Result<bool, Compact
         return Ok(true);
     }
     let parsed: serde_json::Value = serde_json::from_str(v).map_err(|_| {
-        CompactError::Invalid("STICON_OWNERSHIP metadata is not a JSON array".to_string())
+        CompactError::Invalid("STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown".to_string())
     })?;
     if parsed.is_array() {
         Ok(true)
     } else {
         Err(CompactError::Invalid(
-            "STICON_OWNERSHIP metadata is not a JSON array".to_string(),
+            "STICON_OWNERSHIP metadata is not a JSON array; how the app routes it is unknown".to_string(),
         ))
     }
 }
