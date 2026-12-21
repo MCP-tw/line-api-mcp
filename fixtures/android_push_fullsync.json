@@ -1,0 +1,1672 @@
+{
+  "scenarios": [
+    {
+      "name": "executor",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "save_full_sync",
+          "next": 40,
+          "reasons": [
+            0
+          ],
+          "categories": [
+            "scheduled_message",
+            "settings",
+            "profile",
+            "extended_profile",
+            "general_storage_settings",
+            "premium_backup_status"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "update_sync_state",
+          "args": {
+            "initial_full_sync_prepared": true
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "profile",
+              "extended_profile",
+              "settings",
+              "general_storage_settings",
+              "premium_backup_status",
+              "scheduled_message"
+            ],
+            "results": {
+              "profile": "success",
+              "extended_profile": "success",
+              "settings": "success",
+              "general_storage_settings": "success",
+              "premium_backup_status": "degraded",
+              "scheduled_message": "degraded"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828034d65320000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101720c00017a0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "premium_backup_status",
+              "scheduled_message"
+            ],
+            "results": {
+              "premium_backup_status": "skipped",
+              "scheduled_message": "skipped"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "update_sync_state",
+          "args": {
+            "local_revision": 0
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "save_full_sync",
+          "next": 50,
+          "reasons": [],
+          "categories": [
+            "profile",
+            "extended_profile",
+            "settings"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "profile",
+              "extended_profile",
+              "settings"
+            ],
+            "results": {
+              "profile": "success",
+              "extended_profile": "success",
+              "settings": "critical"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828034d65320000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "settings"
+            ],
+            "results": {
+              "settings": "retryable"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15ee011807726566726573680000"
+            },
+            {
+              "kind": "refresh"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "settings"
+            ],
+            "results": {
+              "settings": "degraded"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15ea01180d6e6f7420617661696c61626c650000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "settings"
+            ],
+            "results": {
+              "settings": "skipped"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "save_full_sync",
+          "next": 60,
+          "reasons": [
+            2,
+            3
+          ],
+          "categories": [
+            "lyp_premium_user_status",
+            "multi_profile",
+            "gcs",
+            "ai_assistant_subscription_status",
+            "ai_subscription_status",
+            "announcement",
+            "chat_room_bgm",
+            "message_request_box"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "announcement",
+              "chat_room_bgm",
+              "lyp_premium_user_status",
+              "ai_assistant_subscription_status",
+              "ai_subscription_status",
+              "multi_profile",
+              "message_request_box",
+              "gcs"
+            ],
+            "results": {
+              "announcement": "success",
+              "chat_room_bgm": "success",
+              "lyp_premium_user_status": "degraded",
+              "ai_assistant_subscription_status": "success",
+              "ai_subscription_status": "success",
+              "multi_profile": "degraded",
+              "message_request_box": "success",
+              "gcs": "success"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 60,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": {
+          "next_local_revision": 60,
+          "trigger_reasons": [
+            "revision_gap_server",
+            "operation_expired"
+          ],
+          "categories": [
+            "lyp_premium_user_status",
+            "multi_profile"
+          ],
+          "progress": {
+            "lyp_premium_user_status": {
+              "retry": 0,
+              "api": false
+            },
+            "multi_profile": {
+              "retry": 0,
+              "api": false
+            }
+          }
+        },
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {
+            "profile": true,
+            "extended_profile": true,
+            "settings": true,
+            "general_storage_settings": true,
+            "announcement": true,
+            "chat_room_bgm": true,
+            "ai_assistant_subscription_status": true,
+            "ai_subscription_status": true,
+            "message_request_box": true,
+            "gcs": true
+          },
+          "fullSyncProgress": {}
+        },
+        "profile": {
+          "mid": "u00000000000000000000000000000000",
+          "displayName": "Me2"
+        },
+        "e2ee_enable": true
+      }
+    },
+    {
+      "name": "retry_limit",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "config",
+          "key": "function.sync.category_sync_max_retry_count",
+          "value": "1",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "save_full_sync",
+          "next": 9,
+          "reasons": [],
+          "categories": [
+            "group",
+            "read_count"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "group",
+              "read_count"
+            ],
+            "results": {
+              "group": "success",
+              "read_count": "critical"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c111200150800",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c121100150800",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821756161616161616161616161616161616161616161616161616161616161616161150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "read_count"
+            ],
+            "results": {
+              "read_count": "critical"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821756161616161616161616161616161616161616161616161616161616161616161150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "read_count"
+            ],
+            "results": {
+              "read_count": "skipped"
+            },
+            "result": "success"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "update_sync_state",
+          "args": {
+            "initial_full_sync_prepared": true
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "config",
+          "key": "function.sync.category_sync_max_retry_count",
+          "value": "0",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "save_full_sync",
+          "next": 11,
+          "reasons": [],
+          "categories": [
+            "profile"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "profile"
+            ],
+            "results": {
+              "profile": "critical"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "full_sync",
+          "result": {
+            "ran": [
+              "profile"
+            ],
+            "results": {
+              "profile": "critical"
+            },
+            "result": "failure"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": []
+        },
+        "sync": {
+          "local_revision": 9,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": true,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": {
+          "next_local_revision": 11,
+          "trigger_reasons": [],
+          "categories": [
+            "profile"
+          ],
+          "progress": {
+            "profile": {
+              "retry": 2,
+              "api": true
+            }
+          }
+        },
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {
+            "group": true
+          },
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "contact_category",
+      "ordered": false,
+      "steps": [
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "u99999999999999999999999999999999",
+          "value": {
+            "mid": "u99999999999999999999999999999999",
+            "contactStatus": "FRIEND"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "contact",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserFriendIds",
+              "request": "8221011067657455736572467269656e644964731c25000000",
+              "reply": "82410101720c001a1821756161616161616161616161616161616161616161616161616161616161616161180254320000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserFriendIds",
+              "request": "8221011067657455736572467269656e644964731c1802543215000000",
+              "reply": "82410101720c001a18217530303030303030303030303030303030303030303030303030303030303030300000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotFriendIds",
+              "request": "8221010f676574426f74467269656e644964731c25000000",
+              "reply": "82410101720c001a080000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c192c1821756161616161616161616161616161616161616161616161616161616161616161001821753939393939393939393939393939393939393939393939393939393939393939001508120000",
+              "reply": "82410101720c00192c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c000000182175393939393939393939393939393939393939393939393939393939393939393915021c28084e616d6520753939001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserRecommendIds",
+              "request": "82210113676574557365725265636f6d6d656e644964731c25000000",
+              "reply": "82410101720c001a080000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserBlockIds",
+              "request": "8221010f67657455736572426c6f636b4964731c25040000",
+              "reply": "82410101720c001a18217562626262626262626262626262626262626262626262626262626262626262620000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotBlockIds",
+              "request": "8221010e676574426f74426c6f636b4964731c25040000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001508120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c00001c1c0000000000"
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {
+            "u99999999999999999999999999999999": {
+              "mid": "u99999999999999999999999999999999",
+              "displayName": "Name u99",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": true,
+              "contactStatus": "BLOCKED"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "group_category",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c22222222222222222222222222222222",
+          "value": {
+            "chatMid": "c22222222222222222222222222222222",
+            "_membership": "MEMBER"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "value": {
+            "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "contactStatus": "FRIEND"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "group",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c111200150800",
+              "reply": "82410101720c001a18216331313131313131313131313131313131313131313131313131313131313131310000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c19282163313131313131313131313131313131313131313131313131313131313131313121633232323232323232323232323232323232323232323232323232323232323232111100150800",
+              "reply": "82410101720c00192c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b03862175303030303030303030303030303030303030303030303030303030303030303002217561616161616161616161616161616161616161616161616161616161616161610221756262626262626262626262626262626262626262626262626262626262626262021b0000000015001821633232323232323232323232323232323232323232323232323232323232323232160a112801472c1c4b03862175303030303030303030303030303030303030303030303030303030303030303002217561616161616161616161616161616161616161616161616161616161616161610221756262626262626262626262626262626262626262626262626262626262626262021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001508120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getTargetProfiles",
+              "request": "8221011167657454617267657450726f66696c65731c191c18217562626262626262626262626262626262626262626262626262626262626262620015080000",
+              "reply": "82410101720c00191c18217562626262626262626262626262626262626262626262626262626262626262622c280354776f00000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getTargetProfiles",
+              "request": "8221011167657454617267657450726f66696c65731c192c18217561616161616161616161616161616161616161616161616161616161616161610018217562626262626262626262626262626262626262626262626262626262626262620015080000",
+              "reply": "82410101720c00191c18217562626262626262626262626262626262626262626262626262626262626262622c280354776f00000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c121100150800",
+              "reply": "82410101720c002a080000"
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contactStatus": "FRIEND",
+              "displayName": "Two"
+            }
+          },
+          "unregistered": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": true
+          },
+          "groups": {
+            "c22222222222222222222222222222222": {
+              "type": 0,
+              "chatMid": "c22222222222222222222222222222222",
+              "createdTime": 5,
+              "notificationDisabled": true,
+              "chatName": "G",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "u00000000000000000000000000000000": 1,
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1
+                  },
+                  "inviteeMids": {}
+                }
+              },
+              "_membership": "MEMBER"
+            },
+            "c11111111111111111111111111111111": {
+              "type": 0,
+              "chatMid": "c11111111111111111111111111111111",
+              "createdTime": 5,
+              "notificationDisabled": true,
+              "chatName": "G",
+              "extra": {
+                "groupExtra": {
+                  "memberMids": {
+                    "u00000000000000000000000000000000": 1,
+                    "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1,
+                    "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1
+                  },
+                  "inviteeMids": {}
+                }
+              },
+              "_membership": "MEMBER"
+            }
+          },
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "group_bulk_shrink",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "value": {
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contactStatus": "FRIEND"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "local_put",
+          "section": "groups",
+          "key": "c33333333333333333333333333333333",
+          "value": {
+            "chatMid": "c33333333333333333333333333333333",
+            "_membership": "INVITED"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "group",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c111200150800",
+              "reply": "82410101720c001a382163313131313131313131313131313131313131313131313131313131313131313121633232323232323232323232323232323232323232323232323232323232323232216333333333333333333333333333333333333333333333333333333333333333330000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c1938216331313131313131313131313131313131313131313131313131313131313131312163323232323232323232323232323232323232323232323232323232323232323221633333333333333333333333333333333333333333333333333333333333333333111100150800",
+              "reply": "82410101721c150c1808746f6f206d616e791b0188054c494d495401320000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c19282163313131313131313131313131313131313131313131313131313131313131313121633232323232323232323232323232323232323232323232323232323232323232111100150800",
+              "reply": "82410101720c00192c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b018621753030303030303030303030303030303030303030303030303030303030303030021b0000000015001821633232323232323232323232323232323232323232323232323232323232323232160a112801472c1c4b018621753030303030303030303030303030303030303030303030303030303030303030021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633333333333333333333333333333333333333333333333333333333333333333111100150800",
+              "reply": "82410101720c00191c15001821633333333333333333333333333333333333333333333333333333333333333333160a112801472c1c4b018621753030303030303030303030303030303030303030303030303030303030303030021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c121100150800",
+              "reply": "82410101720c002a18216333333333333333333333333333333333333333333333333333333333333333330000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633333333333333333333333333333333333333333333333333333333333333333111100150800",
+              "reply": "82410101720c00191c15001821633333333333333333333333333333333333333333333333333333333333333333160a112801472c1c4b018621753030303030303030303030303030303030303030303030303030303030303030021b000000000000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "group",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c111200150800",
+              "reply": "82410101720c002a18216333333333333333333333333333333333333333333333333333333333333333330000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c19282163333333333333333333333333333333333333333333333333333333333333333321633131313131313131313131313131313131313131313131313131313131313131111100150800",
+              "reply": "82410101721c150c1808746f6f206d616e791b0188054c494d495401310000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633333333333333333333333333333333333333333333333333333333333333333111100150800",
+              "reply": "82410101720c00191c15001821633333333333333333333333333333333333333333333333333333333333333333160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getTargetProfiles",
+              "request": "8221011167657454617267657450726f66696c65731c191c18217561616161616161616161616161616161616161616161616161616161616161610015080000",
+              "reply": "82410101720c00190c0000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633131313131313131313131313131313131313131313131313131313131313131111100150800",
+              "reply": "82410101720c00191c15001821633131313131313131313131313131313131313131313131313131313131313131160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001508120000",
+              "reply": ""
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633232323232323232323232323232323232323232323232323232323232323232111100150800",
+              "reply": "82410101720c00191c15001821633232323232323232323232323232323232323232323232323232323232323232160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001508120000",
+              "reply": ""
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c121100150800",
+              "reply": "82410101720c002a18216333333333333333333333333333333333333333333333333333333333333333330000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getChats",
+              "request": "8221010867657443686174731c191821633333333333333333333333333333333333333333333333333333333333333333111100150800",
+              "reply": "82410101720c00191c15001821633333333333333333333333333333333333333333333333333333333333333333160a112801472c1c4b018621756161616161616161616161616161616161616161616161616161616161616161021b000000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001508120000",
+              "reply": ""
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {},
+          "unregistered": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": true
+          },
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "message_category",
+      "ordered": false,
+      "steps": [
+        {
+          "op": "update_sync_state",
+          "args": {
+            "local_revision": 77
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "local_put",
+          "section": "contacts",
+          "key": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "value": {
+            "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "message",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c3115c801121500269a0100150800",
+              "reply": "82410101720c00192c182175616161616161616161616161616161616161616161616161616161616161616115002c16d8a4abfef96216dc040016d8040018027331150600110000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getPreviousMessagesV2WithRequest",
+              "request": "8221012067657450726576696f75734d65737361676573563257697468526571756573742c18217561616161616161616161616161616161616161616161616161616161616161611c16feffffffffffffffff0116feffffffffffffffff010015c801369a0100150800",
+              "reply": "824101017209003c18217561616161616161616161616161616161616161616161616161616161616161611821753030303030303030303030303030303030303030303030303030303030303030280333303216dca4abfef96216dca4abfef96248046d3330320018217561616161616161616161616161616161616161616161616161616161616161611821753030303030303030303030303030303030303030303030303030303030303030280333303116daa4abfef96216daa4abfef96248046d3330310018217561616161616161616161616161616161616161616161616161616161616161611821753030303030303030303030303030303030303030303030303030303030303030280333303016d8a4abfef96216d8a4abfef96248046d3330300000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getPreviousMessagesV2WithRequest",
+              "request": "8221012067657450726576696f75734d65737361676573563257697468526571756573742c18217561616161616161616161616161616161616161616161616161616161616161611c16d8a4abfef96216d6040015c801369a0100150800",
+              "reply": "824101017209000c00"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c180273312115c801121500269a0100150800",
+              "reply": "82410101720c00191c182172333333333333333333333333333333333333333333333333333333333333333315023600560a00120000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getPreviousMessagesV2WithRequest",
+              "request": "8221012067657450726576696f75734d65737361676573563257697468526571756573742c18217233333333333333333333333333333333333333333333333333333333333333331c16feffffffffffffffff0116feffffffffffffffff010015c801369a0100150800",
+              "reply": "824101017209000c00"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getRoomsV2",
+              "request": "8221010a676574526f6f6d73563229182172333333333333333333333333333333333333333333333333333333333333333300",
+              "reply": "824101017209001c1821723333333333333333333333333333333333333333333333333333333333333333095018217561616161616161616161616161616161616161616161616161616161616161610000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "local_put",
+          "section": "fullSyncProgress",
+          "key": "message",
+          "value": "s0",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "message",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c180273302115c801121500269a0100150800",
+              "reply": "82410101720c00190c0000"
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "r33333333333333333333333333333333",
+            "type": 2,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": "0",
+            "is_archived": true
+          },
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_message": "m302",
+            "last_message_id": "302",
+            "last_created_time": 1700000000302,
+            "message_count": 3,
+            "read_message_count": 1,
+            "read_up": "300",
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "id": "302",
+              "createdTime": 1700000000302,
+              "deliveredTime": 1700000000302,
+              "text": "m302"
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "id": "301",
+              "createdTime": 1700000000301,
+              "deliveredTime": 1700000000301,
+              "text": "m301"
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "id": "300",
+              "createdTime": 1700000000300,
+              "deliveredTime": 1700000000300,
+              "text": "m300"
+            }
+          ],
+          "r33333333333333333333333333333333": []
+        },
+        "sync": {
+          "local_revision": 77,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {
+            "r33333333333333333333333333333333": {
+              "mid": "r33333333333333333333333333333333",
+              "memberMids": [
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              ],
+              "notificationDisabled": false
+            }
+          },
+          "readRanges": {},
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "read_count_category",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000000",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000001",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000002",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000003",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000004",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000005",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000006",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000007",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000008",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000009",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000010",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "u00000000000000000000000000000011",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "category",
+          "name": "read_count",
+          "result": {
+            "result": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e676529a821753030303030303030303030303030303030303030303030303030303030303030217530303030303030303030303030303030303030303030303030303030303030312175303030303030303030303030303030303030303030303030303030303030303221753030303030303030303030303030303030303030303030303030303030303033217530303030303030303030303030303030303030303030303030303030303030342175303030303030303030303030303030303030303030303030303030303030303521753030303030303030303030303030303030303030303030303030303030303036217530303030303030303030303030303030303030303030303030303030303030372175303030303030303030303030303030303030303030303030303030303030303821753030303030303030303030303030303030303030303030303030303030303039150800",
+              "reply": "824101017209001c18217530303030303030303030303030303030303030303030303030303030303030301b0189217561616161616161616161616161616161616161616161616161616161616161611c16001664000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e676529282175303030303030303030303030303030303030303030303030303030303030313021753030303030303030303030303030303030303030303030303030303030303131150800",
+              "reply": "824101017209000c00"
+            }
+          ],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "u00000000000000000000000000000000",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000001",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000002",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000003",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000004",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000005",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000006",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000007",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000008",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000009",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000010",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "u00000000000000000000000000000011",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "u00000000000000000000000000000000": [],
+          "u00000000000000000000000000000001": [],
+          "u00000000000000000000000000000002": [],
+          "u00000000000000000000000000000003": [],
+          "u00000000000000000000000000000004": [],
+          "u00000000000000000000000000000005": [],
+          "u00000000000000000000000000000006": [],
+          "u00000000000000000000000000000007": [],
+          "u00000000000000000000000000000008": [],
+          "u00000000000000000000000000000009": [],
+          "u00000000000000000000000000000010": [],
+          "u00000000000000000000000000000011": []
+        },
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {
+            "u00000000000000000000000000000000": {
+              "syncedAt": true,
+              "ranges": {
+                "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+                  {
+                    "startMessageId": 0,
+                    "endMessageId": 50
+                  }
+                ]
+              }
+            }
+          },
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    }
+  ]
+}

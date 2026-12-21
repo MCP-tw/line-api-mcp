@@ -1,0 +1,1664 @@
+{
+  "scenarios": [
+    {
+      "name": "session_operations_and_full_sync",
+      "ordered": false,
+      "steps": [
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401",
+                "92410104ddc067b00175aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0102061c8e181e80c8e6d2f8635000ca0100",
+                "92410103ddaa0000010406250208904e"
+              ],
+              "before": "000301020009000604020300000005000604000700000006",
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000",
+                "000301010009",
+                "000604010300000005",
+                "001d020002080000178221010473796e631c161c15c801166e1684012b000000",
+                "001d020003080000178221010473796e631c161e15c801166e1684012b000000",
+                "001e020004080000188221010473796e631c16904e15c801166e1684012b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "delay": 0.0
+          },
+          "events": [
+            {
+              "type": "message",
+              "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "message": {
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "to": "u00000000000000000000000000000000",
+                "toType": 0,
+                "id": "100",
+                "createdTime": 1700000000000,
+                "text": "hi",
+                "contentType": 0
+              },
+              "received": true
+            },
+            {
+              "type": "message",
+              "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "message": {
+                "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "to": "u00000000000000000000000000000000",
+                "toType": 0,
+                "id": "101",
+                "createdTime": 1700000000500,
+                "text": "again",
+                "contentType": 0
+              },
+              "received": true
+            },
+            {
+              "type": "message",
+              "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "message": {
+                "from": "u00000000000000000000000000000000",
+                "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "toType": 0,
+                "id": "102",
+                "createdTime": 1700000000700,
+                "text": "mine",
+                "contentType": 0
+              },
+              "received": false
+            },
+            {
+              "type": "message",
+              "chat_id": "c11111111111111111111111111111111",
+              "message": {
+                "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "to": "c11111111111111111111111111111111",
+                "toType": 2,
+                "id": "200",
+                "createdTime": 1700000000800,
+                "text": "group",
+                "contentType": 0
+              },
+              "received": true
+            },
+            {
+              "type": "read",
+              "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "message_id": "101"
+            }
+          ],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756161616161616161616161616161616161616161616161616161616161616161001506120000",
+              "reply": "82410101720c00191c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c191c1821756262626262626262626262626262626262626262626262626262626262626262001506120000",
+              "reply": "82410101720c00191c182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828024d65280254570000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101720c00017a0000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserFriendIds",
+              "request": "8221011067657455736572467269656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotFriendIds",
+              "request": "8221010f676574426f74467269656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getContactsV3",
+              "request": "8221010d676574436f6e746163747356331c192c1821756161616161616161616161616161616161616161616161616161616161616161001821756262626262626262626262626262626262626262626262626262626262626262001508120000",
+              "reply": "82410101720c00192c182175616161616161616161616161616161616161616161616161616161616161616115021c28084e616d6520756161001c1c000000182175626262626262626262626262626262626262626262626262626262626262626215021c28084e616d6520756262001c1c0000000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserRecommendIds",
+              "request": "82210113676574557365725265636f6d6d656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserBlockIds",
+              "request": "8221010f67657455736572426c6f636b4964731c25040000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotBlockIds",
+              "request": "8221010e676574426f74426c6f636b4964731c25040000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c111200150800",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getAllChatMids",
+              "request": "8221010e676574416c6c436861744d6964731c121100150800",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c3115c801121500261e00150800",
+              "reply": "82410101720c00190c120000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e676529282163313131313131313131313131313131313131313131313131313131313131313121756161616161616161616161616161616161616161616161616161616161616161150800",
+              "reply": "824101017209000c00"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "save_full_sync",
+          "next": 6000,
+          "reasons": [
+            5
+          ],
+          "categories": [
+            "profile",
+            "settings"
+          ],
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401"
+              ],
+              "sent": [
+                "00030000001e"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "FullSyncFailed",
+            "message": "full sync failed: {'profile': 'success', 'settings': 'critical'}"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828024d65280254570000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 1,
+          "conns": [
+            {
+              "replies": [
+                "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401"
+              ],
+              "sent": [
+                "00030000001e"
+              ],
+              "closed": true
+            },
+            {
+              "replies": [
+                "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401"
+              ],
+              "sent": [
+                "00030000001e"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "PushError",
+            "message": "push stream: gave up after 1 reconnects (full sync failed: {'settings': 'critical'})"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101721c15281804626f6f6d0000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 1,
+          "conns": [
+            {
+              "replies": [
+                "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401",
+                "92410102d680000206140473746f70"
+              ],
+              "sent": [
+                "00030000001e",
+                "001e020001080000188221010473796e631c16e05d15c801166e1684012b000000",
+                "001e020002080000188221010473796e631c16e05d15c801166e1684012b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "SyncError",
+            "message": "sync TalkException: code=10 stop",
+            "code": 10
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getSettings",
+              "request": "8221010b67657453657474696e6773150800",
+              "reply": "82410101720c000000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410117ddc076479441d91e51076479441d91e51041d91e51bd340475aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa750000000000000000000000000000000075bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb631111111111111111111111111111111101021e6c8e80401480c8e6d2f86334be8802000100c80180a0abfef962026869008e80401680c8e6d2f86334be880200010002e8a7abfef96205616761696e008e80401680c8e6d2f86334be8802000100840eb0a9abfef962036f6c64008e80401880c8e6d2f86332be8802010000810ef8aaabfef962046d696e65000e1a80c8e6d2f863c6018e80401c80c8e6d2f86334be8802020304c401c0acabfef9620567726f75700000046e048401",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [
+        10.0
+      ],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "c11111111111111111111111111111111",
+            "type": 3,
+            "last_message": "group",
+            "last_message_id": "200",
+            "last_created_time": 1700000000800,
+            "message_count": 1,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          },
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_message": "mine",
+            "last_message_id": "102",
+            "last_created_time": 1700000000700,
+            "message_count": 2,
+            "read_message_count": 2,
+            "read_up": "101",
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "c11111111111111111111111111111111": [
+            {
+              "from": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "to": "c11111111111111111111111111111111",
+              "toType": 2,
+              "id": "200",
+              "createdTime": 1700000000800,
+              "text": "group",
+              "contentType": 0
+            }
+          ],
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+            {
+              "from": "u00000000000000000000000000000000",
+              "to": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "toType": 0,
+              "id": "102",
+              "createdTime": 1700000000700,
+              "text": "mine",
+              "contentType": 0
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "101",
+              "createdTime": 1700000000500,
+              "text": "again",
+              "contentType": 0
+            },
+            {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "u00000000000000000000000000000000",
+              "toType": 0,
+              "id": "100",
+              "createdTime": 1700000000000,
+              "text": "hi",
+              "contentType": 0
+            }
+          ]
+        },
+        "sync": {
+          "local_revision": 6000,
+          "global_revision": 55,
+          "individual_revision": 66,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": {
+          "next_local_revision": 6000,
+          "trigger_reasons": [
+            "force_triggered"
+          ],
+          "categories": [],
+          "progress": {}
+        },
+        "local": {
+          "contacts": {
+            "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+              "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "displayName": "Name uaa",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            },
+            "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+              "mid": "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "displayName": "Name ubb",
+              "userType": 1,
+              "capableBuddy": false,
+              "isFriend": true,
+              "isBlocked": false,
+              "contactStatus": "FRIEND"
+            }
+          },
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {
+            "profile": true,
+            "extended_profile": true,
+            "settings": true,
+            "general_storage_settings": true,
+            "contact": true,
+            "group": true,
+            "message": true,
+            "announcement": true,
+            "chat_room_bgm": true,
+            "read_count": true,
+            "ai_assistant_subscription_status": true,
+            "ai_subscription_status": true,
+            "message_request_box": true,
+            "gcs": true
+          },
+          "fullSyncProgress": {}
+        },
+        "profile": {
+          "mid": "u00000000000000000000000000000000",
+          "displayName": "Me",
+          "pictureStatus": "TW"
+        },
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "request_reason_partial_and_errors",
+      "ordered": false,
+      "steps": [
+        {
+          "op": "update_sync_state",
+          "args": {
+            "local_revision": 7,
+            "initial_full_sync_prepared": true,
+            "last_partial_full_syncs": {
+              "7": 70
+            }
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "sync_payload",
+          "result": {
+            "payload": "8221010473796e631c160e15c8011600160015021b01560e8c010000"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "update_sync_state",
+          "args": {
+            "initial_full_sync_prepared": false,
+            "other_full_sync_requested": true
+          },
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "sync_payload",
+          "result": {
+            "payload": "8221010473796e631c160e15c8011600160015001b000000"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "ensure_chat",
+          "chat": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410102ddac0001080202560e060804",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserFriendIds",
+              "request": "8221011067657455736572467269656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotFriendIds",
+              "request": "8221010f676574426f74467269656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserRecommendIds",
+              "request": "82210113676574557365725265636f6d6d656e644964731c25000000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getUserBlockIds",
+              "request": "8221010f67657455736572426c6f636b4964731c25040000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/RE4",
+              "method": "getBotBlockIds",
+              "request": "8221010e676574426f74426c6f636b4964731c25040000",
+              "reply": "82410101720c000000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageBoxes",
+              "request": "8221010f6765744d657373616765426f7865732c3115c801121500260e00150800",
+              "reply": "82410101720c00190c120000"
+            },
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getMessageReadRange",
+              "request": "822101136765744d6573736167655265616452616e6765291821756161616161616161616161616161616161616161616161616161616161616161150800",
+              "reply": "824101017209000c00"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410102ddac00010802025606020c04",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410102ddac0001080201560202",
+          "result": null,
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [
+            {
+              "kind": "call",
+              "path": "/S4",
+              "method": "getProfile",
+              "request": "8221010a67657450726f66696c65150800",
+              "reply": "82410101720c0018217530303030303030303030303030303030303030303030303030303030303030300828024d65280254570000"
+            }
+          ],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410102d680000206ee010772656672657368",
+          "result": {
+            "error": "SyncError",
+            "message": "sync TalkException: code=119 refresh",
+            "code": 119
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "handle_sync",
+          "data": "92410101d40001800402",
+          "result": {
+            "error": "SyncError",
+            "message": "sync unknown result: code=None SyncResponse has none of its three answers",
+            "code": null
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        },
+        {
+          "op": "sync_payload",
+          "result": {
+            "payload": "8221010473796e631c160e15c801160016002b000000"
+          },
+          "events": [],
+          "conns": [],
+          "connects": [],
+          "log": [],
+          "clock": 1000.0
+        }
+      ],
+      "sleeps": [],
+      "state": {
+        "chats": [
+          {
+            "chat_id": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "type": 1,
+            "last_message": null,
+            "last_message_id": null,
+            "last_created_time": null,
+            "message_count": 0,
+            "read_message_count": 0,
+            "read_up": null,
+            "is_archived": false
+          }
+        ],
+        "messages": {
+          "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": []
+        },
+        "sync": {
+          "local_revision": 7,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": {
+          "next_local_revision": 7,
+          "trigger_reasons": [],
+          "categories": [],
+          "progress": {}
+        },
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {
+            "contact": true,
+            "message": true,
+            "announcement": true,
+            "chat_room_bgm": true,
+            "read_count": true,
+            "profile": true,
+            "extended_profile": true
+          },
+          "fullSyncProgress": {}
+        },
+        "profile": {
+          "mid": "u00000000000000000000000000000000",
+          "displayName": "Me",
+          "pictureStatus": "TW"
+        },
+        "e2ee_enable": false
+      }
+    },
+    {
+      "name": "pings_retry_after_and_reconnects",
+      "ordered": true,
+      "steps": [
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                null,
+                null
+              ],
+              "silent": true,
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000",
+                "000301020001"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "PushError",
+            "message": "no ping ACK within 15 s"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1070.0
+        },
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                null
+              ],
+              "before": "0018040006000000017b2272657472792d6166746572223a20377d",
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "delay": 7.0
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1070.0
+        },
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                null
+              ],
+              "before": "0019040006000000027b2272657472792d6166746572223a202d317d",
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "delay": 0.0
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1070.0
+        },
+        {
+          "op": "session",
+          "conns": [
+            {
+              "replies": [
+                null,
+                null
+              ],
+              "before": "000301010001000301020003",
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000",
+                "000301010003",
+                "000301020001"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "PushError",
+            "message": "no ping ACK within 15 s"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1132.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 2,
+          "conns": [
+            {
+              "replies": [
+                "92410102d680000206ee010178"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            },
+            {
+              "status": 403,
+              "sent": [],
+              "closed": true
+            },
+            {
+              "status": 403,
+              "sent": [],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "PushError",
+            "message": "push stream: gave up after 2 reconnects (push stream answered HTTP 403)"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "refresh"
+            }
+          ],
+          "clock": 1132.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 2,
+          "conns": [
+            {
+              "replies": [
+                "92410102d680000206ee010178"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            },
+            {
+              "replies": [
+                "92410102d680000206ee010178"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            },
+            {
+              "replies": [
+                "92410102d680000206ee010178"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "PushError",
+            "message": "push stream: gave up after 2 reconnects (None)"
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [
+            {
+              "kind": "refresh"
+            },
+            {
+              "kind": "refresh"
+            },
+            {
+              "kind": "refresh"
+            }
+          ],
+          "clock": 1132.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 0,
+          "conns": [
+            {
+              "replies": [
+                "92410102d68000020614026e6f"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "SyncError",
+            "message": "sync TalkException: code=10 no",
+            "code": 10
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1132.0
+        },
+        {
+          "op": "run",
+          "max_reconnects": 3,
+          "conns": [
+            {
+              "replies": [
+                null
+              ],
+              "before": "0018040006000000017b2272657472792d6166746572223a20377d",
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            },
+            {
+              "status": 500,
+              "sent": [],
+              "closed": true
+            },
+            {
+              "replies": [
+                "92410102d680000206140473746f70"
+              ],
+              "sent": [
+                "00030000001e",
+                "001c020001080000168221010473796e631c160015c801160016002b000000"
+              ],
+              "closed": true
+            }
+          ],
+          "result": {
+            "error": "SyncError",
+            "message": "sync TalkException: code=10 stop",
+            "code": 10
+          },
+          "events": [],
+          "connects": [
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            },
+            {
+              "url": "https://legy.line-apps.com/PUSH/1/subs?m=932",
+              "headers": [
+                [
+                  "x-line-access",
+                  "TOKEN2"
+                ],
+                [
+                  "user-agent",
+                  "Line/26.19.0"
+                ],
+                [
+                  "x-line-application",
+                  "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+                ],
+                [
+                  "x-lal",
+                  "zh-Hant_TW"
+                ],
+                [
+                  "x-lpv",
+                  "1"
+                ],
+                [
+                  "content-type",
+                  "application/octet-stream"
+                ],
+                [
+                  "accept-encoding",
+                  "gzip"
+                ]
+              ]
+            }
+          ],
+          "log": [],
+          "clock": 1132.0
+        }
+      ],
+      "sleeps": [
+        1.5,
+        7.0,
+        1.5
+      ],
+      "state": {
+        "chats": [],
+        "messages": {},
+        "sync": {
+          "local_revision": 0,
+          "global_revision": 0,
+          "individual_revision": 0,
+          "initial_full_sync_prepared": false,
+          "other_full_sync_requested": false,
+          "last_partial_full_syncs": {}
+        },
+        "full_sync": null,
+        "local": {
+          "contacts": {},
+          "unregistered": {},
+          "groups": {},
+          "rooms": {},
+          "readRanges": {},
+          "fullSyncDone": {},
+          "fullSyncProgress": {}
+        },
+        "profile": null,
+        "e2ee_enable": false
+      }
+    }
+  ]
+}

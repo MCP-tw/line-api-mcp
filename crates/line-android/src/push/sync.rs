@@ -13,6 +13,7 @@ pub const USER_TYPE_BOT: i64 = 2;
 pub const INVALID_LENGTH: i64 = 6;
 pub const INVALID_MID: i64 = 9;
 pub const NOT_A_MEMBER: i64 = 10;
+const E2EE_ENABLE_FIELD: i16 = 61;
 
 const SIZE_KEYS: [(&str, &str); 5] = [
     ("getChats", "limit.sync.groups"),
@@ -362,6 +363,82 @@ impl<T: Talk> Account<T> {
         for r in &rooms {
             let rid = self.store_room(r)?;
             self.messages().ensure_chat(&rid)?;
+        }
+        Ok(())
+    }
+
+    pub fn get_settings(&self, sync_reason: i32) -> Result<()> {
+        let res = self.call("getSettings", &[(1, ThriftValue::I32(sync_reason))])?;
+        let enabled = res.as_ref().is_some_and(|r| truthy(field(r, E2EE_ENABLE_FIELD)));
+        self.config()?.set_e2ee_enable(enabled)?;
+        Ok(())
+    }
+
+    pub fn relation_ids(&self, method: &str, field2: i32) -> Result<Vec<String>> {
+        let mut out = indexmap::IndexSet::new();
+        let mut token: Option<String> = None;
+        loop {
+            let mut req: Vec<(i16, ThriftValue)> = token.take().map(|t| (1, ThriftValue::String(t))).into_iter().collect();
+            req.push((2, ThriftValue::I32(field2)));
+            let res = self.relation(method, req)?;
+            out.extend(items(res.as_ref().and_then(|r| field(r, 1))).iter().map(|m| text(m).unwrap_or_default()));
+            match res.as_ref().and_then(|r| field(r, 2)) {
+                Some(t) => token = Some(text(t).unwrap_or_default()),
+                None => return Ok(out.into_iter().collect()),
+            }
+        }
+    }
+
+    pub fn contacts_for_members(&self, mids: &[String], sync_reason: i32) -> Result<()> {
+        let stored = self.local().section("contacts")?;
+        let (known, missing): (Vec<String>, Vec<String>) =
+            dedup(mids.iter().cloned()).into_iter().partition(|m| stored.contains_key(m));
+        if !missing.is_empty() {
+            self.sync_contacts(&missing, sync_reason)?;
+        }
+        let known: Vec<String> = known.into_iter().filter(|m| *m != self.mid).collect();
+        self.bulk_one_retry("getTargetProfiles", &known, |chunk| self.target_profiles(chunk, sync_reason), relation_max_size)
+    }
+
+    pub fn sync_groups(&self, mids: &[String], sync_reason: i32) -> Result<()> {
+        let mids = dedup(mids.iter().cloned());
+        let mut returned = std::collections::HashSet::new();
+        self.bulk_one_retry("getChats", &mids, |chunk| self.get_chats(chunk, sync_reason, &mut returned), talk_limit)?;
+        let groups = self.local().section("groups")?;
+        for m in mids.iter().filter(|m| !returned.contains(*m) && groups.contains_key(*m)) {
+            self.local().put("groups", m, None)?;
+        }
+        Ok(())
+    }
+
+    fn get_chats(&self, chunk: &[String], sync_reason: i32, returned: &mut std::collections::HashSet<String>) -> Result<()> {
+        let request =
+            ThriftValue::Struct(vec![(1, strings(chunk)), (2, ThriftValue::Bool(true)), (3, ThriftValue::Bool(true))]);
+        let res = self.call("getChats", &[(1, request), (2, ThriftValue::I32(sync_reason))])?;
+        let res = res.map(|r| convert_struct(&r, "GetChatsResponse")).unwrap_or(Value::Null);
+        for chat in res.get("chats").and_then(Value::as_array).into_iter().flatten() {
+            let Some(extra) = chat.get("extra").and_then(|e| e.get("groupExtra")).filter(|g| g.is_object()) else {
+                continue;
+            };
+            let gid = chat.get("chatMid").and_then(Value::as_str).unwrap_or_default().to_string();
+            returned.insert(gid.clone());
+            let keys = |k: &str| -> Vec<String> {
+                extra.get(k).and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default()
+            };
+            let (members, invitees) = (keys("memberMids"), keys("inviteeMids"));
+            let everyone: Vec<String> = members.iter().chain(&invitees).cloned().collect();
+            self.contacts_for_members(&everyone, sync_reason)?;
+            let membership = if members.contains(&self.mid) {
+                Some("MEMBER")
+            } else {
+                invitees.contains(&self.mid).then_some("INVITED")
+            };
+            let rec = membership.map(|m| {
+                let mut rec = chat.as_object().cloned().unwrap_or_default();
+                rec.insert("_membership".into(), json!(m));
+                Value::Object(rec)
+            });
+            self.local().put("groups", &gid, rec.as_ref())?;
         }
         Ok(())
     }

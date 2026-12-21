@@ -385,7 +385,7 @@ pub enum XkValue {
 pub struct XkDecodeError(pub String);
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-#[error("sync {kind}: code={code:?} {message}")]
+#[error("{}", format!("sync {kind}: code={} {message}", code.map_or_else(|| "None".into(), |c| c.to_string())).trim())]
 pub struct SyncError {
     pub kind: String,
     pub code: Option<i32>,
