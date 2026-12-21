@@ -27,10 +27,12 @@ fn reactions_from_message() {
     let m = json!({"reactions": [
         {"1": PEER, "2": 10, "3": {"1": 3}},
         {"fromUserMid": OTHER, "atMillis": 20, "reactionType": {"paidReactionType": {"1": "p", "2": "e", "3": 9, "4": 2}}},
-        {"1": ME, "2": 30, "3": {}}
+        {"1": ME, "2": 30, "3": {}},
+        {"_1": OTHER, "_2": 40, "_3": {"_1": 2}}
     ]});
     let r = message_reactions(&m).unwrap();
-    assert_eq!(r.len(), 2);
+    assert_eq!(r.len(), 3);
+    assert_eq!((r[2].member_id.as_str(), r[2].reaction_time_millis, r[2].reaction_type.as_str()), (OTHER, 40, "nice"));
     assert_eq!((r[0].member_id.as_str(), r[0].reaction_type.as_str()), (PEER, "love"));
     assert_eq!(
         r[1].custom_reaction.as_deref(),
