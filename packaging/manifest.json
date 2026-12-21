@@ -1,0 +1,42 @@
+{
+  "manifest_version": "0.3",
+  "name": "line-mcp",
+  "display_name": "LINE",
+  "version": "0.0.0",
+  "description": "Read and send LINE messages, stickers, media, group notes, and announcements from Claude Desktop.",
+  "author": {
+    "name": "line-api"
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/line-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/line-mcp",
+      "args": [],
+      "env": {
+        "LINE_ANDROID_DENSITY_DPI": "${user_config.android_density_dpi}",
+        "LINE_PACING": "${user_config.pacing}"
+      }
+    }
+  },
+  "user_config": {
+    "android_density_dpi": {
+      "type": "number",
+      "title": "Android Density DPI",
+      "description": "Display density DPI used for E2EE video previews.",
+      "default": 320,
+      "required": false
+    },
+    "pacing": {
+      "type": "string",
+      "title": "Human-Like Pacing",
+      "description": "1 for human-like delays between actions, 0 to disable.",
+      "default": "1",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "win32"]
+  }
+}
