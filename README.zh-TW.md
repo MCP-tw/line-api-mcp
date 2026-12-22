@@ -17,7 +17,7 @@
 | macOS Apple Silicon | `line-mcp-<version>-macos-arm64.mcpb` |
 | macOS Intel | `line-mcp-<version>-macos-x86_64.mcpb` |
 | Windows x64 | `line-mcp-<version>-windows-x64.mcpb` |
-| Linux x64 | `line-mcp-<version>-linux-x64.mcpb`（不支援影片與語音轉檔） |
+| Linux x64 | `line-mcp-<version>-linux-x64.mcpb`（影片僅支援 H.264） |
 
 ### Claude Code
 
@@ -53,7 +53,7 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
-不需要 ffmpeg 或其他外部程式：影片與語音用作業系統內建的 AVFoundation（macOS）與 Media Foundation（Windows）處理。
+不需要 ffmpeg 或其他外部程式：影片在 macOS 用 AVFoundation、Windows 用 Media Foundation、Linux 用內建的 OpenH264 與 FDK AAC 處理。
 
 CI 在 Linux 跑 fmt、clippy 與測試；macOS 與 Windows 只在平台相關程式碼變動或手動觸發時才跑。`.mcpb` 套件由 Release workflow 手動觸發產生。
 

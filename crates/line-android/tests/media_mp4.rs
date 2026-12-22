@@ -66,6 +66,8 @@ fn parse_all(data: &[u8]) {
     let _ = mp4::cover(data);
     let _ = mp4::video_format(data);
     let _ = mp4::audio_format(data);
+    let _ = mp4::stream(data, b"vide");
+    let _ = mp4::stream(data, b"soun");
 }
 
 #[test]

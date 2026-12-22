@@ -17,7 +17,7 @@ Download the `.mcpb` for your platform from [Releases](https://github.com/MCP-tw
 | macOS Apple Silicon | `line-mcp-<version>-macos-arm64.mcpb` |
 | macOS Intel | `line-mcp-<version>-macos-x86_64.mcpb` |
 | Windows x64 | `line-mcp-<version>-windows-x64.mcpb` |
-| Linux x64 | `line-mcp-<version>-linux-x64.mcpb` (no video or voice transcoding) |
+| Linux x64 | `line-mcp-<version>-linux-x64.mcpb` (sends H.264 videos only) |
 
 ### Claude Code
 
@@ -53,7 +53,7 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
-No ffmpeg or other external programs are needed: video and voice go through the OS frameworks, AVFoundation on macOS and Media Foundation on Windows.
+No ffmpeg or other external programs are needed: video goes through AVFoundation on macOS, Media Foundation on Windows, and the bundled OpenH264 and FDK AAC on Linux.
 
 CI runs fmt, clippy and the tests on Linux; macOS and Windows run only when platform-specific code changes or on manual dispatch. The `.mcpb` bundles are built by the manually triggered Release workflow.
 

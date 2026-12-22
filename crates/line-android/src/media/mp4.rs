@@ -257,6 +257,7 @@ struct Track<'a> {
     stts: Vec<(u32, u32)>,
     ctts: Vec<(u32, i32)>,
     stss: Option<Vec<u32>>,
+    table: (usize, usize),
 }
 
 fn entries<T>(d: &[u8], a: usize, b: usize, width: usize, read: impl Fn(&[u8]) -> T) -> Vec<T> {
@@ -282,6 +283,7 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         stts: Vec::new(),
         ctts: Vec::new(),
         stss: None,
+        table: (0, 0),
     };
     if let Some((ka, _)) = child(d, a, b, b"tkhd") {
         let m = ka + if d.get(ka) == Some(&1) { 52 } else { 40 };
@@ -305,6 +307,7 @@ fn track<'a>(d: &'a [u8], a: usize, b: usize) -> Option<Track<'a>> {
         });
     }
     let (sa, sb) = path(d, ma, mb, &[b"minf", b"stbl"])?;
+    t.table = (sa, sb);
     if let Some((xa, xb)) = child(d, sa, sb, b"stsd") {
         t.entry = boxes(d, xa + 8, xb)
             .next()
@@ -437,35 +440,82 @@ impl Track<'_> {
         }
     }
 
-    fn sync_time_before(&self, seconds: f64) -> f64 {
-        let ts = f64::from(self.timescale.max(1));
-        let shift = self
-            .edits
-            .iter()
-            .find(|(_, m)| *m >= 0)
-            .map_or(0, |&(_, m)| m);
+    fn start(&self) -> Option<(u64, i64)> {
+        self.edits.iter().copied().find(|(_, m)| *m >= 0)
+    }
+
+    fn times(&self) -> impl Iterator<Item = (i64, u32)> + '_ {
+        let shift = self.start().map_or(0, |(_, m)| m);
         let mut ctts = self
             .ctts
             .iter()
             .flat_map(|&(n, o)| std::iter::repeat_n(o, n as usize));
         let mut dts = 0i64;
-        let mut best: Option<i64> = None;
-        let mut index = 0u32;
-        for &(count, delta) in &self.stts {
-            for _ in 0..count {
-                index += 1;
+        self.stts
+            .iter()
+            .flat_map(|&(n, delta)| std::iter::repeat_n(delta, n as usize))
+            .map(move |delta| {
                 let pts = dts + i64::from(ctts.next().unwrap_or(0)) - shift;
-                let sync = self
-                    .stss
-                    .as_ref()
-                    .is_none_or(|s| s.binary_search(&index).is_ok());
-                if sync && (best.is_none() || pts as f64 / ts <= seconds) {
-                    best = Some(pts);
-                }
                 dts += i64::from(delta);
+                (pts, delta)
+            })
+    }
+
+    fn is_sync(&self, index: usize) -> bool {
+        self.stss
+            .as_ref()
+            .is_none_or(|s| s.binary_search(&(index as u32 + 1)).is_ok())
+    }
+
+    fn sync_time_before(&self, seconds: f64) -> f64 {
+        let ts = f64::from(self.timescale.max(1));
+        let mut best: Option<i64> = None;
+        for (index, (pts, _)) in self.times().enumerate() {
+            if self.is_sync(index) && (best.is_none() || pts as f64 / ts <= seconds) {
+                best = Some(pts);
             }
         }
         best.map_or(0.0, |p| p.max(0) as f64 / ts)
+    }
+
+    fn ranges(&self, d: &[u8]) -> Option<Vec<(usize, usize)>> {
+        let (a, b) = self.table;
+        let word = |e: &[u8]| u32::from_be_bytes(e[..4].try_into().unwrap());
+        let (za, zb) = child(d, a, b, b"stsz")?;
+        let fixed = u32_at(d, za + 4)?;
+        let sizes = entries(d, za + 4, zb, 4, word);
+        let size = |i: usize| match fixed {
+            0 => sizes.get(i).copied(),
+            _ => Some(fixed),
+        };
+        let offsets = match child(d, a, b, b"stco") {
+            Some((oa, ob)) => entries(d, oa, ob, 4, |e| u64::from(word(e))),
+            None => {
+                let (oa, ob) = child(d, a, b, b"co64")?;
+                entries(d, oa, ob, 8, |e| u64::from_be_bytes(e.try_into().unwrap()))
+            }
+        };
+        let (ca, cb) = child(d, a, b, b"stsc")?;
+        let runs = entries(d, ca, cb, 12, |e| (word(e), word(&e[4..])));
+        let mut runs = runs.iter().peekable();
+        let mut per_chunk = 0;
+        let mut out = Vec::new();
+        for (chunk, offset) in (1u32..).zip(offsets) {
+            while let Some((_, n)) = runs.next_if(|(first, _)| *first <= chunk) {
+                per_chunk = *n;
+            }
+            let mut at = usize::try_from(offset).ok()?;
+            for _ in 0..per_chunk {
+                if out.len() as u64 == self.samples {
+                    return Some(out);
+                }
+                let end = at.checked_add(size(out.len())? as usize)?;
+                d.get(at..end)?;
+                out.push((at, end));
+                at = end;
+            }
+        }
+        Some(out)
     }
 }
 
@@ -618,6 +668,55 @@ pub fn probe(data: &[u8]) -> Option<VideoInfo> {
         bitrate: (dur_us > 0).then(|| (size * 8_000_000 / dur_us) as u64),
         fps,
         audio,
+    })
+}
+
+pub struct Sample<'a> {
+    pub data: &'a [u8],
+    pub time: i64,
+    pub duration: u32,
+    pub sync: bool,
+}
+
+pub struct Stream<'a> {
+    pub codec: [u8; 4],
+    pub entry: &'a [u8],
+    pub timescale: u32,
+    pub rotation: u32,
+    pub delay: i64,
+    pub length: Option<i64>,
+    pub samples: Vec<Sample<'a>>,
+}
+
+pub fn stream<'a>(data: &'a [u8], handler: &[u8; 4]) -> Option<Stream<'a>> {
+    let (movie_ts, _, tracks) = tracks(data)?;
+    let t = tracks.iter().find(|t| &t.handler == handler)?;
+    let (codec, entry) = t.entry?;
+    let ticks = |d: u64| rescale(d, u64::from(t.timescale), u64::from(movie_ts)) as i64;
+    Some(Stream {
+        codec,
+        entry,
+        timescale: t.timescale.max(1),
+        rotation: t.rotation(),
+        delay: t
+            .edits
+            .iter()
+            .take_while(|(_, m)| *m < 0)
+            .map(|&(d, _)| ticks(d))
+            .sum(),
+        length: t.start().map(|(d, _)| ticks(d)).filter(|d| *d > 0),
+        samples: t
+            .ranges(data)?
+            .into_iter()
+            .zip(t.times())
+            .enumerate()
+            .map(|(i, ((a, b), (time, duration)))| Sample {
+                data: &data[a..b],
+                time,
+                duration,
+                sync: t.is_sync(i),
+            })
+            .collect(),
     })
 }
 

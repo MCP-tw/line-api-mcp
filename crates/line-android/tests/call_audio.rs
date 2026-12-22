@@ -1,8 +1,9 @@
 use std::f64::consts::PI;
 use std::fs;
 
-use line_android::call::audio::{downmix, load, ogg_page, resample_linear, wav_header, Recorder};
+use line_android::call::audio::{load, ogg_page, wav_header, Recorder};
 use line_android::call::opus::{Decoder, Encoder, FRAME_SAMPLES};
+use line_android::media::pcm::{downmix, resample_linear};
 
 fn tone(n: usize) -> Vec<i16> {
     (0..n)

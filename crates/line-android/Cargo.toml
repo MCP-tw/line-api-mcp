@@ -47,5 +47,9 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+fdk-aac = "0.8"
+openh264 = "0.9"
+
 [dev-dependencies]
 tempfile.workspace = true

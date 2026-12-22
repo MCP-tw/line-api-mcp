@@ -168,7 +168,6 @@ fn transcode_moves_moov_first_and_probe_rejects_non_video() {
     assert_eq!(image::load_from_memory(&cover).unwrap().width(), 64);
 }
 
-#[cfg(any(target_os = "macos", windows))]
 mod system {
     use super::*;
     use line_android::media::os;
@@ -268,6 +267,24 @@ mod system {
     fn transcodes_portrait_and_quicktime() {
         check("portrait_silent.mp4");
         check("mono.mov");
+    }
+
+    #[test]
+    fn reordered_frames_keep_their_order() {
+        let data = file("bframes.mp4");
+        let info = video::probe(&data, os::system()).unwrap();
+        let out = video::transcode(&data, &info, &video::policy(None), os::system()).unwrap();
+        let brightness: Vec<u8> = [0.0, 0.2, 0.4, 0.6, 0.8]
+            .iter()
+            .map(|t| {
+                let frame = os::system().frame(&out.data, *t).unwrap();
+                frame.to_luma8().get_pixel(160, 90).0[0]
+            })
+            .collect();
+        assert!(
+            brightness.windows(2).all(|w| w[1] > w[0] + 15),
+            "{brightness:?}"
+        );
     }
 
     #[test]

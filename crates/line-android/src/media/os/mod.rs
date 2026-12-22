@@ -3,7 +3,7 @@ mod macos;
 #[cfg(any(target_os = "macos", windows))]
 mod scratch;
 #[cfg(not(any(target_os = "macos", windows)))]
-mod unsupported;
+mod software;
 #[cfg(windows)]
 mod windows;
 
@@ -15,7 +15,7 @@ use super::MediaError;
 #[cfg(target_os = "macos")]
 pub use macos::System;
 #[cfg(not(any(target_os = "macos", windows)))]
-pub use unsupported::System;
+pub use software::System;
 #[cfg(windows)]
 pub use windows::System;
 

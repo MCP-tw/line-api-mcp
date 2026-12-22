@@ -74,6 +74,7 @@ jobs:
             if git fetch --quiet --depth=1 origin "$BASE"; then
               while IFS= read -r f; do
                 case "$f" in
+                  */media/os/software/*) ;;
                   */macos.rs) macos=true ;;
                   */windows.rs) windows=true ;;
                   crates/line-android/src/media/os/* | crates/line-store/src/key.rs) macos=true windows=true ;;
