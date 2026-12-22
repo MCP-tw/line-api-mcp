@@ -152,6 +152,9 @@ def video(tmp: Path) -> dict:
     specs = [{"info": i, "policy": p, "spec": spec(NM.android_video_ffmpeg_args("in", "out", i, NM.android_video_policy(p)))}
              for i in infos for p in (None, policies[3])]
     clips = make_videos(tmp)
+    ff("-f", "lavfi", "-i", "color=black:size=320x180:rate=30,format=yuv420p,geq=lum='30+N*6':cb=128:cr=128",
+       "-t", "1", "-c:v", "libx264", "-profile:v", "high", "-bf", "3", "-b_strategy", "0", "-threads", "1",
+       "-pix_fmt", "yuv420p", str(FILES / "bframes.mp4"))
     probes = []
     for name, data in clips.items():
         probe = ffprobe(data, tmp)
