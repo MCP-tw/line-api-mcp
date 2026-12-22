@@ -48,7 +48,7 @@ Apache-2.0 OR ISC, with portions under the OpenSSL and BoringSSL licences:
 https://github.com/aws/aws-lc/blob/main/LICENSE
 
 ================================================================================
-OpenSSL (Windows only)
+OpenSSL (Windows and Linux)
 ================================================================================
 https://www.openssl.org/
 Apache-2.0: https://www.openssl.org/source/license.html

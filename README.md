@@ -17,6 +17,7 @@ Download the `.mcpb` for your platform from [Releases](https://github.com/MCP-tw
 | macOS Apple Silicon | `line-mcp-<version>-macos-arm64.mcpb` |
 | macOS Intel | `line-mcp-<version>-macos-x86_64.mcpb` |
 | Windows x64 | `line-mcp-<version>-windows-x64.mcpb` |
+| Linux x64 | `line-mcp-<version>-linux-x64.mcpb` (no video or voice transcoding) |
 
 ### Claude Code
 
