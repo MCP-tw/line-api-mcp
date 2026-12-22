@@ -9,7 +9,7 @@ use line_android::push::codec::{decode_packet, encode_frame, DecodedPacket, Fram
 use line_android::push::fullsync::CategoryResult;
 use line_android::push::stream::TRIGGER_REASONS;
 use line_android::push::{
-    Account, Check, ContactRetry, Duplex, Error, Event, FullSync, Link, Listener, Processor, Talk,
+    Account, ContactRetry, Duplex, Error, Event, FullSync, Link, Listener, Processor, Signals, Talk,
 };
 use line_android::session;
 use line_android::transport::{self, unwrap_result};
@@ -266,7 +266,7 @@ struct Run {
     sleeps: Arc<Mutex<Vec<f64>>>,
 }
 
-fn setup(ordered: bool, check: Check) -> Run {
+fn setup(ordered: bool, signals: Signals) -> Run {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open_with_key(dir.path().join("line.db"), &[7; 32]).unwrap();
     let fake = Arc::new(Fake {
@@ -292,7 +292,7 @@ fn setup(ordered: bool, check: Check) -> Run {
     let listener = Listener::new(processor)
         .with_sleep(move |d| recorded.lock().unwrap().push(d.as_secs_f64()))
         .with_clock(Arc::new(move || *clock.lock().unwrap()))
-        .with_check(check);
+        .with_signals(signals);
     Run {
         _dir: dir,
         store,
@@ -453,7 +453,7 @@ pub fn replay(fixture: &str) {
     let fx: Value = serde_json::from_str(fixture).unwrap();
     for sc in fx["scenarios"].as_array().unwrap() {
         let name = sc["name"].as_str().unwrap();
-        let mut run = setup(sc["ordered"].as_bool().unwrap(), Arc::new(|| Ok(())));
+        let mut run = setup(sc["ordered"].as_bool().unwrap(), Signals::default());
         for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
             let at = format!("{name} step {i} {}", step["op"]);
             *run.fake.log.lock().unwrap() =
@@ -517,7 +517,7 @@ pub fn replay(fixture: &str) {
 pub fn check_ends_stream() {
     let calls = Arc::new(Mutex::new(0));
     let counted = calls.clone();
-    let check: Check = Arc::new(move || {
+    let check = Arc::new(move || {
         let mut n = counted.lock().unwrap();
         *n += 1;
         if *n > 5 {
@@ -525,7 +525,13 @@ pub fn check_ends_stream() {
         }
         Ok(())
     });
-    let mut run = setup(true, check);
+    let mut run = setup(
+        true,
+        Signals {
+            check,
+            ..Signals::default()
+        },
+    );
     run.fake
         .conns
         .lock()
@@ -536,4 +542,48 @@ pub fn check_ends_stream() {
         Err(Error::Stopped)
     ));
     assert!(run.fake.conn_logs.lock().unwrap()[0].lock().unwrap().closed);
+}
+
+fn follow_foreground(
+    foreground: impl Fn(f64) -> bool + Send + Sync + 'static,
+) -> (Vec<String>, f64) {
+    let clock = Arc::new(Mutex::new(None::<Arc<Mutex<f64>>>));
+    let shared = clock.clone();
+    let mut run = setup(
+        true,
+        Signals {
+            foreground: Arc::new(move || {
+                let now = shared
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .map_or(1000.0, |c| *c.lock().unwrap());
+                foreground(now - 1000.0)
+            }),
+            ..Signals::default()
+        },
+    );
+    *clock.lock().unwrap() = Some(run.fake.clock.clone());
+    run.fake
+        .conns
+        .lock()
+        .unwrap()
+        .push_back(json!({"replies": [null, null]}));
+    assert!(matches!(run.listener.run(&mut |_| {}, 3), Err(Error::Idle)));
+    let logs = run.fake.conn_logs.lock().unwrap();
+    let log = logs[0].lock().unwrap();
+    assert!(log.closed);
+    let sent = log.sent.iter().filter(|f| f.starts_with("000300"));
+    let ended = *run.fake.clock.lock().unwrap() - 1000.0;
+    (sent.cloned().collect(), ended)
+}
+
+pub fn background_disconnects_after_30_seconds() {
+    let (foreground, background) = ("00030000001e", "00030001001e");
+    let (sent, ended) = follow_foreground(|t| t < 5.0);
+    assert_eq!(sent, [foreground, background]);
+    assert_eq!(ended, 35.0);
+    let (sent, ended) = follow_foreground(|t| t < 5.0 || (20.0..25.0).contains(&t));
+    assert_eq!(sent, [foreground, background, foreground, background]);
+    assert_eq!(ended, 55.0);
 }

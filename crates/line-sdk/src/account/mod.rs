@@ -33,6 +33,7 @@ use crate::format::{
 use crate::Result;
 
 const EVENTS_STOP: Duration = Duration::from_secs(5);
+const CATCH_UP_WAIT: Duration = Duration::from_secs(5);
 const CACHE_SOURCE: &str = "local database line.db (full sync, push stream and messages sent here)";
 
 fn ttl(name: &str, default: f64) -> Duration {
@@ -187,6 +188,12 @@ impl Account {
             EventsThread::new(self.backend.clone(), self.store().clone(), self.mid())
         });
         Ok(thread.ensure()?)
+    }
+
+    fn catch_up(&self) {
+        if let Some(t) = lock(&self.events).as_ref() {
+            t.wait_caught_up(CATCH_UP_WAIT);
+        }
     }
 
     pub fn stop_events(&self) {

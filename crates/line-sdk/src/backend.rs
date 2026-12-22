@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use line_android::config::AndroidConfig;
 use line_android::e2ee::{GroupSharedKey, KeyServer, Negotiation, PublicKey};
 use line_android::push::{
-    self, inflight::RESPOND_WAIT, Check, Decision, Duplex, Link, Listener, Processor, SendEntry,
+    self, inflight::RESPOND_WAIT, Decision, Duplex, Link, Listener, Processor, SendEntry, Signals,
 };
 use line_android::session::{self, SavedState, Session};
 use line_android::talk::{InflightSends, SendOutcome, Talk};
@@ -130,7 +130,7 @@ impl Link for Backend {
 }
 
 impl push::Client for Backend {
-    fn listen(&self, check: Check) -> push::Result<()> {
+    fn listen(&self, signals: Signals) -> push::Result<()> {
         let session = self.session();
         let account = push::Account::new(
             session.store().clone(),
@@ -139,7 +139,7 @@ impl push::Client for Backend {
         );
         let processor = Processor::new(account, self.talk.shared_e2ee());
         Listener::new(processor)
-            .with_check(check)
+            .with_signals(signals)
             .listen(&mut |_| {})
     }
 

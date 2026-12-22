@@ -4,11 +4,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use line_store::{Lease, Store, PUSH_LEASE};
+use line_store::{Lease, Store, FOREGROUND_LEASE, PUSH_LEASE};
 use serde::Serialize;
 
 use super::raw::json_int;
-use super::stream::{Check, Monotonic};
+use super::stream::{Monotonic, Signals};
 use super::{Error, Result};
 use crate::session::{self, SavedState};
 use crate::transport::{self, NativeError};
@@ -17,12 +17,14 @@ pub const RESTART_SECONDS: f64 = 10.0;
 pub const FIRST_SYNC_WAIT_SECONDS: f64 = 600.0;
 const LEASE_TTL: Duration = Duration::from_secs(30);
 const LEASE_RENEW: Duration = Duration::from_secs(10);
+pub const FOREGROUND_TTL: Duration = Duration::from_secs(300);
 const CHECK_INTERVAL_S: f64 = 1.0;
 const RUNNING: &str = "running";
 const ELSEWHERE: &str = "running in another process";
+const IDLE: &str = "paused while idle, the next tool call reconnects";
 
 pub trait Client: Send + Sync + 'static {
-    fn listen(&self, check: Check) -> Result<()>;
+    fn listen(&self, signals: Signals) -> Result<()>;
 
     fn adopt_saved_token(&self) -> session::Result<bool>;
 
@@ -57,6 +59,7 @@ struct Shared<C> {
     clock: Monotonic,
     stop: AtomicBool,
     lost: AtomicBool,
+    caught_up: AtomicBool,
     state: Mutex<State>,
 }
 
@@ -75,6 +78,7 @@ impl<C: Client> EventsThread<C> {
                 clock: Arc::new(move || start.elapsed().as_secs_f64()),
                 stop: AtomicBool::new(false),
                 lost: AtomicBool::new(false),
+                caught_up: AtomicBool::new(true),
                 state: Mutex::new(State {
                     thread: None,
                     state: "not started",
@@ -96,6 +100,9 @@ impl<C: Client> EventsThread<C> {
 
     pub fn ensure(&self) -> Result<()> {
         let shared = &self.shared;
+        shared
+            .store
+            .extend_shared_lease(FOREGROUND_LEASE, FOREGROUND_TTL)?;
         let mut st = shared.lock();
         if shared.stop.load(Ordering::SeqCst)
             || st.fatal
@@ -116,6 +123,7 @@ impl<C: Client> EventsThread<C> {
         st.state = RUNNING;
         st.error = None;
         shared.lost.store(false, Ordering::SeqCst);
+        shared.caught_up.store(false, Ordering::SeqCst);
         let run = Arc::clone(shared);
         st.thread = Some(
             thread::Builder::new()
@@ -131,6 +139,17 @@ impl<C: Client> EventsThread<C> {
         while self.is_alive() && !self.is_current() && Instant::now() < end {
             thread::sleep(Duration::from_millis(10));
         }
+    }
+
+    pub fn wait_caught_up(&self, timeout: Duration) {
+        let end = Instant::now() + timeout;
+        while !self.shared.caught_up.load(Ordering::SeqCst)
+            && self.is_alive()
+            && Instant::now() < end
+        {
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.shared.caught_up.store(true, Ordering::SeqCst);
     }
 
     pub fn is_alive(&self) -> bool {
@@ -181,10 +200,15 @@ impl<C: Client> EventsThread<C> {
         let (pending, rev) = (messages.full_sync()?, messages.sync_state()?.local_revision);
         let (push, error) = {
             let st = shared.lock();
-            (st.state.to_string(), st.error.clone())
+            (st.state, st.error.clone())
+        };
+        let push = if push == ELSEWHERE && !shared.store.lease_held(PUSH_LEASE)? {
+            IDLE
+        } else {
+            push
         };
         let mut out = SyncStatus {
-            push,
+            push: push.to_string(),
             error,
             full_sync: "not started",
             remaining: None,
@@ -212,38 +236,61 @@ impl<C: Client> Shared<C> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn run(self: Arc<Self>, lease: Lease) {
+    fn foreground(&self) -> bool {
+        self.store.lease_held(FOREGROUND_LEASE).unwrap_or(true)
+    }
+
+    fn listen(self: &Arc<Self>, lease: &Lease) -> Result<()> {
         let (done, wait) = mpsc::channel::<()>();
-        let result = thread::scope(|s| {
-            let (lease, lost) = (&lease, &self.lost);
+        let (check, foreground, caught_up) = (Arc::clone(self), Arc::clone(self), Arc::clone(self));
+        let signals = Signals {
+            check: Arc::new(move || check.check()),
+            foreground: Arc::new(move || foreground.foreground()),
+            caught_up: Arc::new(move || caught_up.caught_up.store(true, Ordering::SeqCst)),
+        };
+        thread::scope(|s| {
             s.spawn(move || {
                 while let Err(RecvTimeoutError::Timeout) = wait.recv_timeout(LEASE_RENEW) {
                     if !lease.renew().unwrap_or(false) {
-                        lost.store(true, Ordering::SeqCst);
+                        self.lost.store(true, Ordering::SeqCst);
                         break;
                     }
                 }
             });
-            let check: Check = {
-                let me = Arc::clone(&self);
-                Arc::new(move || me.check())
-            };
-            let result = self.client.listen(check);
+            let result = self.client.listen(signals);
             drop(done);
             result
-        });
-        let mut st = self.lock();
-        match result {
-            Ok(()) | Err(Error::Stopped) => st.state = "stopped",
-            Err(e) => {
-                st.state = "failed";
-                st.error = Some(format!("{}: {}", type_name(&e), translate(&e)));
-                st.fatal = !retryable(&e);
+        })
+    }
+
+    fn run(self: Arc<Self>, mut lease: Lease) {
+        loop {
+            let result = self.listen(&lease);
+            let mut st = self.lock();
+            drop(lease);
+            match result {
+                Err(Error::Idle) => {
+                    if self.foreground() {
+                        if let Ok(Some(next)) = self.store.try_lease(PUSH_LEASE, LEASE_TTL) {
+                            lease = next;
+                            self.caught_up.store(false, Ordering::SeqCst);
+                            continue;
+                        }
+                    }
+                    st.state = IDLE;
+                    st.thread = None;
+                    return;
+                }
+                Ok(()) | Err(Error::Stopped) => st.state = "stopped",
+                Err(e) => {
+                    st.state = "failed";
+                    st.error = Some(format!("{}: {}", type_name(&e), translate(&e)));
+                    st.fatal = !retryable(&e);
+                }
             }
+            st.ended_at = Some((self.clock)());
+            return;
         }
-        st.ended_at = Some((self.clock)());
-        drop(st);
-        drop(lease);
     }
 
     fn check(&self) -> Result<()> {
@@ -299,6 +346,7 @@ fn type_name(e: &Error) -> &'static str {
         Error::Unsupported(_) => "NotImplementedError",
         Error::E2ee(_) => "E2EEError",
         Error::Stopped => "Stopped",
+        Error::Idle => "Idle",
         _ => match transport_error(e) {
             Some(transport::Error::Native(_)) => "NativeError",
             Some(transport::Error::Io(_)) => "OSError",

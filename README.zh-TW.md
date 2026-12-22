@@ -53,6 +53,8 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
+所有執行中的程式共用一條 LINE 連線，同時只有一個持有。跟 App 一樣，閒置 5 分鐘後進入背景，再過 30 秒斷線，下次使用工具時重新連線。有訂閱時會保持連線；斷線期間不會即時收到訊息與來電。
+
 不需要 ffmpeg 或其他外部程式：影片在 macOS 用 AVFoundation、Windows 用 Media Foundation、Linux 用內建的 OpenH264 與 FDK AAC 處理。
 
 CI 在 Linux 跑 fmt、clippy 與測試；macOS 與 Windows 只在平台相關程式碼變動或手動觸發時才跑。`.mcpb` 套件由 Release workflow 手動觸發產生。

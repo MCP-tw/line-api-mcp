@@ -6,6 +6,7 @@ use rusqlite::params;
 use crate::{now_ms, Result, Store};
 
 pub const PUSH_LEASE: &str = "android_push";
+pub const FOREGROUND_LEASE: &str = "android_foreground";
 pub const REFRESH_LEASE: &str = "android_refresh";
 const POLL: Duration = Duration::from_millis(200);
 
@@ -40,6 +41,17 @@ impl Store {
             }
             sleep(POLL.min(end.saturating_duration_since(Instant::now())));
         }
+    }
+
+    pub fn extend_shared_lease(&self, name: &str, ttl: Duration) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO lease (name, owner, expires_at) VALUES (?1, '', ?2) \
+                 ON CONFLICT (name) DO UPDATE SET expires_at = ?2",
+                params![name, now_ms() + ttl.as_millis() as i64],
+            )?;
+            Ok(())
+        })
     }
 
     pub fn lease_held(&self, name: &str) -> Result<bool> {

@@ -25,7 +25,7 @@ pub use device::DeviceState;
 pub use e2ee::{E2eeKeys, KeyPair};
 pub use error::{Error, Result};
 pub use key::{derive_key, machine_id, machine_key};
-pub use lease::{Lease, PUSH_LEASE, REFRESH_LEASE};
+pub use lease::{Lease, FOREGROUND_LEASE, PUSH_LEASE, REFRESH_LEASE};
 pub use local::{LocalStore, ReadRanges};
 pub use messages::{
     chat_id_of, message_reactions, paid_reaction_json, preview, Chat, FullSync, HistoryRow,

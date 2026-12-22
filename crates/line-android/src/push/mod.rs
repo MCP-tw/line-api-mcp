@@ -32,7 +32,9 @@ pub use keybackup::{
 pub use message::counts_as_unread;
 pub use ops::{background_worker, Job, Processor, Runner, Sleep};
 pub use reaction::{org_json, org_json_opt_int};
-pub use stream::{open_duplex, push_headers, push_url, Check, Duplex, Link, Listener, Monotonic};
+pub use stream::{
+    open_duplex, push_headers, push_url, Check, Duplex, Link, Listener, Monotonic, Signals,
+};
 pub use uen::{random_between, store_universal_events, uen_execution_time};
 
 use crate::e2ee::E2eeError;
@@ -76,6 +78,8 @@ pub enum Error {
     },
     #[error("stopped")]
     Stopped,
+    #[error("idle in the background")]
+    Idle,
 }
 
 impl From<io::Error> for Error {

@@ -9,3 +9,8 @@ fn stream_matches_python() {
 fn check_ends_stream() {
     push_replay::check_ends_stream();
 }
+
+#[test]
+fn background_disconnects_after_30_seconds() {
+    push_replay::background_disconnects_after_30_seconds();
+}

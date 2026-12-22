@@ -118,6 +118,7 @@ impl Account {
         refresh: bool,
         exclude_official: bool,
     ) -> Result<Value> {
+        self.catch_up();
         self.pacer.before_action();
         let mut boxes = self.sorted_boxes(refresh)?;
         if exclude_official {
@@ -163,6 +164,7 @@ impl Account {
         exclude_official: bool,
         refresh: bool,
     ) -> Result<Value> {
+        self.catch_up();
         self.pacer.before_action();
         let mut all_unread = Vec::new();
         for b in self.boxes(refresh)? {

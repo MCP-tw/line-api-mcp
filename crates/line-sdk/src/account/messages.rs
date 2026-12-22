@@ -78,6 +78,7 @@ impl Account {
         mark_as_read: bool,
         refresh: bool,
     ) -> Result<Value> {
+        self.catch_up();
         self.pacer.before_action();
         let before = before_message_id.filter(|b| !b.is_empty());
         let mut msgs = match before {
@@ -135,6 +136,7 @@ impl Account {
         max_pages: i64,
         limit: i64,
     ) -> Result<Value> {
+        self.catch_up();
         let q = query.trim().to_lowercase();
         if q.is_empty() {
             return Err(Error::Value("query is empty".into()));
@@ -194,6 +196,7 @@ impl Account {
         mine_only: bool,
         refresh: bool,
     ) -> Result<Value> {
+        self.catch_up();
         self.pacer.before_action();
         let (mut msgs, missing) = if message_ids.is_empty() {
             let recent = self.recent(chat_id, refresh)?;

@@ -23,6 +23,7 @@ pub const CONTENT_TYPE: &str = "application/octet-stream";
 pub const RESPONSE_HEADER_TIMEOUT: Duration = Duration::from_millis(3000);
 const PING_ACK_TIMEOUT_S: f64 = 15.0;
 const CONNECT_RETRY_S: f64 = 1.5;
+pub const BACKGROUND_SECONDS: f64 = 30.0;
 const SESSION_ERROR_DELAY_S: f64 = 10.0;
 const MUST_REFRESH_V3_TOKEN: i32 = 119;
 const FULL_SYNC_REASON_INITIALIZATION: i32 = 1;
@@ -37,6 +38,23 @@ pub const TRIGGER_REASONS: [&str; 6] = [
 ];
 
 pub type Check = Arc<dyn Fn() -> Result<()> + Send + Sync>;
+
+#[derive(Clone)]
+pub struct Signals {
+    pub check: Check,
+    pub foreground: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub caught_up: Arc<dyn Fn() + Send + Sync>,
+}
+
+impl Default for Signals {
+    fn default() -> Self {
+        Self {
+            check: Arc::new(|| Ok(())),
+            foreground: Arc::new(|| true),
+            caught_up: Arc::new(|| {}),
+        }
+    }
+}
 pub type Monotonic = Arc<dyn Fn() -> f64 + Send + Sync>;
 
 pub trait Duplex: Send {
@@ -135,7 +153,8 @@ fn stream_error(message: impl Into<String>, io: bool, status: Option<u16>) -> Er
 
 pub struct Listener<T: Link> {
     pub(super) ops: Processor<T>,
-    check: Check,
+    signals: Signals,
+    background_since: Option<f64>,
     clock: Monotonic,
     sleep: Sleep,
     ping_cycle: u16,
@@ -148,15 +167,16 @@ impl<T: Link> Listener<T> {
         Self {
             sleep: ops.sleep.clone(),
             ops,
-            check: Arc::new(|| Ok(())),
+            signals: Signals::default(),
+            background_since: None,
             clock: Arc::new(move || start.elapsed().as_secs_f64()),
             ping_cycle: PING_CYCLE_DEFAULT,
             recv_slice: Duration::from_secs(1),
         }
     }
 
-    pub fn with_check(mut self, check: Check) -> Self {
-        self.check = check;
+    pub fn with_signals(mut self, signals: Signals) -> Self {
+        self.signals = signals;
         self
     }
 
@@ -242,6 +262,9 @@ impl<T: Link> Listener<T> {
                 .unwrap_or_default();
             let events = self.ops.apply(&ops)?;
             store_universal_events(&messages, ops_response, now_ms(), &mut random_between)?;
+            if res.get("hasMoreOps") != Some(&Value::Bool(true)) {
+                (self.signals.caught_up)();
+            }
             return Ok(events);
         }
         if let Some(full) = field(&raw, 2).filter(|v| matches!(v, ThriftValue::Struct(_))) {
@@ -302,6 +325,23 @@ impl<T: Link> Listener<T> {
         result
     }
 
+    fn follow_foreground(&mut self, conn: &mut dyn Duplex) -> Result<()> {
+        let now = (self.clock)();
+        match (self.background_since, (self.signals.foreground)()) {
+            (None, false) => {
+                self.background_since = Some(now);
+                conn.send(&status_frame(false, self.ping_cycle))?;
+            }
+            (Some(_), true) => {
+                self.background_since = None;
+                conn.send(&status_frame(true, self.ping_cycle))?;
+            }
+            (Some(since), false) if now - since >= BACKGROUND_SECONDS => return Err(Error::Idle),
+            _ => {}
+        }
+        Ok(())
+    }
+
     fn session(&mut self, conn: &mut dyn Duplex, on_event: &mut dyn FnMut(Event)) -> Result<f64> {
         let status = conn.status();
         if status != 200 {
@@ -312,7 +352,10 @@ impl<T: Link> Listener<T> {
             ));
         }
         let mut state = SessionState::new(SERVICES);
-        conn.send(&status_frame(true, self.ping_cycle))?;
+        conn.send(&status_frame(
+            self.background_since.is_none(),
+            self.ping_cycle,
+        ))?;
         let mut last_activity = (self.clock)();
         let mut ping_sent_at: Option<f64> = None;
         let payload = self.sync_payload()?;
@@ -322,7 +365,8 @@ impl<T: Link> Listener<T> {
         conn.send(&frame)?;
         let mut reader = FrameReader::new();
         loop {
-            (self.check)()?;
+            (self.signals.check)()?;
+            self.follow_foreground(conn)?;
             let data = conn.recv(self.recv_slice);
             let now = (self.clock)();
             match data {
@@ -374,7 +418,7 @@ impl<T: Link> Listener<T> {
         let mut failures = 0;
         let mut cause: Option<Error> = None;
         loop {
-            (self.check)()?;
+            (self.signals.check)()?;
             let delay = match self.run_session(on_event) {
                 Ok(delay) => {
                     failures = 0;

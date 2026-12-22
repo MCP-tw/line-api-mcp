@@ -6,16 +6,16 @@ use std::time::{Duration, Instant};
 
 use line_android::push::codec::SyncError;
 use line_android::push::events::FIRST_SYNC_WAIT_SECONDS;
-use line_android::push::{Check, Client, Error, EventsThread, Result};
+use line_android::push::{Client, Error, EventsThread, Result, Signals};
 use line_android::session::{self, SavedState};
 use line_android::transport;
-use line_store::{Store, Tokens};
+use line_store::{Store, Tokens, FOREGROUND_LEASE};
 
 const ME: &str = "u1";
 const WAIT: Duration = Duration::from_secs(5);
 
 type Case = (fn() -> Error, bool, &'static str);
-type Listen = Box<dyn Fn(Check) -> Result<()> + Send + Sync>;
+type Listen = Box<dyn Fn(Signals) -> Result<()> + Send + Sync>;
 
 struct Fake {
     store: Store,
@@ -24,9 +24,9 @@ struct Fake {
 }
 
 impl Client for Fake {
-    fn listen(&self, check: Check) -> Result<()> {
+    fn listen(&self, signals: Signals) -> Result<()> {
         self.started.fetch_add(1, Ordering::SeqCst);
-        (self.listen)(check)
+        (self.listen)(signals)
     }
 
     fn adopt_saved_token(&self) -> session::Result<bool> {
@@ -56,9 +56,9 @@ fn save_token(store: &Store, token: &str) {
     store.save_tokens(&tokens).unwrap();
 }
 
-fn running(check: Check) -> Result<()> {
+fn running(signals: Signals) -> Result<()> {
     loop {
-        check()?;
+        (signals.check)()?;
         thread::sleep(Duration::from_millis(10));
     }
 }
@@ -104,6 +104,81 @@ fn one_stream_and_takeover() {
     b.stop(WAIT);
     a.ensure().unwrap();
     assert_eq!(sa.load(Ordering::SeqCst), 1);
+}
+
+fn until_background(signals: Signals) -> Result<()> {
+    while (signals.foreground)() {
+        (signals.check)()?;
+        thread::sleep(Duration::from_millis(10));
+    }
+    Err(Error::Idle)
+}
+
+#[test]
+fn any_process_keeps_the_foreground_and_idle_reconnects() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path());
+    save_token(&store, "tok");
+    let (a, sa) = make(dir.path(), Box::new(until_background));
+    let (b, sb) = make(dir.path(), Box::new(until_background));
+    a.ensure().unwrap();
+    b.ensure().unwrap();
+    wait(|| sa.load(Ordering::SeqCst) == 1);
+    let expire = || {
+        store
+            .extend_shared_lease(FOREGROUND_LEASE, Duration::ZERO)
+            .unwrap()
+    };
+    expire();
+    wait(|| !a.is_alive());
+    let paused = "paused while idle, the next tool call reconnects";
+    assert_eq!(a.status().unwrap().push, paused);
+    assert_eq!(b.status().unwrap().push, paused);
+    b.ensure().unwrap();
+    wait(|| sb.load(Ordering::SeqCst) == 1);
+    a.ensure().unwrap();
+    assert_eq!(a.state(), "running in another process");
+    expire();
+    wait(|| !b.is_alive());
+    a.ensure().unwrap();
+    wait(|| sa.load(Ordering::SeqCst) == 2);
+    a.stop(WAIT);
+}
+
+#[test]
+fn use_during_disconnect_keeps_listening() {
+    let dir = tempfile::tempdir().unwrap();
+    save_token(&open(dir.path()), "tok");
+    let store = open(dir.path());
+    let listen = move |signals: Signals| {
+        if store.lease_held("first").unwrap() {
+            return running(signals);
+        }
+        store.extend_shared_lease("first", WAIT * 10).unwrap();
+        Err(Error::Idle)
+    };
+    let (a, started) = make(dir.path(), Box::new(listen));
+    a.ensure().unwrap();
+    wait(|| started.load(Ordering::SeqCst) == 2);
+    assert_eq!(a.state(), "running");
+    a.stop(WAIT);
+}
+
+#[test]
+fn waits_for_missed_messages() {
+    let dir = tempfile::tempdir().unwrap();
+    save_token(&open(dir.path()), "tok");
+    let listen = |signals: Signals| {
+        thread::sleep(Duration::from_millis(200));
+        (signals.caught_up)();
+        running(signals)
+    };
+    let (a, _) = make(dir.path(), Box::new(listen));
+    a.ensure().unwrap();
+    let start = Instant::now();
+    a.wait_caught_up(WAIT);
+    assert!((Duration::from_millis(150)..WAIT).contains(&start.elapsed()));
+    a.stop(WAIT);
 }
 
 #[test]
