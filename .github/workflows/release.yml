@@ -128,7 +128,11 @@ jobs:
 
   package:
     needs: [macos, windows, linux]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    if: >-
+      ${{ !cancelled()
+      && (needs.macos.result == 'success' || !contains(fromJSON('["all", "macos"]'), inputs.targets))
+      && (needs.windows.result == 'success' || !contains(fromJSON('["all", "windows"]'), inputs.targets))
+      && (needs.linux.result == 'success' || !contains(fromJSON('["all", "linux"]'), inputs.targets)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
