@@ -138,7 +138,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -326,7 +326,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -504,7 +504,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -788,7 +788,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -1198,7 +1198,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -1336,7 +1336,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -1474,7 +1474,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -1612,7 +1612,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -1750,7 +1750,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -1888,7 +1888,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -2026,7 +2026,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -2164,7 +2164,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": null,
       "certificate": false
@@ -2304,7 +2304,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -2432,7 +2432,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -2678,7 +2678,7 @@
           "tokenIssueTimeEpochSec": 1700000000
         },
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
@@ -2832,7 +2832,7 @@
         },
         "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "device_type": "ANDROIDSECONDARY",
-        "app": "ANDROIDSECONDARY\t26.19.0\tAndroid OS\t14"
+        "app": "ANDROIDSECONDARY\t26.20.0\tAndroid OS\t14"
       },
       "e2ee_keys": {
         "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {

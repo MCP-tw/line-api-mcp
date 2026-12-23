@@ -3,6 +3,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::{Result, Store};
 
 const ANDROID_ID: &str = "android_id";
+const MODEL: &str = "model";
 const RETRY_NOTIFY: &str = "RETRY_NOTIFY_REGISTRATION_COMPLETE";
 const CERTIFICATE: &str = "sqr_cert";
 
@@ -25,6 +26,20 @@ impl<'a> DeviceState<'a> {
             let v = hex::encode(raw);
             set(tx, ANDROID_ID, Some(&v))?;
             Ok(v)
+        })
+    }
+
+    pub fn model(&self) -> Result<Option<String>> {
+        self.store.read(|c| get(c, MODEL))
+    }
+
+    pub fn register_model(&self, model: &str) -> Result<()> {
+        self.store.write(|tx| {
+            if get(tx, MODEL)?.as_deref() != Some(model) {
+                set(tx, MODEL, Some(model))?;
+                set(tx, ANDROID_ID, None)?;
+            }
+            Ok(())
         })
     }
 

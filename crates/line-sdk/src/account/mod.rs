@@ -87,7 +87,7 @@ impl Account {
     }
 
     pub fn open_in(store: Store) -> Result<Self> {
-        let transport = crate::login::transport();
+        let transport = crate::login::transport(&store)?;
         let session = Arc::new(Session::open(store, transport.clone())?);
         let _ = session.startup();
         let media = Media::new(session.clone());

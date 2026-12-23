@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use line_android::config::{AndroidConfig, AndroidTabletDevice};
+use line_android::config::{random_model, AndroidConfig, AndroidTabletDevice, DEFAULT_MODEL};
 use line_android::login::{self, EmailLogin, LoginEvents, LoginResult, LogoutResult, QrLogin};
 use line_android::session::Session;
 use line_android::transport::Transport;
@@ -10,10 +10,18 @@ use serde_json::{json, Value};
 
 use crate::{Account, Result};
 
-pub fn transport() -> Arc<Transport> {
-    Arc::new(Transport::new(AndroidTabletDevice::new(
-        AndroidConfig::from_env(),
-    )))
+pub fn transport(store: &Store) -> Result<Arc<Transport>> {
+    transport_as(store, DEFAULT_MODEL)
+}
+
+fn login_transport(store: &Store) -> Result<Arc<Transport>> {
+    transport_as(store, random_model())
+}
+
+fn transport_as(store: &Store, fallback: &str) -> Result<Arc<Transport>> {
+    let saved = store.device().model()?;
+    let config = AndroidConfig::from_env(saved.as_deref().unwrap_or(fallback));
+    Ok(Arc::new(Transport::new(AndroidTabletDevice::new(config))))
 }
 
 pub fn has_saved_login(store: &Store) -> Result<bool> {
@@ -21,7 +29,7 @@ pub fn has_saved_login(store: &Store) -> Result<bool> {
 }
 
 pub fn login(store: &Store, events: &mut impl LoginEvents) -> Result<LoginResult> {
-    login_with(store, transport(), events)
+    login_with(store, login_transport(store)?, events)
 }
 
 pub fn login_with(
@@ -39,7 +47,7 @@ pub fn login_email(
     password: &str,
     events: &mut impl LoginEvents,
 ) -> Result<LoginResult> {
-    login_email_with(store, transport(), email, password, events)
+    login_email_with(store, login_transport(store)?, email, password, events)
 }
 
 pub fn login_email_with(
@@ -66,7 +74,12 @@ fn post_login(store: &Store, rpc: Arc<Transport>) -> impl FnOnce(&LoginResult) -
                 .map(|d| d.as_secs() as i64),
             ..Tokens::default()
         };
-        match Session::new(store.clone(), rpc, tokens) {
+        let session = store
+            .device()
+            .register_model(&rpc.device.config.model)
+            .map_err(Into::into)
+            .and_then(|()| Session::new(store.clone(), rpc, tokens));
+        match session {
             Ok(session) => match session.post_login_sync() {
                 Ok(summary) => summary.to_json(),
                 Err(e) => {
@@ -94,7 +107,7 @@ pub fn logout(
         a.stop_events();
     }
     Ok(login::logout(
-        &*transport(),
+        &*transport(store)?,
         store,
         current.as_ref(),
         forget_certificate,

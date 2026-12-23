@@ -1,5 +1,16 @@
 use std::env;
 
+pub const DEFAULT_MODEL: &str = "SM-X710";
+pub const MODELS: [&str; 8] = [
+    DEFAULT_MODEL,
+    "SM-X810",
+    "SM-X910",
+    "SM-X510",
+    "SM-X610",
+    "SM-X700",
+    "SM-X900",
+    "SM-X210",
+];
 pub const DEVICE_TYPE: &str = "ANDROIDSECONDARY";
 pub const TALK_PATH: &str = "/S4";
 pub const RELATION_PATH: &str = "/RE4";
@@ -61,11 +72,18 @@ impl LegyService {
     }
 }
 
+pub fn random_model() -> &'static str {
+    let mut raw = [0u8; 1];
+    getrandom::fill(&mut raw).expect("OS random source");
+    MODELS[raw[0] as usize % MODELS.len()]
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AndroidConfig {
     pub host: String,
     pub app_version: String,
     pub os_version: String,
+    pub brand: String,
     pub model: String,
     pub build_id: String,
     pub locale: String,
@@ -77,9 +95,10 @@ impl Default for AndroidConfig {
     fn default() -> Self {
         Self {
             host: "https://legy.line-apps.com".into(),
-            app_version: "26.19.0".into(),
+            app_version: "26.20.0".into(),
             os_version: "14".into(),
-            model: "SM-X710".into(),
+            brand: "samsung".into(),
+            model: DEFAULT_MODEL.into(),
             build_id: "UP1A.231005.007".into(),
             locale: "zh_TW".into(),
             app_override: None,
@@ -95,7 +114,7 @@ fn split_locale(locale: &str) -> (String, String) {
 }
 
 impl AndroidConfig {
-    pub fn from_env() -> Self {
+    pub fn from_env(model: &str) -> Self {
         let d = Self::default();
         let var = |name: &str, default: String| env::var(name).unwrap_or(default);
         let non_empty = |name: &str| env::var(name).ok().filter(|v| !v.is_empty());
@@ -103,11 +122,26 @@ impl AndroidConfig {
             host: var("LINE_ANDROID_HOST", d.host),
             app_version: var("LINE_ANDROID_VERSION", d.app_version),
             os_version: var("LINE_ANDROID_OS", d.os_version),
-            model: var("LINE_ANDROID_MODEL", d.model),
+            brand: var("LINE_ANDROID_BRAND", d.brand),
+            model: var("LINE_ANDROID_MODEL", model.into()),
             build_id: var("LINE_ANDROID_BUILD_ID", d.build_id),
             locale: var("LINE_LOCALE", d.locale),
             app_override: non_empty("LINE_ANDROID_APP"),
             ua_override: non_empty("LINE_ANDROID_UA"),
+        }
+    }
+
+    pub fn sdk_version(&self) -> String {
+        match self
+            .os_version
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .parse()
+        {
+            Ok(12) => "31".into(),
+            Ok(major @ 13..) => (major + 20u32).to_string(),
+            _ => self.os_version.clone(),
         }
     }
 

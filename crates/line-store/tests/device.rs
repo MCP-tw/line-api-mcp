@@ -14,6 +14,20 @@ fn android_id_is_generated_once() {
 }
 
 #[test]
+fn new_model_gets_a_new_android_id() {
+    let (_dir, store) = temp_store();
+    let d = store.device();
+    assert_eq!(d.model().unwrap(), None);
+    d.register_model("SM-X810").unwrap();
+    assert_eq!(d.model().unwrap().as_deref(), Some("SM-X810"));
+    let id = d.android_id().unwrap();
+    d.register_model("SM-X810").unwrap();
+    assert_eq!(d.android_id().unwrap(), id);
+    d.register_model("SM-X510").unwrap();
+    assert_ne!(d.android_id().unwrap(), id);
+}
+
+#[test]
 fn retry_notify_flag() {
     let (_dir, store) = temp_store();
     let d = store.device();

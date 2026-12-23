@@ -10,9 +10,9 @@ use crate::watch::{self, ChannelSender, Options, WatchError, Watcher};
 use crate::{image, pyjson};
 
 pub const NAME: &str = "line";
-pub const LABEL: &str = "LINE for Android 26.19.0 (tablet)";
+pub const LABEL: &str = "LINE for Android 26.20.0 (tablet)";
 pub const INSTRUCTIONS: &str = concat!(
-    "Access the user's personal LINE account (as LINE for Android 26.19.0 (tablet)). ",
+    "Access the user's personal LINE account (as LINE for Android 26.20.0 (tablet)). ",
     "If a tool says the user is not logged in or the token expired, call line_login, give the ",
     "user the returned URL, then poll line_login_status every few seconds; relay the PIN to the ",
     "user immediately if one appears (it is only valid for about a minute). ",

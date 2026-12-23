@@ -18,18 +18,15 @@ use super::planet::schema::{pack_user_agent, UserAgent};
 use super::planet::{End, Identity, Transport};
 use super::route::{self, IncomingCall};
 use super::Error;
+use crate::config::AndroidConfig;
 use crate::session::Session;
 
 const SIGNAL_TIMEOUT: Duration = Duration::from_secs(10);
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
 const FRAME: Duration = Duration::from_millis(20);
 const HOLD: Duration = Duration::from_secs(1);
-const AMPKIT_VERSION: &str = "12.1.13-63078245f";
-const ENGINE_VERSION: &str = "8.2.0-694e2367";
-const OS_VERSION: &str = "36";
-const OS_VERSION_INFO: &str = "16";
-const DEVICE_NAME: &str = "Pixel 6a";
-const MANUFACTURER: &str = "google";
+const AMPKIT_VERSION: &str = "12.4.3-4d463ce63";
+const ENGINE_VERSION: &str = "8.11.0-a8b814c4";
 
 pub static CALLS: LazyLock<Calls> = LazyLock::new(Calls::default);
 
@@ -76,22 +73,22 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn identity(session: &Session, dev_id: String) -> Identity {
-    let ua = pack_user_agent(&UserAgent {
+pub fn user_agent(config: &AndroidConfig) -> UserAgent {
+    UserAgent {
         os_name: "Android".into(),
-        os_version: OS_VERSION.into(),
-        device_name: DEVICE_NAME.into(),
+        os_version: config.sdk_version(),
+        device_name: config.model.clone(),
         app_version: Some(AMPKIT_VERSION.into()),
         engine_version: Some(ENGINE_VERSION.into()),
-        app_release_info: Some(format!(
-            "ANDROID\t{}\tAndroid OS\t{OS_VERSION_INFO}",
-            session.rpc().config().app_version
-        )),
-        manufacturer: Some(MANUFACTURER.into()),
-    });
+        app_release_info: Some(config.app_name()),
+        manufacturer: Some(config.brand.clone()),
+    }
+}
+
+fn identity(session: &Session, dev_id: String) -> Identity {
     Identity {
         local_mid: session.mid().to_string(),
-        ua,
+        ua: pack_user_agent(&user_agent(session.rpc().config())),
         dev_id,
     }
 }

@@ -1,3 +1,4 @@
+use line_android::call::session::user_agent;
 use line_android::config::{self, AndroidConfig, AndroidTabletDevice};
 use serde_json::Value;
 
@@ -99,5 +100,25 @@ fn locale_helpers_match_python() {
             case["note_user_agent"],
             "{locale:?}"
         );
+    }
+}
+
+#[test]
+fn calls_report_the_configured_device() {
+    let config = AndroidConfig {
+        model: "SM-X810".into(),
+        ..AndroidConfig::default()
+    };
+    let ua = user_agent(&config);
+    assert_eq!(ua.device_name, "SM-X810");
+    assert_eq!(ua.os_version, "34");
+    assert_eq!(ua.manufacturer.as_deref(), Some("samsung"));
+    assert_eq!(ua.app_release_info, Some(config.app_name()));
+}
+
+#[test]
+fn random_models_come_from_the_list() {
+    for _ in 0..32 {
+        assert!(config::MODELS.contains(&config::random_model()));
     }
 }
