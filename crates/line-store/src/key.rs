@@ -4,18 +4,31 @@ use sha2::Sha256;
 use crate::{Error, Result};
 
 const SALT: &[u8] = b"line-client/line.db";
-const INFO: &[u8] = b"sqlcipher key v1";
+const KEY_INFO: &[u8] = b"sqlcipher key v1";
+const ANDROID_ID_INFO: &[u8] = b"android id v1";
 
 pub fn derive_key(machine_id: &str) -> [u8; 32] {
-    let mut key = [0u8; 32];
+    derive(machine_id, KEY_INFO)
+}
+
+pub fn derive_android_id(machine_id: &str) -> String {
+    hex::encode(derive::<8>(machine_id, ANDROID_ID_INFO))
+}
+
+fn derive<const N: usize>(machine_id: &str, info: &[u8]) -> [u8; N] {
+    let mut out = [0u8; N];
     Hkdf::<Sha256>::new(Some(SALT), machine_id.trim().as_bytes())
-        .expand(INFO, &mut key)
-        .expect("32 bytes is a valid HKDF-SHA256 length");
-    key
+        .expand(info, &mut out)
+        .expect("valid HKDF-SHA256 length");
+    out
 }
 
 pub fn machine_key() -> Result<[u8; 32]> {
     Ok(derive_key(&machine_id()?))
+}
+
+pub fn machine_android_id() -> Result<String> {
+    Ok(derive_android_id(&machine_id()?))
 }
 
 pub fn machine_id() -> Result<String> {

@@ -72,10 +72,9 @@ impl LegyService {
     }
 }
 
-pub fn random_model() -> &'static str {
-    let mut raw = [0u8; 1];
-    getrandom::fill(&mut raw).expect("OS random source");
-    MODELS[raw[0] as usize % MODELS.len()]
+pub fn model_for(android_id: &str) -> &'static str {
+    let id = u64::from_str_radix(android_id, 16).unwrap_or_default();
+    MODELS[(id % MODELS.len() as u64) as usize]
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

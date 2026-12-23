@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
-use crate::{Result, Store};
+use crate::{machine_android_id, Result, Store};
 
 const ANDROID_ID: &str = "android_id";
 const MODEL: &str = "model";
@@ -21,9 +21,7 @@ impl<'a> DeviceState<'a> {
             if let Some(v) = get(tx, ANDROID_ID)?.filter(|v| v.len() == 16) {
                 return Ok(v);
             }
-            let mut raw = [0u8; 8];
-            getrandom::fill(&mut raw).expect("OS random source");
-            let v = hex::encode(raw);
+            let v = machine_android_id()?;
             set(tx, ANDROID_ID, Some(&v))?;
             Ok(v)
         })
@@ -33,13 +31,11 @@ impl<'a> DeviceState<'a> {
         self.store.read(|c| get(c, MODEL))
     }
 
-    pub fn register_model(&self, model: &str) -> Result<()> {
+    pub fn register(&self, model: &str) -> Result<()> {
+        let id = machine_android_id()?;
         self.store.write(|tx| {
-            if get(tx, MODEL)?.as_deref() != Some(model) {
-                set(tx, MODEL, Some(model))?;
-                set(tx, ANDROID_ID, None)?;
-            }
-            Ok(())
+            set(tx, MODEL, Some(model))?;
+            set(tx, ANDROID_ID, Some(&id)).map(drop)
         })
     }
 

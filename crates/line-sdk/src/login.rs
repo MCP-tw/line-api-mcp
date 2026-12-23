@@ -1,27 +1,28 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use line_android::config::{random_model, AndroidConfig, AndroidTabletDevice, DEFAULT_MODEL};
+use line_android::config::{model_for, AndroidConfig, AndroidTabletDevice, DEFAULT_MODEL};
 use line_android::login::{self, EmailLogin, LoginEvents, LoginResult, LogoutResult, QrLogin};
 use line_android::session::Session;
 use line_android::transport::Transport;
-use line_store::{Store, Tokens};
+use line_store::{machine_android_id, Store, Tokens};
 use serde_json::{json, Value};
 
 use crate::{Account, Result};
 
 pub fn transport(store: &Store) -> Result<Arc<Transport>> {
-    transport_as(store, DEFAULT_MODEL)
+    let model = store.device().model()?;
+    Ok(transport_as(model.as_deref().unwrap_or(DEFAULT_MODEL)))
 }
 
-fn login_transport(store: &Store) -> Result<Arc<Transport>> {
-    transport_as(store, random_model())
+fn login_transport() -> Result<Arc<Transport>> {
+    Ok(transport_as(model_for(&machine_android_id()?)))
 }
 
-fn transport_as(store: &Store, fallback: &str) -> Result<Arc<Transport>> {
-    let saved = store.device().model()?;
-    let config = AndroidConfig::from_env(saved.as_deref().unwrap_or(fallback));
-    Ok(Arc::new(Transport::new(AndroidTabletDevice::new(config))))
+fn transport_as(model: &str) -> Arc<Transport> {
+    Arc::new(Transport::new(AndroidTabletDevice::new(
+        AndroidConfig::from_env(model),
+    )))
 }
 
 pub fn has_saved_login(store: &Store) -> Result<bool> {
@@ -29,7 +30,7 @@ pub fn has_saved_login(store: &Store) -> Result<bool> {
 }
 
 pub fn login(store: &Store, events: &mut impl LoginEvents) -> Result<LoginResult> {
-    login_with(store, login_transport(store)?, events)
+    login_with(store, login_transport()?, events)
 }
 
 pub fn login_with(
@@ -47,7 +48,7 @@ pub fn login_email(
     password: &str,
     events: &mut impl LoginEvents,
 ) -> Result<LoginResult> {
-    login_email_with(store, login_transport(store)?, email, password, events)
+    login_email_with(store, login_transport()?, email, password, events)
 }
 
 pub fn login_email_with(
@@ -76,7 +77,7 @@ fn post_login(store: &Store, rpc: Arc<Transport>) -> impl FnOnce(&LoginResult) -
         };
         let session = store
             .device()
-            .register_model(&rpc.device.config.model)
+            .register(&rpc.device.config.model)
             .map_err(Into::into)
             .and_then(|()| Session::new(store.clone(), rpc, tokens));
         match session {

@@ -24,7 +24,7 @@ pub use counters::{Counters, I32_MAX, REQ_SEQ_MAX};
 pub use device::DeviceState;
 pub use e2ee::{E2eeKeys, KeyPair};
 pub use error::{Error, Result};
-pub use key::{derive_key, machine_id, machine_key};
+pub use key::{derive_android_id, derive_key, machine_android_id, machine_id, machine_key};
 pub use lease::{Lease, FOREGROUND_LEASE, PUSH_LEASE, REFRESH_LEASE};
 pub use local::{LocalStore, ReadRanges};
 pub use messages::{

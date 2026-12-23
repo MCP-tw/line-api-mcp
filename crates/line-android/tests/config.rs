@@ -117,8 +117,8 @@ fn calls_report_the_configured_device() {
 }
 
 #[test]
-fn random_models_come_from_the_list() {
-    for _ in 0..32 {
-        assert!(config::MODELS.contains(&config::random_model()));
+fn model_follows_the_android_id() {
+    for (i, model) in config::MODELS.into_iter().enumerate() {
+        assert_eq!(config::model_for(&format!("a1b2c3d4e5f6070{i}")), model);
     }
 }

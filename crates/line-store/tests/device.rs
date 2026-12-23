@@ -1,6 +1,7 @@
 mod common;
 
 use common::temp_store;
+use line_store::derive_android_id;
 
 #[test]
 fn android_id_is_generated_once() {
@@ -14,17 +15,21 @@ fn android_id_is_generated_once() {
 }
 
 #[test]
-fn new_model_gets_a_new_android_id() {
+fn every_database_on_this_machine_registers_the_same_device() {
     let (_dir, store) = temp_store();
+    let (_other_dir, other) = temp_store();
     let d = store.device();
     assert_eq!(d.model().unwrap(), None);
-    d.register_model("SM-X810").unwrap();
+    d.register("SM-X810").unwrap();
     assert_eq!(d.model().unwrap().as_deref(), Some("SM-X810"));
-    let id = d.android_id().unwrap();
-    d.register_model("SM-X810").unwrap();
-    assert_eq!(d.android_id().unwrap(), id);
-    d.register_model("SM-X510").unwrap();
-    assert_ne!(d.android_id().unwrap(), id);
+    assert_eq!(
+        d.android_id().unwrap(),
+        other.device().android_id().unwrap()
+    );
+    assert_ne!(
+        derive_android_id("machine a"),
+        derive_android_id("machine b")
+    );
 }
 
 #[test]
