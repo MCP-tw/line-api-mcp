@@ -5,7 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use line_android::push::codec::SyncError;
-use line_android::push::events::FIRST_SYNC_WAIT_SECONDS;
+use line_android::push::events::{foreground_ttl, FIRST_SYNC_WAIT_SECONDS};
 use line_android::push::{Client, Error, EventsThread, Result, Signals};
 use line_android::session::{self, SavedState};
 use line_android::transport;
@@ -112,6 +112,15 @@ fn until_background(signals: Signals) -> Result<()> {
         thread::sleep(Duration::from_millis(10));
     }
     Err(Error::Idle)
+}
+
+#[test]
+fn foreground_lasts_three_to_ten_minutes() {
+    let drawn: Vec<Duration> = (0..64).map(|_| foreground_ttl()).collect();
+    assert!(drawn
+        .iter()
+        .all(|t| (Duration::from_secs(180)..=Duration::from_secs(600)).contains(t)));
+    assert!(drawn.iter().any(|t| *t != drawn[0]));
 }
 
 #[test]

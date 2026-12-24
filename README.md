@@ -53,7 +53,7 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
-The connection to LINE is shared by every running copy: one at a time holds it. Like the app, it goes to the background after 5 minutes without use, disconnects 30 seconds later, and reconnects on the next tool call. Subscriptions keep it open; while disconnected, new messages and calls are not received in real time.
+The connection to LINE is shared by every running copy: one at a time holds it. Like the app, it goes to the background after a random 3 to 10 minutes without use, disconnects 30 seconds later, and reconnects on the next tool call. Subscriptions keep it open; while disconnected, new messages and calls are not received in real time.
 
 No ffmpeg or other external programs are needed: video goes through AVFoundation on macOS, Media Foundation on Windows, and the bundled OpenH264 and FDK AAC on Linux.
 

@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use super::raw::json_int;
 use super::stream::{Monotonic, Signals};
+use super::uen::random_between;
 use super::{Error, Result};
 use crate::session::{self, SavedState};
 use crate::transport::{self, NativeError};
@@ -17,11 +18,15 @@ pub const RESTART_SECONDS: f64 = 10.0;
 pub const FIRST_SYNC_WAIT_SECONDS: f64 = 600.0;
 const LEASE_TTL: Duration = Duration::from_secs(30);
 const LEASE_RENEW: Duration = Duration::from_secs(10);
-pub const FOREGROUND_TTL: Duration = Duration::from_secs(300);
+const FOREGROUND_MS: (i64, i64) = (180_000, 600_000);
 const CHECK_INTERVAL_S: f64 = 1.0;
 const RUNNING: &str = "running";
 const ELSEWHERE: &str = "running in another process";
 const IDLE: &str = "paused while idle, the next tool call reconnects";
+
+pub fn foreground_ttl() -> Duration {
+    Duration::from_millis(random_between(FOREGROUND_MS.0, FOREGROUND_MS.1) as u64)
+}
 
 pub trait Client: Send + Sync + 'static {
     fn listen(&self, signals: Signals) -> Result<()>;
@@ -102,7 +107,7 @@ impl<C: Client> EventsThread<C> {
         let shared = &self.shared;
         shared
             .store
-            .extend_shared_lease(FOREGROUND_LEASE, FOREGROUND_TTL)?;
+            .extend_shared_lease(FOREGROUND_LEASE, foreground_ttl())?;
         let mut st = shared.lock();
         if shared.stop.load(Ordering::SeqCst)
             || st.fatal
