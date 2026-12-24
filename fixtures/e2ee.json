@@ -1789,7 +1789,199 @@
       "counters": {}
     },
     {
-      "name": "register_retry_plain",
+      "name": "public_keys_retry_plain",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "err": 5
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "err": 98
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": null,
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "reload"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": null
+      },
+      "counters": {}
+    },
+    {
+      "name": "public_keys_too_many_members",
+      "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "responses": {
+        "getLastE2EEGroupSharedKey": [
+          {
+            "err": 5
+          }
+        ],
+        "getLastE2EEPublicKeys": [
+          {
+            "err": 100
+          }
+        ]
+      },
+      "results": [
+        {
+          "op": {
+            "op": "negotiate",
+            "chat": "cdddddddddddddddddddddddddddddddd"
+          },
+          "result": null,
+          "calls": [
+            [
+              "getLastE2EEGroupSharedKey",
+              1,
+              "cdddddddddddddddddddddddddddddddd"
+            ],
+            [
+              "getLastE2EEPublicKeys",
+              "cdddddddddddddddddddddddddddddddd"
+            ]
+          ]
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "reload"
+          },
+          "calls": []
+        },
+        {
+          "op": {
+            "op": "encrypt",
+            "message": {
+              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "to": "cdddddddddddddddddddddddddddddddd",
+              "toType": 2,
+              "contentType": 0,
+              "text": "hi",
+              "contentMetadata": {}
+            }
+          },
+          "result": {
+            "contentMetadata": {},
+            "keys": [
+              "contentMetadata",
+              "contentType",
+              "from",
+              "text",
+              "to",
+              "toType"
+            ]
+          },
+          "calls": []
+        }
+      ],
+      "negotiation": {
+        "cdddddddddddddddddddddddddddddddd": null
+      },
+      "counters": {}
+    },
+    {
+      "name": "register_error",
       "mid": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "responses": {
         "getLastE2EEGroupSharedKey": [
@@ -1823,7 +2015,8 @@
             "op": "negotiate",
             "chat": "cdddddddddddddddddddddddddddddddd"
           },
-          "result": null,
+          "error": "code=98",
+          "errorKind": "TalkError",
           "calls": [
             [
               "getLastE2EEGroupSharedKey",
@@ -1848,36 +2041,9 @@
               ]
             ]
           ]
-        },
-        {
-          "op": {
-            "op": "encrypt",
-            "message": {
-              "from": "uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-              "to": "cdddddddddddddddddddddddddddddddd",
-              "toType": 2,
-              "contentType": 0,
-              "text": "hi",
-              "contentMetadata": {}
-            }
-          },
-          "result": {
-            "contentMetadata": {},
-            "keys": [
-              "contentMetadata",
-              "contentType",
-              "from",
-              "text",
-              "to",
-              "toType"
-            ]
-          },
-          "calls": []
         }
       ],
-      "negotiation": {
-        "cdddddddddddddddddddddddddddddddd": null
-      },
+      "negotiation": {},
       "counters": {}
     },
     {

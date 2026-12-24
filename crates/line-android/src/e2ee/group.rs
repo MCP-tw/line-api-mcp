@@ -96,7 +96,13 @@ impl E2ee {
     ) -> Result<Option<GroupSharedKey>> {
         let mine_id = self.latest_my_key_id();
         let mine = *self.my_private(mine_id)?;
-        let members = rpc.get_last_e2ee_public_keys(chat_mid)?;
+        let members = match rpc.get_last_e2ee_public_keys(chat_mid) {
+            Err(e) if talk_code(&e).is_some_and(|c| RETRY_PLAIN_CODES.contains(&c)) => {
+                self.mark_plain(chat_mid)?;
+                return Ok(None);
+            }
+            members => members?,
+        };
         if members.is_empty() {
             return Ok(None);
         }
@@ -134,18 +140,7 @@ impl E2ee {
                 }
             }
         }
-        let sk = match rpc.register_e2ee_group_key(KEY_VERSION, chat_mid, &mids, &key_ids, &wrapped)
-        {
-            Ok(sk) => sk,
-            Err(e) => {
-                let e = E2eeError::from(e);
-                if e.has_code(&RETRY_PLAIN_CODES) {
-                    self.mark_plain(chat_mid)?;
-                    return Ok(None);
-                }
-                return Err(e);
-            }
-        };
+        let sk = rpc.register_e2ee_group_key(KEY_VERSION, chat_mid, &mids, &key_ids, &wrapped)?;
         if own_wrapped.is_some_and(|w| w == sk.encrypted_shared_key) {
             self.store_group_key(chat_mid, sk.group_key_id, group_private)?;
         } else {
