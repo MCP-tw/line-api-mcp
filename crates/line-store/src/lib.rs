@@ -25,7 +25,7 @@ pub use device::DeviceState;
 pub use e2ee::{E2eeKeys, KeyPair};
 pub use error::{Error, Result};
 pub use key::{derive_android_id, derive_key, machine_android_id, machine_id, machine_key};
-pub use lease::{Lease, FOREGROUND_LEASE, PUSH_LEASE, REFRESH_LEASE};
+pub use lease::{Lease, FCM_LEASE, FOREGROUND_LEASE, PUSH_LEASE, REFRESH_LEASE, WAKE_LEASE};
 pub use local::{LocalStore, ReadRanges};
 pub use messages::{
     chat_id_of, message_reactions, paid_reaction_json, preview, Chat, FullSync, HistoryRow,
@@ -148,6 +148,9 @@ impl Store {
         }
         if self.device().set_certificate(None)? {
             removed.push("login_certificate");
+        }
+        if self.device().set_push_registration(None)? {
+            removed.push("push_registration");
         }
         if self.e2ee_keys(mid).forget()? {
             removed.push("e2ee_keys");

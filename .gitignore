@@ -3,3 +3,4 @@
 *.apkm
 /compiled/
 /.claude/
+/.cargo/config.toml

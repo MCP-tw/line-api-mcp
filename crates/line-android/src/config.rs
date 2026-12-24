@@ -88,6 +88,7 @@ pub struct AndroidConfig {
     pub locale: String,
     pub app_override: Option<String>,
     pub ua_override: Option<String>,
+    pub fcm: bool,
 }
 
 impl Default for AndroidConfig {
@@ -102,6 +103,7 @@ impl Default for AndroidConfig {
             locale: "zh_TW".into(),
             app_override: None,
             ua_override: None,
+            fcm: true,
         }
     }
 }
@@ -127,6 +129,7 @@ impl AndroidConfig {
             locale: var("LINE_LOCALE", d.locale),
             app_override: non_empty("LINE_ANDROID_APP"),
             ua_override: non_empty("LINE_ANDROID_UA"),
+            fcm: var("LINE_ANDROID_FCM", "1".into()) != "0",
         }
     }
 
@@ -155,6 +158,13 @@ impl AndroidConfig {
             .next()
             .unwrap_or_default()
             .to_uppercase()
+    }
+
+    pub fn dalvik_user_agent(&self) -> String {
+        format!(
+            "Dalvik/2.1.0 (Linux; U; Android {}; {} Build/{})",
+            self.os_version, self.model, self.build_id
+        )
     }
 
     pub fn note_user_agent(&self, locale: Option<&str>) -> String {

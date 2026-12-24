@@ -14,7 +14,7 @@ pub(super) enum Method<'a> {
     Post(Option<&'a Value>),
 }
 
-pub(super) fn urlencode(pairs: &[(&str, &str)]) -> String {
+pub(crate) fn urlencode(pairs: &[(&str, &str)]) -> String {
     let quote = |v: &str| {
         v.bytes()
             .map(|b| match b {

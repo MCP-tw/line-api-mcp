@@ -51,6 +51,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build
+        env:
+          LINE_FIREBASE_API_KEY: ${{ secrets.LINE_FIREBASE_API_KEY }}
         run: |
           for target in aarch64-apple-darwin x86_64-apple-darwin; do
             cargo build --release --locked -p line-mcp --target "$target"
@@ -97,6 +99,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: cargo build --release --locked -p line-mcp
+        env:
+          LINE_FIREBASE_API_KEY: ${{ secrets.LINE_FIREBASE_API_KEY }}
       - run: python packaging/smoke.py target/release/line-mcp.exe
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -118,6 +122,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: cargo build --release --locked -p line-mcp
+        env:
+          LINE_FIREBASE_API_KEY: ${{ secrets.LINE_FIREBASE_API_KEY }}
       - run: python3 packaging/smoke.py target/release/line-mcp
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

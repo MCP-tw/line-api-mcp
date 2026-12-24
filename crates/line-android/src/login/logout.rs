@@ -69,6 +69,9 @@ pub fn logout(
             result.removed.push("e2ee_keys");
         }
     }
+    if store.device().set_push_registration(None)? {
+        result.removed.push("push_registration");
+    }
     if forget_certificate && store.device().set_certificate(None)? {
         result.removed.push("login_certificate");
     }

@@ -4,6 +4,7 @@ mod contact;
 mod event;
 pub mod events;
 mod failed;
+pub mod fcm;
 pub mod fullsync;
 mod group;
 pub mod inflight;

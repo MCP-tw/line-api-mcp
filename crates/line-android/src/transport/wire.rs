@@ -40,7 +40,12 @@ pub fn connect_tcp(host: &str, port: u16, timeout: Duration) -> io::Result<TcpSt
 fn config(alpn: &'static [u8]) -> Arc<ClientConfig> {
     static H2: OnceLock<Arc<ClientConfig>> = OnceLock::new();
     static HTTP1: OnceLock<Arc<ClientConfig>> = OnceLock::new();
-    let cell = if alpn == b"h2" { &H2 } else { &HTTP1 };
+    static PLAIN: OnceLock<Arc<ClientConfig>> = OnceLock::new();
+    let cell = match alpn {
+        b"h2" => &H2,
+        b"" => &PLAIN,
+        _ => &HTTP1,
+    };
     cell.get_or_init(|| {
         let roots = RootCertStore {
             roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
@@ -52,7 +57,9 @@ fn config(alpn: &'static [u8]) -> Arc<ClientConfig> {
         .expect("default TLS versions")
         .with_root_certificates(roots)
         .with_no_client_auth();
-        config.alpn_protocols = vec![alpn.to_vec()];
+        if !alpn.is_empty() {
+            config.alpn_protocols = vec![alpn.to_vec()];
+        }
         Arc::new(config)
     })
     .clone()

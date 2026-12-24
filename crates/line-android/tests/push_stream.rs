@@ -19,3 +19,8 @@ fn background_disconnects_after_30_seconds() {
 fn http_and_sync_errors_reconnect() {
     push_replay::http_and_sync_errors_reconnect();
 }
+
+#[test]
+fn a_push_extends_the_background_connection() {
+    push_replay::a_push_extends_the_background_connection();
+}

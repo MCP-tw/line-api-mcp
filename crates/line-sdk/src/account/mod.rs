@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use line_android::media::Media;
+use line_android::push::fcm::Google;
 use line_android::push::EventsThread;
 use line_android::session::{SavedState, Session};
 use line_android::talk::Talk;
@@ -91,7 +92,10 @@ impl Account {
         let session = Arc::new(Session::open(store, transport.clone())?);
         let _ = session.startup();
         let media = Media::new(session.clone());
-        Self::new(session, media, connect_with(transport))
+        let google = Google::built_in().filter(|_| transport.device.config.fcm);
+        let mut account = Self::new(session, media, connect_with(transport))?;
+        account.backend.google = google;
+        Ok(account)
     }
 
     pub fn new(session: Arc<Session>, media: Media, connect: Connect) -> Result<Self> {

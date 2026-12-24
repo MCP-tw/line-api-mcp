@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use line_android::config::AndroidConfig;
 use line_android::e2ee::{GroupSharedKey, KeyServer, Negotiation, PublicKey};
+use line_android::push::fcm::{Google, PushSignals, Receiver};
 use line_android::push::{
     self, inflight::RESPOND_WAIT, Decision, Duplex, Link, Listener, Processor, SendEntry, Signals,
 };
@@ -24,11 +25,16 @@ pub fn connect_with(transport: Arc<Transport>) -> Connect {
 pub struct Backend {
     talk: Arc<Talk>,
     connect: Connect,
+    pub google: Option<Google>,
 }
 
 impl Backend {
     pub fn new(talk: Arc<Talk>, connect: Connect) -> Self {
-        Self { talk, connect }
+        Self {
+            talk,
+            connect,
+            google: None,
+        }
     }
 
     fn session(&self) -> &Session {
@@ -141,6 +147,26 @@ impl push::Client for Backend {
         Listener::new(processor)
             .with_signals(signals)
             .listen(&mut |_| {})
+    }
+
+    fn uses_fcm(&self) -> bool {
+        self.google.is_some()
+    }
+
+    fn receive_pushes(&self, signals: PushSignals) -> push::Result<()> {
+        let Some(google) = &self.google else {
+            return Ok(());
+        };
+        let session = self.session();
+        Receiver {
+            google,
+            store: session.store(),
+            config: session.rpc().config(),
+            login: &session.login_id(),
+            upload: &|token| session.update_notification_token(token),
+            now_ms: &|| (session.now() * 1000.0) as i64,
+        }
+        .run(&signals)
     }
 
     fn adopt_saved_token(&self) -> session::Result<bool> {

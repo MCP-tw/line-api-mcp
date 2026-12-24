@@ -43,6 +43,8 @@ pub type Check = Arc<dyn Fn() -> Result<()> + Send + Sync>;
 pub struct Signals {
     pub check: Check,
     pub foreground: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub awake: Arc<dyn Fn() -> bool + Send + Sync>,
+    pub poked: Arc<dyn Fn() -> bool + Send + Sync>,
     pub caught_up: Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -51,6 +53,8 @@ impl Default for Signals {
         Self {
             check: Arc::new(|| Ok(())),
             foreground: Arc::new(|| true),
+            awake: Arc::new(|| false),
+            poked: Arc::new(|| false),
             caught_up: Arc::new(|| {}),
         }
     }
@@ -336,7 +340,11 @@ impl<T: Link> Listener<T> {
                 self.background_since = None;
                 conn.send(&status_frame(true, self.ping_cycle))?;
             }
-            (Some(since), false) if now - since >= BACKGROUND_SECONDS => return Err(Error::Idle),
+            (Some(since), false)
+                if now - since >= BACKGROUND_SECONDS && !(self.signals.awake)() =>
+            {
+                return Err(Error::Idle);
+            }
             _ => {}
         }
         Ok(())
@@ -351,6 +359,10 @@ impl<T: Link> Listener<T> {
                 Some(status),
             ));
         }
+        if !(self.signals.foreground)() {
+            self.background_since.get_or_insert((self.clock)());
+        }
+        (self.signals.poked)();
         let mut state = SessionState::new(SERVICES);
         conn.send(&status_frame(
             self.background_since.is_none(),
@@ -405,7 +417,8 @@ impl<T: Link> Listener<T> {
             if ping_sent_at.is_some_and(|at| now - at > PING_ACK_TIMEOUT_S) {
                 return Err(stream_error("no ping ACK within 15 s", true, None));
             }
-            if ping_sent_at.is_none() && now - last_activity > f64::from(self.ping_cycle) + 15.0 {
+            let quiet = now - last_activity > f64::from(self.ping_cycle) + 15.0;
+            if ping_sent_at.is_none() && (quiet || (self.signals.poked)()) {
                 let (_, frame) = state.client_ping().map_err(io::Error::other)?;
                 conn.send(&frame)?;
                 ping_sent_at = Some(now);

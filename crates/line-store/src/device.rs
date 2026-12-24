@@ -6,6 +6,7 @@ const ANDROID_ID: &str = "android_id";
 const MODEL: &str = "model";
 const RETRY_NOTIFY: &str = "RETRY_NOTIFY_REGISTRATION_COMPLETE";
 const CERTIFICATE: &str = "sqr_cert";
+const PUSH_REGISTRATION: &str = "push_registration";
 
 pub struct DeviceState<'a> {
     store: &'a Store,
@@ -35,6 +36,7 @@ impl<'a> DeviceState<'a> {
         let id = machine_android_id()?;
         self.store.write(|tx| {
             set(tx, MODEL, Some(model))?;
+            set(tx, PUSH_REGISTRATION, None)?;
             set(tx, ANDROID_ID, Some(&id)).map(drop)
         })
     }
@@ -54,6 +56,14 @@ impl<'a> DeviceState<'a> {
 
     pub fn set_certificate(&self, cert: Option<&str>) -> Result<bool> {
         self.store.write(|tx| set(tx, CERTIFICATE, cert))
+    }
+
+    pub fn push_registration(&self) -> Result<Option<String>> {
+        self.store.read(|c| get(c, PUSH_REGISTRATION))
+    }
+
+    pub fn set_push_registration(&self, value: Option<&str>) -> Result<bool> {
+        self.store.write(|tx| set(tx, PUSH_REGISTRATION, value))
     }
 }
 

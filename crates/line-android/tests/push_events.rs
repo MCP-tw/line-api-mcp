@@ -1,32 +1,43 @@
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use line_android::push::codec::SyncError;
 use line_android::push::events::{foreground_ttl, FIRST_SYNC_WAIT_SECONDS};
+use line_android::push::fcm::PushSignals;
 use line_android::push::{Client, Error, EventsThread, Result, Signals};
 use line_android::session::{self, SavedState};
 use line_android::transport;
-use line_store::{Store, Tokens, FOREGROUND_LEASE};
+use line_store::{Store, Tokens, FOREGROUND_LEASE, WAKE_LEASE};
 
 const ME: &str = "u1";
 const WAIT: Duration = Duration::from_secs(5);
 
 type Case = (fn() -> Error, bool, &'static str);
 type Listen = Box<dyn Fn(Signals) -> Result<()> + Send + Sync>;
+type Pushes = Box<dyn Fn(PushSignals) -> Result<()> + Send + Sync>;
 
 struct Fake {
     store: Store,
     started: Arc<AtomicUsize>,
     listen: Listen,
+    pushes: Option<Pushes>,
 }
 
 impl Client for Fake {
     fn listen(&self, signals: Signals) -> Result<()> {
         self.started.fetch_add(1, Ordering::SeqCst);
         (self.listen)(signals)
+    }
+
+    fn uses_fcm(&self) -> bool {
+        self.pushes.is_some()
+    }
+
+    fn receive_pushes(&self, signals: PushSignals) -> Result<()> {
+        self.pushes.as_ref().map_or(Ok(()), |f| f(signals))
     }
 
     fn adopt_saved_token(&self) -> session::Result<bool> {
@@ -64,12 +75,21 @@ fn running(signals: Signals) -> Result<()> {
 }
 
 fn make(dir: &Path, listen: Listen) -> (EventsThread<Fake>, Arc<AtomicUsize>) {
+    make_with(dir, listen, None)
+}
+
+fn make_with(
+    dir: &Path,
+    listen: Listen,
+    pushes: Option<Pushes>,
+) -> (EventsThread<Fake>, Arc<AtomicUsize>) {
     let store = open(dir);
     let started = Arc::new(AtomicUsize::new(0));
     let fake = Fake {
         store: store.clone(),
         started: started.clone(),
         listen,
+        pushes,
     };
     (EventsThread::new(fake, store, ME), started)
 }
@@ -151,6 +171,151 @@ fn any_process_keeps_the_foreground_and_idle_reconnects() {
     wait(|| !b.is_alive());
     a.ensure().unwrap();
     wait(|| sa.load(Ordering::SeqCst) == 2);
+    a.stop(WAIT);
+}
+
+#[test]
+fn a_push_reconnects_in_the_background() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path());
+    save_token(&store, "tok");
+    let push = Arc::new(AtomicBool::new(false));
+    let arrived = push.clone();
+    let pushes = move |signals: PushSignals| {
+        (signals.connected)();
+        loop {
+            (signals.check)()?;
+            if arrived.swap(false, Ordering::SeqCst) {
+                (signals.pushed)();
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let listen = |signals: Signals| {
+        while (signals.foreground)() || (signals.awake)() {
+            (signals.check)()?;
+            thread::sleep(Duration::from_millis(10));
+        }
+        Err(Error::Idle)
+    };
+    let (a, started) = make_with(dir.path(), Box::new(listen), Some(Box::new(pushes)));
+    a.ensure().unwrap();
+    wait(|| started.load(Ordering::SeqCst) == 1);
+    let expire = |lease| store.extend_shared_lease(lease, Duration::ZERO).unwrap();
+    expire(FOREGROUND_LEASE);
+    wait(|| !a.is_alive());
+    wait(|| a.is_receiving());
+    let paused = "paused while idle, a push or the next tool call reconnects";
+    wait(|| a.status().unwrap().push == paused);
+
+    push.store(true, Ordering::SeqCst);
+    wait(|| started.load(Ordering::SeqCst) == 2);
+    assert_eq!(a.state(), "running");
+    assert!(!store.lease_held(FOREGROUND_LEASE).unwrap());
+    expire(WAKE_LEASE);
+    wait(|| !a.is_alive());
+    a.stop(WAIT);
+    assert!(!a.is_receiving());
+}
+
+#[test]
+fn only_a_failure_after_a_push_is_retried() {
+    let dir = tempfile::tempdir().unwrap();
+    save_token(&open(dir.path()), "tok");
+    let push = Arc::new(AtomicBool::new(false));
+    let arrived = push.clone();
+    let pushes = move |signals: PushSignals| loop {
+        (signals.check)()?;
+        if arrived.swap(false, Ordering::SeqCst) {
+            (signals.pushed)();
+        }
+        thread::sleep(Duration::from_millis(5));
+    };
+    let listen = |_| Err(std::io::Error::other("offline").into());
+    let (a, started) = make_with(dir.path(), Box::new(listen), Some(Box::new(pushes)));
+    let clock = Arc::new(Mutex::new(0.0));
+    let now = clock.clone();
+    let a = a.with_clock(Arc::new(move || *now.lock().unwrap()));
+    let after = |seconds: f64, attempts: usize| {
+        *clock.lock().unwrap() += seconds;
+        wait(|| started.load(Ordering::SeqCst) >= attempts && !a.is_alive());
+        thread::sleep(Duration::from_millis(50));
+        assert_eq!(started.load(Ordering::SeqCst), attempts);
+    };
+    a.ensure().unwrap();
+    after(0.0, 1);
+    after(3600.0, 1);
+    push.store(true, Ordering::SeqCst);
+    after(0.0, 2);
+    after(9.0, 2);
+    after(2.0, 3);
+    after(11.0, 3);
+    after(10.0, 4);
+    push.store(true, Ordering::SeqCst);
+    after(0.0, 5);
+    after(11.0, 6);
+    a.stop(WAIT);
+}
+
+#[test]
+fn a_push_received_by_another_process_pokes_the_stream() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path());
+    save_token(&store, "tok");
+    let pokes = Arc::new(AtomicUsize::new(0));
+    let count = pokes.clone();
+    let listen = move |signals: Signals| loop {
+        (signals.check)()?;
+        count.fetch_add(usize::from((signals.poked)()), Ordering::SeqCst);
+        thread::sleep(Duration::from_millis(5));
+    };
+    let (a, _) = make(dir.path(), Box::new(listen));
+    a.ensure().unwrap();
+    for expected in 1..=2 {
+        store.extend_shared_lease(WAKE_LEASE, WAIT).unwrap();
+        wait(|| pokes.load(Ordering::SeqCst) == expected);
+        thread::sleep(Duration::from_millis(50));
+        assert_eq!(pokes.load(Ordering::SeqCst), expected);
+    }
+    a.stop(WAIT);
+}
+
+#[test]
+fn only_one_process_receives_pushes() {
+    let dir = tempfile::tempdir().unwrap();
+    save_token(&open(dir.path()), "tok");
+    let receiving = Arc::new(AtomicUsize::new(0));
+    let pushes = || -> Option<Pushes> {
+        let receiving = receiving.clone();
+        Some(Box::new(move |signals: PushSignals| {
+            receiving.fetch_add(1, Ordering::SeqCst);
+            loop {
+                (signals.check)()?;
+                thread::sleep(Duration::from_millis(10));
+            }
+        }))
+    };
+    let (a, _) = make_with(dir.path(), Box::new(running), pushes());
+    let (b, _) = make_with(dir.path(), Box::new(running), pushes());
+    a.ensure().unwrap();
+    wait(|| receiving.load(Ordering::SeqCst) == 1);
+    b.ensure().unwrap();
+    thread::sleep(Duration::from_millis(300));
+    assert_eq!(receiving.load(Ordering::SeqCst), 1);
+    a.stop(WAIT);
+    b.stop(WAIT);
+}
+
+#[test]
+fn a_push_error_leaves_the_stream_running() {
+    let dir = tempfile::tempdir().unwrap();
+    save_token(&open(dir.path()), "tok");
+    let pushes = |_| Err(std::io::Error::other("blocked").into());
+    let (a, _) = make_with(dir.path(), Box::new(running), Some(Box::new(pushes)));
+    a.ensure().unwrap();
+    wait(|| a.status().unwrap().fcm_error.is_some());
+    assert_eq!(a.state(), "running");
+    assert!(!a.fatal());
     a.stop(WAIT);
 }
 

@@ -52,10 +52,7 @@ pub struct ProductInfo {
 }
 
 pub fn user_agent(config: &AndroidConfig) -> String {
-    format!(
-        "Dalvik/2.1.0 (Linux; U; Android {}; {} Build/{})",
-        config.os_version, config.model, config.build_id
-    )
+    config.dalvik_user_agent()
 }
 
 fn meta_str(meta: &Map<String, Value>, key: &str) -> String {

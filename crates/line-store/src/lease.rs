@@ -1,12 +1,14 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 
 use crate::{now_ms, Result, Store};
 
 pub const PUSH_LEASE: &str = "android_push";
 pub const FOREGROUND_LEASE: &str = "android_foreground";
+pub const WAKE_LEASE: &str = "android_wake";
+pub const FCM_LEASE: &str = "android_fcm";
 pub const REFRESH_LEASE: &str = "android_refresh";
 const POLL: Duration = Duration::from_millis(200);
 
@@ -51,6 +53,17 @@ impl Store {
                 params![name, now_ms() + ttl.as_millis() as i64],
             )?;
             Ok(())
+        })
+    }
+
+    pub fn lease_expires_at(&self, name: &str) -> Result<Option<i64>> {
+        self.read(|c| {
+            Ok(
+                c.query_row("SELECT expires_at FROM lease WHERE name = ?", [name], |r| {
+                    r.get(0)
+                })
+                .optional()?,
+            )
         })
     }
 

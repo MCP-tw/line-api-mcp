@@ -1,14 +1,15 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use line_store::{Lease, Store, FOREGROUND_LEASE, PUSH_LEASE};
+use line_store::{Lease, Store, FCM_LEASE, FOREGROUND_LEASE, PUSH_LEASE, WAKE_LEASE};
 use serde::Serialize;
 
+use super::fcm::PushSignals;
 use super::raw::json_int;
-use super::stream::{Monotonic, Signals};
+use super::stream::{Monotonic, Signals, BACKGROUND_SECONDS};
 use super::uen::random_between;
 use super::{Error, Result};
 use crate::session::{self, SavedState, FORCE_LOGOUT_CODES};
@@ -20,9 +21,13 @@ const LEASE_TTL: Duration = Duration::from_secs(30);
 const LEASE_RENEW: Duration = Duration::from_secs(10);
 const FOREGROUND_MS: (i64, i64) = (180_000, 600_000);
 const CHECK_INTERVAL_S: f64 = 1.0;
+const MAX_RETRY_S: f64 = 86_400.0;
+const UPLOAD_RETRY_MAX: Duration = Duration::from_secs(5 * 60 * 60);
+const FCM_RETRY: (Duration, Duration) = (Duration::from_secs(10), Duration::from_secs(300));
 const RUNNING: &str = "running";
 const ELSEWHERE: &str = "running in another process";
 const IDLE: &str = "paused while idle, the next tool call reconnects";
+const IDLE_WITH_FCM: &str = "paused while idle, a push or the next tool call reconnects";
 
 pub fn foreground_ttl() -> Duration {
     Duration::from_millis(random_between(FOREGROUND_MS.0, FOREGROUND_MS.1) as u64)
@@ -30,6 +35,10 @@ pub fn foreground_ttl() -> Duration {
 
 pub trait Client: Send + Sync + 'static {
     fn listen(&self, signals: Signals) -> Result<()>;
+
+    fn uses_fcm(&self) -> bool;
+
+    fn receive_pushes(&self, signals: PushSignals) -> Result<()>;
 
     fn adopt_saved_token(&self) -> session::Result<bool>;
 
@@ -41,6 +50,8 @@ pub struct SyncStatus {
     pub push: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fcm_error: Option<String>,
     pub full_sync: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub remaining: Option<Vec<String>>,
@@ -48,8 +59,12 @@ pub struct SyncStatus {
 
 struct State {
     thread: Option<JoinHandle<()>>,
+    receiver: Option<JoinHandle<()>>,
     state: &'static str,
     error: Option<String>,
+    fcm_error: Option<String>,
+    retry_after: f64,
+    woken: bool,
     fatal: bool,
     ended_at: Option<f64>,
     checked_at: Option<f64>,
@@ -64,6 +79,8 @@ struct Shared<C> {
     clock: Monotonic,
     stop: AtomicBool,
     lost: AtomicBool,
+    fcm_lost: AtomicBool,
+    wake_seen: AtomicI64,
     caught_up: AtomicBool,
     state: Mutex<State>,
 }
@@ -83,11 +100,17 @@ impl<C: Client> EventsThread<C> {
                 clock: Arc::new(move || start.elapsed().as_secs_f64()),
                 stop: AtomicBool::new(false),
                 lost: AtomicBool::new(false),
+                fcm_lost: AtomicBool::new(false),
+                wake_seen: AtomicI64::new(0),
                 caught_up: AtomicBool::new(true),
                 state: Mutex::new(State {
                     thread: None,
+                    receiver: None,
                     state: "not started",
                     error: None,
+                    fcm_error: None,
+                    retry_after: RESTART_SECONDS,
+                    woken: false,
                     fatal: false,
                     ended_at: None,
                     checked_at: None,
@@ -108,40 +131,15 @@ impl<C: Client> EventsThread<C> {
         shared
             .store
             .extend_shared_lease(FOREGROUND_LEASE, foreground_ttl())?;
-        let mut st = shared.lock();
-        if shared.stop.load(Ordering::SeqCst)
-            || st.fatal
-            || st.thread.as_ref().is_some_and(|t| !t.is_finished())
-        {
-            return Ok(());
-        }
-        if st
-            .ended_at
-            .is_some_and(|t| (shared.clock)() - t < RESTART_SECONDS)
-        {
-            return Ok(());
-        }
-        let Some(lease) = shared.store.try_lease(PUSH_LEASE, LEASE_TTL)? else {
-            st.state = ELSEWHERE;
-            return Ok(());
-        };
-        st.state = RUNNING;
-        st.error = None;
-        shared.lost.store(false, Ordering::SeqCst);
-        shared.caught_up.store(false, Ordering::SeqCst);
-        let run = Arc::clone(shared);
-        st.thread = Some(
-            thread::Builder::new()
-                .name("line-android-push".into())
-                .spawn(move || run.run(lease))?,
-        );
-        Ok(())
+        shared.start(false)?;
+        shared.start_receiver()
     }
 
     pub fn stop(&self, timeout: Duration) {
         self.shared.stop.store(true, Ordering::SeqCst);
         let end = Instant::now() + timeout;
-        while self.is_alive() && !self.is_current() && Instant::now() < end {
+        while (self.is_alive() || self.is_receiving()) && !self.is_current() && Instant::now() < end
+        {
             thread::sleep(Duration::from_millis(10));
         }
     }
@@ -161,6 +159,14 @@ impl<C: Client> EventsThread<C> {
         self.shared
             .lock()
             .thread
+            .as_ref()
+            .is_some_and(|t| !t.is_finished())
+    }
+
+    pub fn is_receiving(&self) -> bool {
+        self.shared
+            .lock()
+            .receiver
             .as_ref()
             .is_some_and(|t| !t.is_finished())
     }
@@ -203,18 +209,20 @@ impl<C: Client> EventsThread<C> {
         let shared = &self.shared;
         let messages = shared.store.messages(&shared.mid);
         let (pending, rev) = (messages.full_sync()?, messages.sync_state()?.local_revision);
-        let (push, error) = {
+        let (push, error, fcm_error) = {
             let st = shared.lock();
-            (st.state, st.error.clone())
+            (st.state, st.error.clone(), st.fcm_error.clone())
         };
-        let push = if push == ELSEWHERE && !shared.store.lease_held(PUSH_LEASE)? {
-            IDLE
-        } else {
-            push
+        let idle = push == IDLE || push == ELSEWHERE && !shared.store.lease_held(PUSH_LEASE)?;
+        let push = match idle {
+            true if shared.store.lease_held(FCM_LEASE)? => IDLE_WITH_FCM,
+            true => IDLE,
+            false => push,
         };
         let mut out = SyncStatus {
             push: push.to_string(),
             error,
+            fcm_error,
             full_sync: "not started",
             remaining: None,
         };
@@ -245,27 +253,155 @@ impl<C: Client> Shared<C> {
         self.store.lease_held(FOREGROUND_LEASE).unwrap_or(true)
     }
 
+    fn awake(&self) -> bool {
+        self.store.lease_held(WAKE_LEASE).unwrap_or(false)
+    }
+
+    fn start(self: &Arc<Self>, now: bool) -> Result<()> {
+        let mut st = self.lock();
+        let running = st.thread.as_ref().is_some_and(|t| !t.is_finished());
+        if self.stop.load(Ordering::SeqCst) || st.fatal || running {
+            return Ok(());
+        }
+        let recent = |t| (self.clock)() - t < RESTART_SECONDS;
+        if !now && st.ended_at.is_some_and(recent) {
+            return Ok(());
+        }
+        let Some(lease) = self.store.try_lease(PUSH_LEASE, LEASE_TTL)? else {
+            st.state = ELSEWHERE;
+            return Ok(());
+        };
+        st.state = RUNNING;
+        st.woken &= now;
+        st.error = None;
+        self.lost.store(false, Ordering::SeqCst);
+        self.caught_up.store(false, Ordering::SeqCst);
+        let run = Arc::clone(self);
+        st.thread = Some(
+            thread::Builder::new()
+                .name("line-android-push".into())
+                .spawn(move || run.run(lease))?,
+        );
+        Ok(())
+    }
+
+    fn start_receiver(self: &Arc<Self>) -> Result<()> {
+        let mut st = self.lock();
+        let running = st.receiver.as_ref().is_some_and(|t| !t.is_finished());
+        if !self.client.uses_fcm() || self.stop.load(Ordering::SeqCst) || st.fatal || running {
+            return Ok(());
+        }
+        let receiver = Arc::clone(self);
+        st.receiver = Some(
+            thread::Builder::new()
+                .name("line-android-fcm".into())
+                .spawn(move || receiver.receive())?,
+        );
+        Ok(())
+    }
+
+    fn poked(&self) -> bool {
+        let wake = self.store.lease_expires_at(WAKE_LEASE).ok().flatten();
+        wake.is_some_and(|at| self.wake_seen.fetch_max(at, Ordering::SeqCst) < at)
+    }
+
+    fn pushed(self: &Arc<Self>) {
+        let mut st = self.lock();
+        st.woken = true;
+        st.retry_after = RESTART_SECONDS;
+        drop(st);
+        self.wake();
+    }
+
+    fn wake(self: &Arc<Self>) {
+        let ttl = Duration::from_secs_f64(BACKGROUND_SECONDS);
+        let _ = self.store.extend_shared_lease(WAKE_LEASE, ttl);
+        let _ = self.start(true);
+    }
+
+    fn retry(self: &Arc<Self>) {
+        let mut st = self.lock();
+        let waited = |t| (self.clock)() - t >= st.retry_after;
+        if !st.woken || st.state != "failed" || !st.ended_at.is_some_and(waited) {
+            return;
+        }
+        st.retry_after = (st.retry_after * 2.0).min(MAX_RETRY_S);
+        drop(st);
+        self.wake();
+    }
+
+    fn ended(&self) -> bool {
+        matches!(self.current(), Err(Error::Stopped))
+    }
+
+    fn receive(self: Arc<Self>) {
+        let mut backoff = FCM_RETRY.0;
+        while !self.ended() {
+            let wait = match self.store.try_lease(FCM_LEASE, LEASE_TTL) {
+                Ok(Some(lease)) => match self.receive_pushes(&lease) {
+                    (_, Ok(()) | Err(Error::Stopped)) => Duration::ZERO,
+                    (connected, Err(e)) => {
+                        let mut st = self.lock();
+                        st.fatal |= logged_out(&e);
+                        st.fcm_error = Some(format!("{}: {}", type_name(&e), translate(&e)));
+                        if connected {
+                            backoff = FCM_RETRY.0;
+                        }
+                        let longest = match native(&e) {
+                            Some(_) => UPLOAD_RETRY_MAX,
+                            None => FCM_RETRY.1,
+                        };
+                        let wait = backoff.min(longest);
+                        backoff = (wait * 2).min(longest);
+                        wait
+                    }
+                },
+                _ => LEASE_TTL,
+            };
+            let end = Instant::now() + wait;
+            while Instant::now() < end && !self.ended() {
+                thread::sleep(Duration::from_millis(200));
+            }
+        }
+    }
+
+    fn receive_pushes(self: &Arc<Self>, lease: &Lease) -> (bool, Result<()>) {
+        self.fcm_lost.store(false, Ordering::SeqCst);
+        let online = Arc::new(AtomicBool::new(false));
+        let (check, connected, pushed) = (Arc::clone(self), Arc::clone(self), Arc::clone(self));
+        let seen = Arc::clone(&online);
+        let signals = PushSignals {
+            check: Arc::new(move || {
+                if check.fcm_lost.load(Ordering::SeqCst) {
+                    return Err(Error::Stopped);
+                }
+                check.current()?;
+                check.retry();
+                Ok(())
+            }),
+            connected: Arc::new(move || {
+                seen.store(true, Ordering::SeqCst);
+                connected.lock().fcm_error = None;
+            }),
+            pushed: Arc::new(move || pushed.pushed()),
+        };
+        let result = holding(lease, &self.fcm_lost, || {
+            self.client.receive_pushes(signals)
+        });
+        (online.load(Ordering::SeqCst), result)
+    }
+
     fn listen(self: &Arc<Self>, lease: &Lease) -> Result<()> {
-        let (done, wait) = mpsc::channel::<()>();
         let (check, foreground, caught_up) = (Arc::clone(self), Arc::clone(self), Arc::clone(self));
+        let (awake, poked) = (Arc::clone(self), Arc::clone(self));
         let signals = Signals {
             check: Arc::new(move || check.check()),
             foreground: Arc::new(move || foreground.foreground()),
+            awake: Arc::new(move || awake.awake()),
+            poked: Arc::new(move || poked.poked()),
             caught_up: Arc::new(move || caught_up.caught_up.store(true, Ordering::SeqCst)),
         };
-        thread::scope(|s| {
-            s.spawn(move || {
-                while let Err(RecvTimeoutError::Timeout) = wait.recv_timeout(LEASE_RENEW) {
-                    if !lease.renew().unwrap_or(false) {
-                        self.lost.store(true, Ordering::SeqCst);
-                        break;
-                    }
-                }
-            });
-            let result = self.client.listen(signals);
-            drop(done);
-            result
-        })
+        holding(lease, &self.lost, || self.client.listen(signals))
     }
 
     fn run(self: Arc<Self>, mut lease: Lease) {
@@ -275,7 +411,7 @@ impl<C: Client> Shared<C> {
             drop(lease);
             match result {
                 Err(Error::Idle) => {
-                    if self.foreground() {
+                    if self.foreground() || self.awake() {
                         if let Ok(Some(next)) = self.store.try_lease(PUSH_LEASE, LEASE_TTL) {
                             lease = next;
                             self.caught_up.store(false, Ordering::SeqCst);
@@ -283,6 +419,7 @@ impl<C: Client> Shared<C> {
                         }
                     }
                     st.state = IDLE;
+                    st.woken = false;
                     st.thread = None;
                     return;
                 }
@@ -290,7 +427,7 @@ impl<C: Client> Shared<C> {
                 Err(e) => {
                     st.state = "failed";
                     st.error = Some(format!("{}: {}", type_name(&e), translate(&e)));
-                    st.fatal = logged_out(&e);
+                    st.fatal |= logged_out(&e);
                 }
             }
             st.ended_at = Some((self.clock)());
@@ -299,12 +436,22 @@ impl<C: Client> Shared<C> {
     }
 
     fn check(&self) -> Result<()> {
-        if self.stop.load(Ordering::SeqCst) || self.lost.load(Ordering::SeqCst) {
+        if self.lost.load(Ordering::SeqCst) {
+            return Err(Error::Stopped);
+        }
+        self.current()
+    }
+
+    fn current(&self) -> Result<()> {
+        if self.stop.load(Ordering::SeqCst) {
             return Err(Error::Stopped);
         }
         let now = (self.clock)();
         {
             let mut st = self.lock();
+            if st.fatal {
+                return Err(Error::Stopped);
+            }
             if st.checked_at.is_some_and(|t| now - t < CHECK_INTERVAL_S) {
                 return Ok(());
             }
@@ -320,6 +467,23 @@ impl<C: Client> Shared<C> {
         }
         Ok(())
     }
+}
+
+fn holding(lease: &Lease, lost: &AtomicBool, work: impl FnOnce() -> Result<()>) -> Result<()> {
+    let (done, wait) = mpsc::channel::<()>();
+    thread::scope(|s| {
+        s.spawn(move || {
+            while let Err(RecvTimeoutError::Timeout) = wait.recv_timeout(LEASE_RENEW) {
+                if !lease.renew().unwrap_or(false) {
+                    lost.store(true, Ordering::SeqCst);
+                    break;
+                }
+            }
+        });
+        let result = work();
+        drop(done);
+        result
+    })
 }
 
 fn transport_error(e: &Error) -> Option<&transport::Error> {

@@ -317,6 +317,10 @@ impl Session {
         &self.mid
     }
 
+    pub fn login_id(&self) -> String {
+        format!("{}:{}", self.mid, self.login_at.unwrap_or_default())
+    }
+
     pub fn now(&self) -> f64 {
         self.clock.now()
     }

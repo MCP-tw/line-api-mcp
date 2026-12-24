@@ -53,7 +53,9 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
-所有執行中的程式共用一條 LINE 連線，同時只有一個持有。跟 App 一樣，閒置隨機 3～10 分鐘後進入背景，再過 30 秒斷線，下次使用工具時重新連線。有訂閱時會保持連線；斷線期間不會即時收到訊息與來電。
+推播需要在編譯時提供 LINE 的 Firebase API 金鑰：把 `LINE_FIREBASE_API_KEY` 設成 LINE APK 裡 `google_api_key` 字串的值，可用環境變數，或寫在不進 git 的 `.cargo/config.toml` 的 `[env]`。沒設定時其他功能照常，也不會連線到 Google。
+
+所有執行中的程式共用一條 LINE 連線，同時只有一個持有。跟 App 一樣，閒置隨機 3～10 分鐘後進入背景，再過 30 秒斷線，下次使用工具時重新連線。有訂閱時會保持連線。斷線期間跟 App 一樣透過 Google（FCM）等推播，收到就在背景連線 30 秒並同步；要推播哪些內容由 LINE 決定。設 `LINE_ANDROID_FCM=0` 可關閉。
 
 不需要 ffmpeg 或其他外部程式：影片在 macOS 用 AVFoundation、Windows 用 Media Foundation、Linux 用內建的 OpenH264 與 FDK AAC 處理。
 

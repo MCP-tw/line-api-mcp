@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -559,22 +560,36 @@ pub fn http_and_sync_errors_reconnect() {
     assert_eq!(*run.sleeps.lock().unwrap(), [1.5, 10.0]);
 }
 
+const PING: &str = "000301020001";
+
 fn follow_foreground(
     foreground: impl Fn(f64) -> bool + Send + Sync + 'static,
 ) -> (Vec<String>, f64) {
+    let (mut sent, ended) = follow(foreground, |_| false, |_| false);
+    sent.retain(|f| f != PING);
+    (sent, ended)
+}
+
+fn follow(
+    foreground: impl Fn(f64) -> bool + Send + Sync + 'static,
+    awake: impl Fn(f64) -> bool + Send + Sync + 'static,
+    poked: impl Fn(f64) -> bool + Send + Sync + 'static,
+) -> (Vec<String>, f64) {
+    type At = Box<dyn Fn(f64) -> bool + Send + Sync>;
     let clock = Arc::new(Mutex::new(None::<Arc<Mutex<f64>>>));
-    let shared = clock.clone();
+    let at = |f: At| -> Arc<dyn Fn() -> bool + Send + Sync> {
+        let shared = clock.clone();
+        Arc::new(move || {
+            let clock = shared.lock().unwrap();
+            f(clock.as_ref().map_or(1000.0, |c| *c.lock().unwrap()) - 1000.0)
+        })
+    };
     let mut run = setup(
         true,
         Signals {
-            foreground: Arc::new(move || {
-                let now = shared
-                    .lock()
-                    .unwrap()
-                    .as_ref()
-                    .map_or(1000.0, |c| *c.lock().unwrap());
-                foreground(now - 1000.0)
-            }),
+            foreground: at(Box::new(foreground)),
+            awake: at(Box::new(awake)),
+            poked: at(Box::new(poked)),
             ..Signals::default()
         },
     );
@@ -588,8 +603,8 @@ fn follow_foreground(
     let logs = run.fake.conn_logs.lock().unwrap();
     let log = logs[0].lock().unwrap();
     assert!(log.closed);
-    let sent = log.sent.iter().filter(|f| f.starts_with("000300"));
     let ended = *run.fake.clock.lock().unwrap() - 1000.0;
+    let sent = log.sent.iter().filter(|f| f.starts_with("00030"));
     (sent.cloned().collect(), ended)
 }
 
@@ -601,4 +616,19 @@ pub fn background_disconnects_after_30_seconds() {
     let (sent, ended) = follow_foreground(|t| t < 5.0 || (20.0..25.0).contains(&t));
     assert_eq!(sent, [foreground, background, foreground, background]);
     assert_eq!(ended, 55.0);
+    let (sent, ended) = follow_foreground(|_| false);
+    assert_eq!(sent, [background]);
+    assert_eq!(ended, 30.0);
+}
+
+pub fn a_push_extends_the_background_connection() {
+    let background = "00030001001e";
+    let (sent, ended) = follow(|_| false, |t| t < 50.0, |_| false);
+    assert_eq!(sent, [background, PING]);
+    assert_eq!(ended, 50.0);
+    let once = AtomicBool::new(true);
+    let poked = move |t| t >= 20.0 && once.swap(false, Ordering::SeqCst);
+    let (sent, ended) = follow(|_| false, |_| false, poked);
+    assert_eq!(sent, [background, PING]);
+    assert_eq!(ended, 30.0);
 }

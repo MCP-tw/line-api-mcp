@@ -3,7 +3,7 @@ mod announcements;
 mod chats;
 mod contacts;
 mod e2ee;
-mod legy;
+pub(crate) mod legy;
 mod notes;
 mod posts;
 mod react;

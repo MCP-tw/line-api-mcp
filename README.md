@@ -53,7 +53,9 @@ cargo build --release -p line-mcp
 cargo test
 ```
 
-The connection to LINE is shared by every running copy: one at a time holds it. Like the app, it goes to the background after a random 3 to 10 minutes without use, disconnects 30 seconds later, and reconnects on the next tool call. Subscriptions keep it open; while disconnected, new messages and calls are not received in real time.
+Push notifications need LINE's Firebase API key at build time: set `LINE_FIREBASE_API_KEY` to the `google_api_key` string in the LINE APK, as an environment variable or under `[env]` in the git-ignored `.cargo/config.toml`. Without it everything else works and nothing connects to Google.
+
+The connection to LINE is shared by every running copy: one at a time holds it. Like the app, it goes to the background after a random 3 to 10 minutes without use, disconnects 30 seconds later, and reconnects on the next tool call. Subscriptions keep it open. While disconnected it waits for push notifications through Google (FCM), as the app does: a push reconnects it in the background for 30 seconds to sync. LINE decides what it pushes. Set `LINE_ANDROID_FCM=0` to turn this off.
 
 No ffmpeg or other external programs are needed: video goes through AVFoundation on macOS, Media Foundation on Windows, and the bundled OpenH264 and FDK AAC on Linux.
 
