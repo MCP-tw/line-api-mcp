@@ -605,3 +605,23 @@ fn media_args() {
 fn groups() {
     run_case("groups");
 }
+
+#[test]
+fn unsends_a_message_older_than_the_latest_page() {
+    let name = hex::encode("unsendMessage");
+    let reply = json!({"status": 200, "body": format!("8241000d{name}00"), "headers": []});
+    let run = Run::new(&json!({"exchanges": [{"reply": reply}]}));
+    let chat = "ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let now = (FixedClock.now() * 1000.0) as i64;
+    let db = run.account.store().messages(me());
+    for id in 1000..1060 {
+        let message = json!({
+            "id": id.to_string(), "from": me(), "to": chat, "toType": 0, "contentType": 0,
+            "text": "hi", "createdTime": now - 1_000_000 + id,
+        });
+        db.add_message(chat, &message, false, true).unwrap();
+    }
+    let sent = run.account.unsend_message(chat, "1000").unwrap();
+    assert_eq!(sent, json!({"unsent": true, "message_id": "1000"}));
+    assert!(run.account.unsend_message(chat, "999").is_err());
+}

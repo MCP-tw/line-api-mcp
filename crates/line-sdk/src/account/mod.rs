@@ -330,7 +330,10 @@ wait until line_login_status shows sync.full_sync = \"done\", then call this aga
             return Ok(Some(m));
         }
         self.recent(chat, false)?;
-        Ok(self.indexed(chat, id))
+        match self.indexed(chat, id) {
+            None => Ok(self.db().message_by_id(chat, id)?),
+            found => Ok(found),
+        }
     }
 
     fn read_ranges(&self, chat: &str) -> Result<Map<String, Value>> {
