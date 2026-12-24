@@ -804,7 +804,7 @@ dependencies = [
 
 [[package]]
 name = "line-android"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -850,7 +850,7 @@ dependencies = [
 
 [[package]]
 name = "line-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "base64",
  "getrandom 0.3.4",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "line-mcp"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "base64",
  "getrandom 0.3.4",
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "line-sdk"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "flate2",
@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "line-store"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "getrandom 0.3.4",
  "hex",
