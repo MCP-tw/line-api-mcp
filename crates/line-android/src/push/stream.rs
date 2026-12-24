@@ -431,17 +431,17 @@ impl<T: Link> Listener<T> {
                     failures += 1;
                     0.0
                 }
-                Err(e @ Error::FullSyncFailed(_)) => {
-                    cause = Some(e);
-                    failures += 1;
-                    SESSION_ERROR_DELAY_S
-                }
+                Err(e @ (Error::Stopped | Error::Idle | Error::ForcedLogout)) => return Err(e),
                 Err(e @ (Error::Stream { .. } | Error::Talk(crate::transport::Error::Io(_)))) => {
                     cause = Some(e);
                     failures += 1;
                     CONNECT_RETRY_S
                 }
-                Err(e) => return Err(e),
+                Err(e) => {
+                    cause = Some(e);
+                    failures += 1;
+                    SESSION_ERROR_DELAY_S
+                }
             };
             if failures > max_reconnects {
                 return Err(Error::GaveUp {

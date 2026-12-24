@@ -433,7 +433,7 @@
         },
         {
           "op": "run",
-          "max_reconnects": 1,
+          "max_reconnects": 0,
           "conns": [
             {
               "replies": [
@@ -449,9 +449,8 @@
             }
           ],
           "result": {
-            "error": "SyncError",
-            "message": "sync TalkException: code=10 stop",
-            "code": 10
+            "error": "PushError",
+            "message": "push stream: gave up after 0 reconnects (sync TalkException: code=10 stop)"
           },
           "events": [],
           "connects": [
@@ -1445,9 +1444,8 @@
             }
           ],
           "result": {
-            "error": "SyncError",
-            "message": "sync TalkException: code=10 no",
-            "code": 10
+            "error": "PushError",
+            "message": "push stream: gave up after 0 reconnects (sync TalkException: code=10 no)"
           },
           "events": [],
           "connects": [
@@ -1490,7 +1488,7 @@
         },
         {
           "op": "run",
-          "max_reconnects": 3,
+          "max_reconnects": 1,
           "conns": [
             {
               "replies": [
@@ -1520,9 +1518,8 @@
             }
           ],
           "result": {
-            "error": "SyncError",
-            "message": "sync TalkException: code=10 stop",
-            "code": 10
+            "error": "PushError",
+            "message": "push stream: gave up after 1 reconnects (sync TalkException: code=10 stop)"
           },
           "events": [],
           "connects": [

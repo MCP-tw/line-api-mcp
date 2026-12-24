@@ -544,6 +544,21 @@ pub fn check_ends_stream() {
     assert!(run.fake.conn_logs.lock().unwrap()[0].lock().unwrap().closed);
 }
 
+pub fn http_and_sync_errors_reconnect() {
+    let mut run = setup(true, Signals::default());
+    run.fake.conns.lock().unwrap().extend([
+        json!({"status": 503}),
+        json!({"replies": ["92410102d68000020614026e6f"]}),
+        json!({"status": 401}),
+    ]);
+    let result = run.listener.run(&mut |_| {}, 2);
+    assert_eq!(
+        error_json(&result.unwrap_err())["message"],
+        "push stream: gave up after 2 reconnects (push stream answered HTTP 401)"
+    );
+    assert_eq!(*run.sleeps.lock().unwrap(), [1.5, 10.0]);
+}
+
 fn follow_foreground(
     foreground: impl Fn(f64) -> bool + Send + Sync + 'static,
 ) -> (Vec<String>, f64) {

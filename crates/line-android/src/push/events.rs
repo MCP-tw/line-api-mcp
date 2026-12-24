@@ -11,7 +11,7 @@ use super::raw::json_int;
 use super::stream::{Monotonic, Signals};
 use super::uen::random_between;
 use super::{Error, Result};
-use crate::session::{self, SavedState};
+use crate::session::{self, SavedState, FORCE_LOGOUT_CODES};
 use crate::transport::{self, NativeError};
 
 pub const RESTART_SECONDS: f64 = 10.0;
@@ -290,7 +290,7 @@ impl<C: Client> Shared<C> {
                 Err(e) => {
                     st.state = "failed";
                     st.error = Some(format!("{}: {}", type_name(&e), translate(&e)));
-                    st.fatal = !retryable(&e);
+                    st.fatal = logged_out(&e);
                 }
             }
             st.ended_at = Some((self.clock)());
@@ -378,19 +378,13 @@ fn translate(e: &Error) -> String {
     }
 }
 
-fn retryable(e: &Error) -> bool {
+fn logged_out(e: &Error) -> bool {
     let cause = match e {
         Error::GaveUp { cause: Some(c), .. } => c.as_ref(),
         other => other,
     };
-    matches!(transport_error(cause), Some(transport::Error::Io(_)))
-        || matches!(
-            cause,
-            Error::Stream {
-                io: true,
-                status: None,
-                ..
-            } | Error::GaveUp { .. }
-                | Error::FullSyncFailed(_)
-        )
+    matches!(cause, Error::ForcedLogout)
+        || native(cause)
+            .and_then(|n| n.code)
+            .is_some_and(|c| FORCE_LOGOUT_CODES.contains(&c))
 }

@@ -14,3 +14,8 @@ fn check_ends_stream() {
 fn background_disconnects_after_30_seconds() {
     push_replay::background_disconnects_after_30_seconds();
 }
+
+#[test]
+fn http_and_sync_errors_reconnect() {
+    push_replay::http_and_sync_errors_reconnect();
+}

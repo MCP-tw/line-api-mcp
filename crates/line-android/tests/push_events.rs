@@ -219,7 +219,7 @@ fn errors_are_fatal_or_retried() {
                 reconnects: 3,
                 cause: Some(Box::new(stream("push stream answered HTTP 403", Some(403)))),
             },
-            true,
+            false,
             "PushError: push stream: gave up after 3 reconnects (push stream answered HTTP 403)",
         ),
         (
@@ -257,8 +257,16 @@ fn errors_are_fatal_or_retried() {
                 }
                 .into()
             },
-            true,
+            false,
             "SyncError: sync TalkException: code=10 no",
+        ),
+        (
+            || {
+                transport::Error::Native(transport::NativeError::http("refresh", "HTTP 503", 503))
+                    .into()
+            },
+            false,
+            "NativeError: LINE API error refresh: None HTTP 503",
         ),
         (
             || {
