@@ -551,6 +551,22 @@ fn run_case(name: &str) {
 }
 
 #[test]
+fn register_push_token() {
+    let name = hex::encode("updateNotificationToken");
+    let reply = json!({"status": 200, "body": format!("82410117{name}00"), "headers": []});
+    let run = Run::new(&json!({"exchanges": [{"reply": reply}]}));
+    assert!(matches!(
+        run.account.register_push_token(" "),
+        Err(Error::Value(_))
+    ));
+    assert!(run.replay.sent.lock().unwrap().is_empty());
+    run.account.register_push_token("fid:abc").unwrap();
+    let sent = run.replay.sent.lock().unwrap();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0]["method"], "updateNotificationToken");
+}
+
+#[test]
 fn lists() {
     run_case("lists");
 }

@@ -8,6 +8,8 @@ use serde_json::{json, Map, Value};
 use super::{lock, Result, Session, SYNC_REASON_INITIALIZATION};
 use crate::structs::convert_struct;
 
+const NOTIFICATION_TYPE_FCM: i32 = 21;
+
 static STARTED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -86,6 +88,17 @@ impl Session {
             .device()
             .set_retry_notify_registration_complete(!ok)?;
         Ok(ok)
+    }
+
+    pub fn update_notification_token(&self, fcm_token: &str) -> Result<()> {
+        self.call(
+            "updateNotificationToken",
+            &[
+                (2, ThriftValue::String(fcm_token.to_string())),
+                (3, ThriftValue::I32(NOTIFICATION_TYPE_FCM)),
+            ],
+        )?;
+        Ok(())
     }
 
     pub fn startup(&self) -> Result<Option<bool>> {

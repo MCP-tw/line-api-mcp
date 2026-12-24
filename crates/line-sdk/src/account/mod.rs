@@ -182,6 +182,13 @@ impl Account {
         })
     }
 
+    pub fn register_push_token(&self, fcm_token: &str) -> Result<()> {
+        if fcm_token.trim().is_empty() {
+            return Err(crate::Error::Value("push token is empty".into()));
+        }
+        Ok(self.session().update_notification_token(fcm_token)?)
+    }
+
     pub fn ensure_events(&self) -> Result<()> {
         let mut events = lock(&self.events);
         let thread = events.get_or_insert_with(|| {

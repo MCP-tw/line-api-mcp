@@ -400,6 +400,27 @@ fn startup_resends_failed_notify() {
 }
 
 #[test]
+fn update_notification_token_request() {
+    let name = hex::encode("updateNotificationToken");
+    let exception = format!("82410117{name}1c150200");
+    let h = Harness::new(&json!([
+        {"reply": {"status": 200, "body": format!("82410117{name}00"), "headers": []}},
+        {"reply": {"status": 200, "body": format!("{exception}00"), "headers": []}},
+    ]));
+    let s = h.plain();
+    s.update_notification_token("fid:abc").unwrap();
+    let err = s.update_notification_token("fid:abc").unwrap_err();
+    assert_eq!(err.native().unwrap().code, Some(1));
+    let request = json!({
+        "path": "/S4",
+        "method": "updateNotificationToken",
+        "headers": [["x-line-access", "TOKEN"]],
+        "body": format!("82210117{name}2807{}152a00", hex::encode("fid:abc")),
+    });
+    assert_eq!(*h.replay.sent.lock().unwrap(), [request.clone(), request]);
+}
+
+#[test]
 fn configurations_revision_per_process() {
     let c = case("configurations_revision");
     let h = Harness::new(&c["exchanges"]);
